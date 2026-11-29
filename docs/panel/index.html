@@ -1959,24 +1959,60 @@ function cardPendientes(p, R){
     h("div", {style:"display:flex;flex-wrap:wrap;gap:16px;margin-top:8px"}, lista(cobrar, "Por cobrar", "var(--ok)"), lista(pagar, "Por pagar", "var(--bad)")),
     Object.keys(plazos).length ? h("div", {class:"meta"}, "Plazos de mutualidad: " + Object.entries(plazos).sort().map(([f,v]) => eur(v) + " el " + fechaCorta(f)).join(" · ")) : null);
 }
+// Coste por equipo y por jugador. Cada equipo: su monitor (apuntado aquí) + su parte de los gastos comunes (Futgal, árbitros,
+// coordinador, material, Cluber), repartidos a partes iguales entre las fichas. Lo que paga: la cuota de su equipo (editable).
+// Datos en cuentas/equipos_<temporada> {mon:{codEquipo:[idMonitor]}, cuota:{codEquipo: €}}
+const cuotaPorDefecto = e => { const t = (e.nombre + " " + e.categoria).toLowerCase(); return /s[eé]nior|senior/.test(t) ? (/prefer|persa/.test(t) ? 0 : 150) : 220; };
 function cardCostePorJugador(p, R){
   const fx = S.fichas && S.fichas.ultimo; if (!fx || !fx.futgal || p.modo === "anio") return null;
-  const n = fx.futgal, T = R.teoAbierto, col = T ? "teo" : "proy";
-  const cuotas = R.I.filter(x => ["cluber","transferencias"].includes(x.k) || x.k === "teorico").reduce((s,x) => s + x[col], 0);
-  const grupos = [["Futgal (mutualidad, fichas, inscripciones, sanciones)", x => ["mutualidad","fichas","cuotas","arbitrajes"].includes(x.k)], ["Árbitros", x => x.k === "arbitros"], ["Monitores", x => x.k === "monitores"], ["Coordinador", x => x.k.startsWith("coord_")], ["Material, desplazamientos y otros", x => !["mutualidad","fichas","cuotas","arbitrajes","arbitros","monitores","cluber"].includes(x.k) && !x.k.startsWith("coord_")], ["Comisiones de Cluber", x => x.k === "cluber"]]
-    .map(([l, f]) => ({l, v: R.G.filter(f).reduce((s,x) => s + x[col], 0) / n})).filter(g => g.v > 0.004);
-  const coste = grupos.reduce((s,g) => s + g.v, 0), paga = cuotas / n, td = {style:"text-align:right;white-space:nowrap"};
+  const tem = p.extra ? p.extra.temporada : temporadaActual(), n = fx.futgal, T = R.teoAbierto, col = T ? "teo" : "proy";
+  const cfgId = "equipos_" + tem, cfg = S.cuentas[cfgId] || {mon: {}, cuota: {}}, guardar = c => put("cuentas", cfgId, {...c, temporada: tem, actualizado: new Date().toISOString()});
+  const mons = monitoresDe(tem), coste1 = m => (+m.importe || 0) * (+m.meses || 0), eqs = (fx.equipos || []).filter(e => (e.jugadores || []).length);
+  // Monitor de cada equipo: lo apuntado; si no hay nada, el que tenga la misma categoría (si solo encaja con un equipo)
+  const norm = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const monDe = e => { if (cfg.mon && cfg.mon[e.cod]) return cfg.mon[e.cod];
+    return mons.filter(m => { const w = norm(m.categoria).split(/[\s.]+/)[0]; if (!w || w.length < 4) return false; const enc = eqs.filter(x => norm(x.nombre + " " + x.categoria).includes(w)); return enc.length === 1 && enc[0] === e; }).map(m => m.id); };
+  const equiposDeMon = {}; eqs.forEach(e => monDe(e).forEach(id => (equiposDeMon[id] ||= []).push(e.cod)));
+  const monTot = R.G.filter(x => x.k === "monitores").reduce((s,x) => s + x[col], 0), comun = R.G.filter(x => x.k !== "monitores").reduce((s,x) => s + x[col], 0) / n;
+  const planMon = mons.reduce((s,m) => s + coste1(m), 0), ajuste = planMon > 0 ? monTot / planMon : 0; // el coste de monitores de la cuenta, repartido según lo apuntado
+  const filas = eqs.map(e => { const js = e.jugadores, ms = monDe(e);
+    const cm = ms.reduce((s,id) => { const m = mons.find(x => x.id === id); return s + (m ? coste1(m) * ajuste / (equiposDeMon[id] || [1]).length : 0); }, 0);
+    const cuota = cfg.cuota && cfg.cuota[e.cod] != null ? +cfg.cuota[e.cod] : cuotaPorDefecto(e);
+    return {e, js, ms, cm, cuota, coste: cm + comun * js.length, paga: cuota * js.length}; });
+  const sinEquipo = mons.filter(m => coste1(m) > 0 && !equiposDeMon[m.id]);
+  const coste = R.G.reduce((s,x) => s + x[col], 0) / n, paga = R.I.filter(x => ["cluber","transferencias","teorico","caja"].includes(x.k)).reduce((s,x) => s + x[col], 0) / n;
+  const td = {style:"text-align:right;white-space:nowrap"}, col2 = v => "color:" + (v < -0.004 ? "var(--bad)" : "var(--ok)");
+  const vista = ui.costeVista || "equipos";
   return h("details", {class:"card", id:"cu-coste", open: !!ui.cuCoste, ontoggle:(ev) => { ui.cuCoste = ev.target.open; }},
     h("summary", {class:"card-head", style:"cursor:pointer;list-style:none"},
-      h("div", null, h("h3", null, "Coste por jugador"), h("div", {class:"meta"}, n + " fichas en Futgal · " + (T ? "teórico de la temporada" : "previsto de la temporada"))),
-      h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "Cuesta / paga de media"), h("b", null, eur(coste) + " / " + eur(paga)))),
-    h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+      h("div", null, h("h3", null, "Coste por equipo y por jugador"), h("div", {class:"meta"}, n + " fichas en Futgal · " + (T ? "teórico de la temporada" : "previsto de la temporada"))),
+      h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "Cada jugador cuesta / paga"), h("b", null, eur(coste) + " / " + eur(paga)))),
+    h("div", {class:"chips", style:"margin:6px 0"}, [["equipos","Por equipo"],["media","Media del club"]].map(([k,l]) => h("button", {class:"chip-btn", type:"button", "aria-pressed": vista === k ? "true" : "false", onclick:() => { ui.costeVista = k; render(); }}, l))),
+    vista === "media" ? h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
       h("thead", null, h("tr", null, h("th", null, "Por jugador y temporada"), h("th", {style:"text-align:right"}, "€"))),
-      h("tbody", null, grupos.map(g => h("tr", null, h("td", null, g.l), h("td", td, eur(g.v)))),
+      h("tbody", null, [["Futgal (mutualidad, fichas, inscripciones, sanciones)", x => ["mutualidad","fichas","cuotas","arbitrajes"].includes(x.k)], ["Árbitros", x => x.k === "arbitros"], ["Monitores", x => x.k === "monitores"], ["Coordinador", x => x.k.startsWith("coord_")], ["Comisiones de Cluber", x => x.k === "cluber"], ["Material, desplazamientos y otros", x => !["mutualidad","fichas","cuotas","arbitrajes","arbitros","monitores","cluber"].includes(x.k) && !x.k.startsWith("coord_")]]
+          .map(([l, f]) => [l, R.G.filter(f).reduce((s,x) => s + x[col], 0) / n]).filter(([,v]) => v > 0.004).map(([l, v]) => h("tr", null, h("td", null, l), h("td", td, eur(v)))),
         h("tr", null, h("td", null, h("b", null, "Lo que cuesta cada jugador")), h("td", td, h("b", null, eur(coste)))),
         h("tr", null, h("td", null, "Lo que paga de media (cuotas)"), h("td", td, eur(paga))),
-        h("tr", null, h("td", null, h("b", null, "Lo que pone el club por jugador")), h("td", {style:td.style + ";font-weight:700;color:" + (coste - paga > 0 ? "var(--bad)" : "var(--ok)")}, eur(coste - paga)))))),
-    h("div", {class:"meta"}, "Media de todo el club: gastos de la temporada entre las fichas de Futgal (también las del sénior que no paga). La diferencia la cubren subvenciones, patrocinios, el vending y el Campus."));
+        h("tr", null, h("td", null, h("b", null, "Lo que pone el club por jugador")), h("td", {style:td.style + ";font-weight:700;" + col2(paga - coste)}, eur(coste - paga)))))) :
+    h("div", {class:"grid", style:"gap:0"},
+      h("div", {class:"meta"}, "Coste del equipo = su monitor + " + eur(comun) + " por jugador de gastos comunes (Futgal, árbitros, coordinador, material…). Paga = jugadores × cuota del equipo (si todos pagan). Elige el monitor de cada equipo y corrige la cuota si no es la de siempre. Toca un equipo para ver sus jugadores."),
+      filas.map(f => { const ab = (ui.costeEq || "") === f.e.cod, dif = f.paga - f.coste;
+        return h("div", {style:"border-top:1px solid var(--line);padding:8px 0"},
+          h("div", {style:"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center"},
+            h("button", {type:"button", "aria-expanded": ab ? "true" : "false", onclick:() => { ui.costeEq = ab ? "" : f.e.cod; render(); }, style:"all:unset;cursor:pointer;flex:1 1 200px;min-width:0"},
+              h("b", null, (ab ? "▾ " : "▸ ") + f.e.nombre), h("div", {class:"meta"}, f.js.length + " jugadores · cuesta " + eur(f.coste) + " · paga " + eur(f.paga))),
+            h("b", {style:"white-space:nowrap;" + col2(dif)}, (dif >= 0 ? "+" : "") + eur(dif))),
+          h("div", {style:"display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"},
+            h("label", {class:"f", style:"flex:2 1 180px;min-width:0;margin:0"}, "Monitor", h("select", {onchange:(ev) => guardar({...cfg, mon: {...(cfg.mon || {}), [f.e.cod]: ev.target.value ? [ev.target.value] : []}})},
+              h("option", {value:""}, "— Sin monitor —"), mons.map(m => h("option", {value: m.id, selected: f.ms[0] === m.id}, (m.nombre || "Sin nombre") + (m.categoria ? " · " + m.categoria : "") + " · " + eur(m.importe) + "/mes")))),
+            h("label", {class:"f", style:"flex:1 1 90px;min-width:0;margin:0"}, "Cuota (€/temporada)", h("input", {type:"number", step:"1", min:"0", value: f.cuota, onchange:(ev) => guardar({...cfg, cuota: {...(cfg.cuota || {}), [f.e.cod]: Math.max(0, +ev.target.value || 0)}})}))),
+          ab ? h("div", {style:"margin-top:6px"}, f.js.map(j => { const cj = comun + (f.js.length ? f.cm / f.js.length : 0);
+            return h("div", {style:"display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:4px 0 4px 14px;border-top:1px dashed var(--line);font-size:13px"},
+              h("span", {style:"flex:1 1 160px;min-width:0"}, nombrePila(j.nombre)),
+              j.pago ? h("span", {class:"pill " + PAGO_PILL[j.pago]}, PAGO_TXT[j.pago]) : h("span", {class:"pill " + FICHA_PILL[j.enCluber]}, fichaTxt(j)),
+              h("span", {style:"white-space:nowrap"}, "cuesta " + eur(cj) + " · paga " + eur(f.cuota))); })) : null); }),
+      sinEquipo.length ? h("div", {class:"meta", style:"color:var(--warn);margin-top:6px"}, "Monitores sin equipo: " + sinEquipo.map(m => m.nombre || "sin nombre").join(", ") + ". Su coste no se reparte a ningún equipo.") : null));
 }
 // Cierre de cada temporada: al acabar se guarda un resumen (cuentas/cierre_<temporada>) para compararlas año tras año
 function resumenTemporada(R){
