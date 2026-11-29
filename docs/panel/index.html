@@ -1492,13 +1492,14 @@ function cuentaResultados(p){
   const temT = p.modo === "anio" ? null : (p.extra ? p.extra.temporada : temporadaActual()), rgT = rangoPeriodo(p);
   const teoAbierto = !!temT && new Date().toISOString().slice(0,10) < rgT.hasta;
   G.forEach(x => { x.teo = x.proy; }); I.forEach(x => { x.teo = x.proy; });
+  let patFaltan = [];
   if (teoAbierto){
     const icl = I.find(x => x.k === "cluber"); if (icl && cb && cb.cuotas.impagado > 0.004) { icl.teo = icl.proy + cb.cuotas.impagado; icl.notaTeo = "+" + eur(cb.cuotas.impagado) + " impagados"; }
     // Patrocinadores: cada empresa, al menos lo que dio la temporada pasada
     const ant = f => (+f.slice(0,4) - 1) + f.slice(4), aD = ant(rgT.desde), aH = ant(rgT.hasta), por = (xs) => { const o = {}; xs.forEach(m => { const n = entidadDe(m.concepto); o[n] = (o[n] || 0) + m.importe; }); return o; };
     const pts = bancoMovs().filter(m => m.cat === "patrocinios"), este = por(pts.filter(m => m.fecha >= rgT.desde && m.fecha <= rgT.hasta)), pasado = por(pts.filter(m => m.fecha >= aD && m.fecha <= aH));
     const faltan = Object.entries(pasado).filter(([n, v]) => v - (este[n] || 0) > 0.004).map(([n, v]) => ({l: n, v: v - (este[n] || 0)})).sort((a,b) => b.v - a.v);
-    const extraP = faltan.reduce((s2,x) => s2 + x.v, 0);
+    const extraP = faltan.reduce((s2,x) => s2 + x.v, 0); patFaltan = faltan;
     if (extraP > 0.004){
       let idn = I.find(x => x.k === "donaciones");
       if (!idn) { idn = {k:"donaciones", l:"Donaciones de empresas", info:"Patrocinios y donaciones", hoy: 0, proy: 0, teo: 0, nota: "", det: []}; I.push(idn); }
@@ -1515,7 +1516,7 @@ function cuentaResultados(p){
   const cBan = bancoMovs().filter(m => m.cat === "campus" && m.fecha.slice(0,4) === anioC);
   const campus = {anio: anioC, ing: cIng + cBan.filter(m => m.importe > 0).reduce((s,m) => s + m.importe, 0), gas: -cBan.filter(m => m.importe < 0).reduce((s,m) => s + m.importe, 0)};
   campus.res = campus.ing - campus.gas; campus.hay = campus.ing > 0.004 || campus.gas > 0.004;
-  return {r, pf, mon, co, cl, bk, cb, G, I, tg, ti, campus, teoAbierto, temT};
+  return {r, pf, mon, co, cl, bk, cb, G, I, tg, ti, campus, teoAbierto, temT, patFaltan};
 }
 // Previsto de una subvención: editable en la temporada (vacío = como el año pasado)
 function celdaPrevisto(d){
@@ -1763,6 +1764,10 @@ function viewCuentas(){
 h("div", {class:"row end", style:"gap:8px"},
           h("button", {class:"btn ghost small", type:"button", onclick:() => excelCuentas(p)}, "Descargar Excel"),
           h("button", {class:"btn ghost small", type:"button", onclick:() => zipCuentas(p)}, "Descargar documentos (ZIP)"))),
+      cardPendientes(p, R),
+      cardCaja(p, R),
+      cardCostePorJugador(p, R),
+      cardHistoria(p),
       cardTeorico(R),
       p.modo === "temporada" ? cardMonitores(p.extra ? p.extra.temporada : temporadaActual()) : null,
       cardCoordinador(p),
@@ -1778,6 +1783,141 @@ h("div", {class:"row end", style:"gap:8px"},
             h("div", {style:"text-align:right;flex-shrink:0"}, h("b", null, eur(xs.reduce((s,x) => s + x.importe, 0))), !["pagos","ayudas"].includes(k) && xs.some(x => x.pendiente > 0.004) ? h("div", null, h("span", {class:"pill bad"}, "Pendiente " + eur(xs.reduce((s,x) => s + x.pendiente, 0)))) : null)),
           h("div", {class:"grid", style:"gap:0"}, xs.map(fila)));
       })))];
+}
+
+
+/* ----- Análisis del Estado de cuentas: dinero en el banco, pendientes, coste por jugador y temporadas ----- */
+// Saldo del banco tras el último movimiento del extracto. El extracto guardado no trae saldos: este es el de MovimientosCuenta.pdf
+// (23/11/2026, 6.973,89 €). Si un extracto nuevo trae saldoFinal, manda ese. En ese PDF falta un ingreso de 238,56 € entre el 18 y el
+// 23/11/2026 (los saldos no cuadran ahí): se suma aparte para que los saldos de meses anteriores salgan como en el banco.
+const BANCO_ANCLA = {fecha:"2026-11-23", saldo: 6973.89, sinLeer: {fecha:"2026-11-20", importe: 238.56}};
+const MES_CORTO = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const mesCorto = ym => MES_CORTO[+ym.slice(5,7) - 1] + " " + ym.slice(2,4);
+function cajaMeses(p, R){
+  const b = S.cuentas.banco; if (!b || !(b.movs || []).length || p.modo === "anio") return null;
+  const ancla = b.saldoFinal != null ? {fecha: b.hasta, saldo: +b.saldoFinal} : BANCO_ANCLA;
+  const movs = [...(b.movs || []), ...(b.saldoFinal == null && ancla.sinLeer ? [{...ancla.sinLeer, concepto:"Ingreso sin leer del extracto"}] : [])].map(m => ({...m, ym: m.fecha.slice(0,7)}));  // fechas reales del banco
+  const rg = rangoPeriodo(p), desdeYM = rg.desde.slice(0,7), hastaYM = rg.hasta.slice(0,7), ultimoYM = (b.hasta || ancla.fecha).slice(0,7);
+  const saldoAl = ym => ancla.saldo - movs.filter(m => m.ym > ym).reduce((s,m) => s + m.importe, 0); // saldo al final del mes ym
+  const ant = ym => (+ym.slice(0,4) - 1) + ym.slice(4);
+  // Concello: si hay previsto a mano, sustituye lo que pagó el año pasado en ese mes
+  const man = ((S.cuentas["ip_" + (p.extra ? p.extra.temporada : temporadaActual())] || {}).previsto || {})["Concello de Tui"];
+  const filas = []; let ym = desdeYM, saldo = null;
+  while (ym <= hastaYM){
+    const real = ym <= ultimoYM, xs = movs.filter(m => m.ym === (real ? ym : ant(ym)));
+    let ent = xs.filter(m => m.importe > 0).reduce((s,m) => s + m.importe, 0), sal = -xs.filter(m => m.importe < 0).reduce((s,m) => s + m.importe, 0), nota = "";
+    if (!real && man != null){ const conc = xs.filter(m => m.importe > 0 && /concello de tui/i.test(m.concepto)).reduce((s,m) => s + m.importe, 0); if (conc) { ent += man - conc; nota = "Concello " + eur(man); } }
+    if (real && ym === ultimoYM && ultimoYM < hastaYM){ /* mes en curso: lo que falta del mes, como el año pasado */
+      const dia = (b.hasta || ancla.fecha).slice(8,10), xa = movs.filter(m => m.ym === ant(ym) && m.fecha.slice(8,10) > dia);
+      ent += xa.filter(m => m.importe > 0).reduce((s,m) => s + m.importe, 0); sal -= xa.filter(m => m.importe < 0).reduce((s,m) => s + m.importe, 0); }
+    saldo = real ? saldoAl(ym) + (ym === ultimoYM ? (ent - sal) - (movs.filter(m => m.ym === ym).reduce((s,m) => s + m.importe, 0)) : 0) : saldo + ent - sal;
+    filas.push({ym, real: real && ym < ultimoYM, curso: ym === ultimoYM, ent, sal, saldo, nota});
+    ym = ymMas(ym, 1);
+  }
+  return {filas, ancla, inicio: saldoAl(ymMas(desdeYM, -1))};
+}
+function cardCaja(p, R){
+  const c = cajaMeses(p, R); if (!c) return null;
+  const min = c.filas.reduce((a, f) => f.saldo < a.saldo ? f : a, c.filas[0]), max = Math.max(...c.filas.map(f => Math.abs(f.saldo)), 1);
+  const td = {style:"text-align:right;white-space:nowrap"};
+  return h("details", {class:"card", id:"cu-caja", open: !!ui.cuCaja, ontoggle:(ev) => { ui.cuCaja = ev.target.open; }},
+    h("summary", {class:"card-head", style:"cursor:pointer;list-style:none"},
+      h("div", null, h("h3", null, "Dinero en el banco, mes a mes"), h("div", {class:"meta"}, "Mes más justo: " + mesCorto(min.ym) + " con " + eur(min.saldo))),
+      h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "A fin de temporada"), h("b", {style:"color:" + (c.filas[c.filas.length - 1].saldo < 0 ? "var(--bad)" : "inherit")}, eur(c.filas[c.filas.length - 1].saldo)))),
+    h("div", {class:"meta"}, "Meses pasados: el banco real. Mes en curso y siguientes: lo que se movió el mismo mes del año pasado (con el Concello ajustado a lo previsto). Incluye todo, también el Campus. No incluye el efectivo en mano. Saldo al empezar: " + eur(c.inicio) + "."),
+    h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+      h("thead", null, h("tr", null, ["Mes","Entra","Sale","Saldo",""].map((t,i) => h("th", {style: i && i < 4 ? "text-align:right" : ""}, t)))),
+      h("tbody", null, c.filas.map(f => h("tr", {style: f.real ? "" : "color:var(--muted)"},
+        h("td", {style:"white-space:nowrap"}, mesCorto(f.ym), f.real ? null : h("div", {class:"meta desc"}, f.curso ? "en curso" : "previsto" + (f.nota ? " · " + f.nota : ""))),
+        h("td", td, eur(f.ent)), h("td", td, "−" + eur(f.sal)), h("td", {style:td.style + ";font-weight:700;color:" + (f.saldo < 0 ? "var(--bad)" : "inherit")}, eur(f.saldo)),
+        h("td", {style:"width:30%;min-width:60px"}, h("div", {style:"height:8px;border-radius:4px;background:" + (f.saldo < 0 ? "var(--bad)" : f.real ? "var(--ok)" : "var(--line)") + ";width:" + Math.max(2, Math.round(Math.abs(f.saldo) / max * 100)) + "%"}))))))));
+}
+function cardPendientes(p, R){
+  if (!R.teoAbierto) return null;
+  const cb = R.cb, sv = (R.I.find(x => x.k === "subvenciones") || {}).det || [], falta = xs => xs.reduce((s,x) => s + Math.max(0, x.teo - x.hoy), 0);
+  const cobrar = [];
+  const jugI = R.I.filter(x => ["cluber","transferencias","teorico"].includes(x.k)), sup = teoItems(R.temT).reduce((s,x) => s + (+x.importe || 0), 0);
+  if (falta(jugI) > 0.004) cobrar.push({l:"Jugadores", v: falta(jugI), d: [cb && cb.cuotas.programado ? "programado en Cluber " + eur(cb.cuotas.programado) : "", cb && cb.cuotas.impagado ? "impagados " + eur(cb.cuotas.impagado) : "", sup ? "sin Cluber " + eur(sup) : "", "resto, cuotas por cobrar como el año pasado"].filter(Boolean).join(" · "), ir: can("fichas") ? () => go("fichas") : null, irTxt: "ver jugadores"});
+  const subv = sv.filter(d => d.pr - d.v > 0.004);
+  if (subv.length) cobrar.push({l:"Subvenciones", v: subv.reduce((s,d) => s + d.pr - d.v, 0), d: subv.map(d => d.l + " " + eur(d.pr - d.v)).join(" · "), ir: () => irA("subvenciones")});
+  const don = R.I.filter(x => x.k === "donaciones");
+  if (falta(don) > 0.004) cobrar.push({l:"Patrocinadores", v: falta(don), d: R.patFaltan.map(x => x.l).join(", ") + " (lo que dieron el año pasado)", ir: () => irA("donaciones")});
+  const ef = R.I.filter(x => x.k === "efectivo");
+  if (falta(ef) > 0.004) cobrar.push({l:"Cobros en mano", v: falta(ef), d: ef.map(x => x.l).join(", "), ir: () => irA("efectivo")});
+  const pagar = R.G.filter(x => x.pendiente > 0.004).map(x => ({l: x.l, v: x.pendiente, d: "", ir: () => irA(x.k)}));
+  const plazos = p.items.flatMap(x => (x.plazos || []).filter(f => f.estado === "pendiente")).reduce((o,f) => (o[f.vence] = (o[f.vence] || 0) + f.importe, o), {});
+  const lista = (xs, titulo, tono) => h("div", {style:"flex:1 1 260px;min-width:0"},
+    h("div", {class:"row", style:"justify-content:space-between;align-items:baseline"}, h("b", null, titulo), h("b", {style:"color:" + tono}, eur(xs.reduce((s,x) => s + x.v, 0)))),
+    xs.length ? xs.map(x => h("div", {style:"border-top:1px solid var(--line);padding:7px 0"},
+      h("div", {class:"row", style:"justify-content:space-between;gap:8px"}, x.ir ? h("a", {href:"#", class:"cu-link", onclick:(ev) => { ev.preventDefault(); x.ir(); }}, x.l + (x.irTxt ? " (" + x.irTxt + ")" : "")) : h("span", null, x.l), h("span", {style:"white-space:nowrap"}, eur(x.v))),
+      x.d ? h("div", {class:"meta"}, x.d) : null)) : h("div", {class:"meta"}, "Nada."));
+  return h("div", {class:"card", id:"cu-pendientes"},
+    h("h3", null, "Pendiente de cobrar y de pagar"),
+    h("div", {class:"meta"}, "Por cobrar: lo que falta por entrar hasta el teórico (si todos pagan). Por pagar: lo ya cargado que falta por pagar. Toca una línea para ver el detalle."),
+    h("div", {style:"display:flex;flex-wrap:wrap;gap:16px;margin-top:8px"}, lista(cobrar, "Por cobrar", "var(--ok)"), lista(pagar, "Por pagar", "var(--bad)")),
+    Object.keys(plazos).length ? h("div", {class:"meta"}, "Plazos de mutualidad: " + Object.entries(plazos).sort().map(([f,v]) => eur(v) + " el " + fechaCorta(f)).join(" · ")) : null);
+}
+function cardCostePorJugador(p, R){
+  const fx = S.fichas && S.fichas.ultimo; if (!fx || !fx.futgal || p.modo === "anio") return null;
+  const n = fx.futgal, T = R.teoAbierto, col = T ? "teo" : "proy";
+  const cuotas = R.I.filter(x => ["cluber","transferencias"].includes(x.k) || x.k === "teorico").reduce((s,x) => s + x[col], 0);
+  const grupos = [["Futgal (mutualidad, fichas, inscripciones, sanciones)", x => ["mutualidad","fichas","cuotas","arbitrajes"].includes(x.k)], ["Árbitros", x => x.k === "arbitros"], ["Monitores", x => x.k === "monitores"], ["Coordinador", x => x.k.startsWith("coord_")], ["Material, desplazamientos y otros", x => !["mutualidad","fichas","cuotas","arbitrajes","arbitros","monitores","cluber"].includes(x.k) && !x.k.startsWith("coord_")], ["Comisiones de Cluber", x => x.k === "cluber"]]
+    .map(([l, f]) => ({l, v: R.G.filter(f).reduce((s,x) => s + x[col], 0) / n})).filter(g => g.v > 0.004);
+  const coste = grupos.reduce((s,g) => s + g.v, 0), paga = cuotas / n, td = {style:"text-align:right;white-space:nowrap"};
+  return h("details", {class:"card", id:"cu-coste", open: !!ui.cuCoste, ontoggle:(ev) => { ui.cuCoste = ev.target.open; }},
+    h("summary", {class:"card-head", style:"cursor:pointer;list-style:none"},
+      h("div", null, h("h3", null, "Coste por jugador"), h("div", {class:"meta"}, n + " fichas en Futgal · " + (T ? "teórico de la temporada" : "previsto de la temporada"))),
+      h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "Cuesta / paga de media"), h("b", null, eur(coste) + " / " + eur(paga)))),
+    h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+      h("thead", null, h("tr", null, h("th", null, "Por jugador y temporada"), h("th", {style:"text-align:right"}, "€"))),
+      h("tbody", null, grupos.map(g => h("tr", null, h("td", null, g.l), h("td", td, eur(g.v)))),
+        h("tr", null, h("td", null, h("b", null, "Lo que cuesta cada jugador")), h("td", td, h("b", null, eur(coste)))),
+        h("tr", null, h("td", null, "Lo que paga de media (cuotas)"), h("td", td, eur(paga))),
+        h("tr", null, h("td", null, h("b", null, "Lo que pone el club por jugador")), h("td", {style:td.style + ";font-weight:700;color:" + (coste - paga > 0 ? "var(--bad)" : "var(--ok)")}, eur(coste - paga)))))),
+    h("div", {class:"meta"}, "Media de todo el club: gastos de la temporada entre las fichas de Futgal (también las del sénior que no paga). La diferencia la cubren subvenciones, patrocinios, el vending y el Campus."));
+}
+// Cierre de cada temporada: al acabar se guarda un resumen (cuentas/cierre_<temporada>) para compararlas año tras año
+function resumenTemporada(R){
+  const fut = ["mutualidad","fichas","cuotas","arbitrajes"], sum = (xs, c) => xs.reduce((s,x) => s + (x[c] || 0), 0);
+  const ing = Object.fromEntries([["cluber","Cluber"],["transferencias","Transferencias"],["donaciones","Patrocinios"],["subvenciones","Subvenciones"],["efectivo","Vending y en mano"]].map(([k]) => [k, sum(R.I.filter(x => x.k === k), "proy")]));
+  const gas = {futgal: sum(R.G.filter(x => fut.includes(x.k)), "proy"), arbitros: sum(R.G.filter(x => x.k === "arbitros"), "proy"), monitores: sum(R.G.filter(x => x.k === "monitores"), "proy"),
+    coordinador: sum(R.G.filter(x => x.k.startsWith("coord_")), "proy"), otros: sum(R.G.filter(x => !fut.includes(x.k) && !["arbitros","monitores"].includes(x.k) && !x.k.startsWith("coord_")), "proy")};
+  return {ing, gas, ti: R.ti.proy, tg: R.tg.proy, campus: R.campus.hay ? R.campus.res : 0};
+}
+const cierresIntentados = new Set(); // una vez por sesión: si el guardado falla, no se reintenta en cada pintado
+function temporadasHistoria(){
+  const tems = Object.keys(S.cuentas).filter(k => k.startsWith("t_")).sort(), hoy = new Date().toISOString().slice(0,10), out = [];
+  tems.forEach(k => {
+    const t = S.cuentas[k], nom = t.temporada, cierre = S.cuentas["cierre_" + nom];
+    const p = {modo:"temporada", tems, sel:k, t, titulo:"Temporada " + nom, items: (t.items || []).map(x => ({...x, temporada: nom})), extra: t};
+    if (cierre) { out.push({nom, ...cierre.datos, cerrada: true}); return; }
+    const R = cuentaResultados(p), d = resumenTemporada(R), cerrada = hoy > rangoPeriodo(p).hasta;
+    // Se guarda solo si el banco cubre la temporada entera (2024-25 queda sin guardar: el extracto empieza en noviembre)
+    const bd = (S.cuentas.banco || {}).desde || "9999";
+    if (cerrada && can("cuentas") && bd <= rangoPeriodo(p).desde && !cierresIntentados.has(nom)) { cierresIntentados.add(nom); const doc = {temporada: nom, datos: d, guardado: new Date().toISOString()}; S.cuentas["cierre_" + nom] = doc; setTimeout(() => put("cuentas", "cierre_" + nom, doc), 0); }
+    out.push({nom, ...d, cerrada});
+  });
+  return out;
+}
+function cardHistoria(p){
+  if (p.modo === "anio" || !ui.cuHist) return h("details", {class:"card", id:"cu-historia", ontoggle:(ev) => { if (ev.target.open && !ui.cuHist) { ui.cuHist = true; render(); } }},
+    h("summary", {class:"card-head", style:"cursor:pointer;list-style:none"}, h("div", null, h("h3", null, "Temporada a temporada"), h("div", {class:"meta"}, "Cómo cambian ingresos y gastos de un año a otro"))));
+  const H = temporadasHistoria(); if (!H.length) return null;
+  const filas = [["Ingresos", null], ["Cluber", d => d.ing.cluber], ["Transferencias", d => d.ing.transferencias], ["Patrocinios", d => d.ing.donaciones], ["Subvenciones", d => d.ing.subvenciones], ["Vending y en mano", d => d.ing.efectivo], ["Total ingresos", d => d.ti, true],
+    ["Gastos", null], ["Futgal", d => d.gas.futgal], ["Árbitros", d => d.gas.arbitros], ["Monitores", d => d.gas.monitores], ["Coordinador", d => d.gas.coordinador], ["Otros gastos", d => d.gas.otros], ["Total gastos", d => d.tg, true],
+    ["Resultado", d => d.ti - d.tg, true, true], ["Campus (aparte)", d => d.campus], ["Con Campus", d => d.ti - d.tg + d.campus, true, true]];
+  const flecha = (v, a, esGasto) => { if (a == null) return null; if (Math.abs(v - a) < 50) return h("span", {class:"meta"}, " ="); const sube = v > a, bueno = esGasto ? !sube : sube;
+    return h("span", {style:"font-size:12px;color:" + (bueno ? "var(--ok)" : "var(--bad)")}, (sube ? " ▲ " : " ▼ ") + eur(Math.abs(v - a))); };
+  let seccion = "";
+  return h("details", {class:"card", id:"cu-historia", open: true, ontoggle:(ev) => { if (!ev.target.open && ui.cuHist) { ui.cuHist = false; render(); } }},
+    h("summary", {class:"card-head", style:"cursor:pointer;list-style:none"}, h("div", null, h("h3", null, "Temporada a temporada"), h("div", {class:"meta"}, "Cerradas: lo que dio. En curso: lo previsto a fin de temporada. La flecha compara con la temporada anterior (verde, mejor; roja, peor)."))),
+    h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+      h("thead", null, h("tr", null, h("th", null, ""), H.map(d => h("th", {style:"text-align:right"}, d.nom.slice(2,4) + "-" + d.nom.slice(7,9), h("div", {class:"meta"}, d.cerrada ? "cerrada" : "prevista"))))),
+      h("tbody", null, filas.map(([l, fn, bold, res]) => { if (!fn) { seccion = l; return h("tr", null, h("td", {colspan: H.length + 1, style:"padding-top:10px"}, h("b", null, l))); }
+        const esGasto = seccion === "Gastos" && !res;
+        return h("tr", null, h("td", null, bold ? h("b", null, l) : l), H.map((d, i) => { const v = fn(d), a = i ? fn(H[i - 1]) : null;
+          return h("td", {style:"text-align:right;white-space:nowrap" + (bold ? ";font-weight:700" : "") + (res ? ";color:" + (v < -0.004 ? "var(--bad)" : "var(--ok)") : "")}, eur(v), h("div", null, flecha(v, a, esGasto))); })); })))),
+    H.some(d => d.nom === "2024-2025") ? h("div", {class:"meta"}, "2024-25 está incompleta: el extracto del banco empieza el 04/11/2024.") : null);
 }
 
 /* ----- Bot de Futgal bajo demanda ----- */
