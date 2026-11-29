@@ -1495,6 +1495,15 @@ function cuentaResultados(p){
     const ef = calcEfectivo(p);
     ef.det.forEach(d => I.push({k:"efectivo", l: d.l, info:"Cobrado en efectivo (no pasa por el banco)", hoy: d.v, proy: d.pr, nota: d.v < d.pr - 0.004 ? "se cobra una vez por temporada" : ""}));
   }
+  { // Caja en efectivo (cuentas/caja): cuotas cobradas en mano, vending y pagos en mano. No pasa por el banco
+    const cj = cajaPeriodo(p), sumC = (t, c) => cj.filter(x => x.tipo === t && x.cat === c).reduce((s2,x) => s2 + x.importe, 0);
+    const cu = sumC("entrada", "cuota"), ve = sumC("entrada", "vending"), oi = sumC("entrada", "otros"), mo = sumC("salida", "monitores"), og = sumC("salida", "otros");
+    if (cu > 0.004) I.push({k:"caja", l:"Cuotas cobradas en efectivo", info:"Apuntadas en «Caja en efectivo»", hoy: cu, proy: cu, nota: ""});
+    if (oi > 0.004) I.push({k:"caja", l:"Otros cobros en efectivo", info:"Apuntados en «Caja en efectivo»", hoy: oi, proy: oi, nota: ""});
+    if (ve > 0.004) { const iv = I.find(x => x.k === "efectivo" && /vending/i.test(x.l)); if (iv) { iv.hoy = ve; iv.proy = Math.max(iv.proy, ve); iv.nota = "cobrado según la caja"; } else I.push({k:"caja", l:"Máquina de vending", info:"Apuntado en «Caja en efectivo»", hoy: ve, proy: ve, nota: ""}); }
+    if (mo > 0.004) { const gm = G.find(x => x.k === "monitores"); if (gm) { gm.hoy += mo; gm.pagado += mo; gm.proy = Math.max(gm.proy, gm.hoy); gm.info += " · " + eur(mo) + " pagados con efectivo de la caja"; } else G.push({k:"monitores", l:"Monitores", info:"Pagado con efectivo de la caja", hoy: mo, pagado: mo, pendiente: 0, proy: mo, nota: ""}); }
+    if (og > 0.004) G.push({k:"caja", l:"Gastos pagados en efectivo", info:"Apuntados en «Caja en efectivo»", hoy: og, pagado: og, pendiente: 0, proy: og, nota: ""});
+  }
   // Teórico: lo que debería dar la temporada si todo el mundo paga (impagados de Cluber, patrocinadores del año pasado y supuestos apuntados a mano).
   // Los gastos teóricos son los previstos: ya incluyen lo pendiente de pagar (Futgal, mutualidad…)
   const temT = p.modo === "anio" ? null : (p.extra ? p.extra.temporada : temporadaActual()), rgT = rangoPeriodo(p);
@@ -1514,7 +1523,11 @@ function cuentaResultados(p){
       idn.teo = Math.max(idn.proy, Object.values(este).reduce((a,b) => a + b, 0) + extraP); idn.notaTeo = "si repiten " + faltan.length + " del año pasado";
       idn.det = [...(idn.det || []), ...faltan.map(x => ({l: "Pendiente: " + x.l, v: x.v, aparte: true}))];
     }
-    teoItems(temT).filter(x => +x.importe).forEach(x => I.push({k:"teorico", l: x.concepto || "Supuesto", info:"Supuesto del teórico (no está cobrado)", hoy: 0, proy: 0, teo: +x.importe, notaTeo: ""}));
+    let cobradoCaja = cajaPeriodo(p).filter(x => x.tipo === "entrada" && x.cat === "cuota").reduce((s2,x) => s2 + x.importe, 0);
+    teoItems(temT).filter(x => +x.importe).forEach(x => { // lo ya cobrado en efectivo descuenta del supuesto de cuotas sin Cluber (para no contarlo dos veces)
+      let v = +x.importe, nota = "";
+      if (/cluber|efectivo|mano/i.test(x.concepto || "") && cobradoCaja > 0.004) { const d = Math.min(v, cobradoCaja); v -= d; cobradoCaja -= d; nota = "−" + eur(d) + " ya cobrados en efectivo"; }
+      I.push({k:"teorico", l: x.concepto || "Supuesto", info:"Supuesto del teórico (no está cobrado)", hoy: 0, proy: 0, teo: v, notaTeo: nota}); });
   }
   const sum = (xs, c) => xs.reduce((s,x) => s + (x[c] || 0), 0);
   const tg = {hoy: sum(G,"hoy"), pagado: sum(G,"pagado"), pendiente: sum(G,"pendiente"), proy: sum(G,"proy"), teo: sum(G,"teo")}, ti = {hoy: sum(I,"hoy"), proy: sum(I,"proy"), teo: sum(I,"teo")};
@@ -1586,6 +1599,7 @@ function irA(k){
   else if (k === "ing_cluber") id = "cu-cobros";
   else if (k === "efectivo") id = "cu-efectivo";
   else if (k === "teorico") id = "cu-teorico";
+  else if (k === "caja") id = "cu-efcaja";
   else if (bancoF){ ui.bancoAbierto = true; ui.bancoFiltro = bancoF; id = "cu-banco"; }
   if (!id) return;
   render();
@@ -1773,6 +1787,7 @@ h("div", {class:"row end", style:"gap:8px"},
           h("button", {class:"btn ghost small", type:"button", onclick:() => excelCuentas(p)}, "Descargar Excel"),
           h("button", {class:"btn ghost small", type:"button", onclick:() => zipCuentas(p)}, "Descargar documentos (ZIP)"))),
       cardPendientes(p, R),
+      cardEfectivoCaja(p),
       cardCaja(p, R),
       cardCostePorJugador(p, R),
       cardHistoria(p),
@@ -1793,6 +1808,85 @@ h("div", {class:"row end", style:"gap:8px"},
       })))];
 }
 
+
+
+/* ----- Caja en efectivo: lo que se cobra y se paga en mano (cuotas, vending, monitores) ----- */
+// cuentas/caja {inicial, movs:[{id, fecha, tipo:"entrada"|"salida", cat, nombre, importe, temporada, nota}]}
+const CAJA_CATS = {entrada: [["cuota","Cuota de jugador"],["vending","Máquina de vending"],["otros","Otro cobro"]], salida: [["monitores","Pago a monitores"],["banco","Ingreso en el banco"],["otros","Otro gasto"]]};
+const cajaDoc = () => S.cuentas.caja || {inicial: 0, movs: []};
+const guardarCaja = d => put("cuentas", "caja", {...d, actualizado: new Date().toISOString()});
+function cajaPeriodo(p){
+  const movs = cajaDoc().movs || [];
+  if (p.modo === "anio") return movs.filter(m => m.fecha.slice(0,4) === p.anio && m.cat !== "banco");
+  const tem = p.extra ? p.extra.temporada : temporadaActual();
+  return movs.filter(m => (m.temporada || temDeFecha(m.fecha)) === tem && m.cat !== "banco");
+}
+const cajaSaldo = () => { const d = cajaDoc(); return (+d.inicial || 0) + (d.movs || []).reduce((s,m) => s + (m.tipo === "entrada" ? m.importe : -m.importe), 0); };
+// Lee un mensaje de WhatsApp (o una lista pegada) y saca nombre e importe de cada línea
+function leerCaja(txt){
+  const hoyF = new Date().toISOString().slice(0,10), out = [];
+  for (let raw of String(txt || "").split(/\r?\n/)){
+    let fecha = hoyF, l = raw.trim(); if (!l) continue;
+    // «[29/11/26, 10:15] Rigo: …» o «29/11/26 10:15 - Rigo: …»
+    const m1 = l.match(/^\[?(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*(?:-\s*)?[^:]{1,40}:\s*(.*)$/);
+    if (m1) { const y = m1[3].length === 2 ? "20" + m1[3] : m1[3]; fecha = y + "-" + m1[2].padStart(2,"0") + "-" + m1[1].padStart(2,"0"); l = m1[4]; }
+    if (!l || /^total\b|^suma\b/i.test(l)) continue;
+    const nums = [...l.matchAll(/(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:€|euros?|eur)?/gi)].filter(n => !/\d\/\d/.test(l.slice(Math.max(0, n.index - 1), n.index + n[0].length + 1)));
+    if (!nums.length) continue;
+    const n = nums.find(x => /€|eur/i.test(x[0])) || nums[nums.length - 1], importe = +n[1].replace(",", ".");
+    if (!(importe > 0)) continue;
+    let nombre = (l.slice(0, n.index) + " " + l.slice(n.index + n[0].length)).replace(/\b(ha\s+)?pag(a|ó|o|ado|ada)\b|\bcuota(s)?\b|\befectivo\b|\bmes(es)?\b|\bde\b|\bdel\b|[-–:,.;()✅✔️💶💰]/gi, " ").replace(/\b\d+([.,]\d+)?\b/g, " ").replace(/\s+/g, " ").trim();
+    const nopago = /no\s+pag|falta|pendiente|debe/i.test(raw);
+    out.push({fecha, nombre: nombre || "(sin nombre)", importe: Math.round(importe * 100) / 100, ok: !nopago, nota: nopago ? "parece que no ha pagado" : ""});
+  }
+  // marca las que ya están apuntadas (mismo nombre, importe y fecha)
+  const ya = new Set((cajaDoc().movs || []).map(m => [m.fecha, (m.nombre || "").toLowerCase(), m.importe].join("|")));
+  out.forEach(x => { if (ya.has([x.fecha, x.nombre.toLowerCase(), x.importe].join("|"))) { x.ok = false; x.nota = "ya estaba apuntado"; } });
+  return out;
+}
+function cardEfectivoCaja(p){
+  const d = cajaDoc(), movs = (d.movs || []).slice().sort((a,b) => b.fecha.localeCompare(a.fecha)), per = cajaPeriodo(p), saldo = cajaSaldo();
+  const ent = per.filter(m => m.tipo === "entrada").reduce((s,m) => s + m.importe, 0), sal = per.filter(m => m.tipo === "salida").reduce((s,m) => s + m.importe, 0);
+  const nombreCat = (t, c) => (CAJA_CATS[t].find(x => x[0] === c) || [c, c])[1], ab = ui.cajaVer || "";
+  const pv = ui.cajaPrevia || null;
+  const anadir = (xs) => guardarCaja({...d, movs: [...(d.movs || []), ...xs.map(x => ({id: uid(), temporada: temDeFecha(x.fecha), ...x}))]});
+  return h("div", {class:"card", id:"cu-efcaja"},
+    h("div", {class:"card-head"}, h("div", null, h("h3", null, "Caja en efectivo"), h("div", {class:"meta"}, "Lo que se cobra y se paga en mano. Cuenta en ingresos y gastos.")),
+      h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "Hay en caja"), h("b", {style:"font-size:20px"}, eur(saldo)), h("div", {class:"meta"}, "Este periodo: +" + eur(ent) + " / −" + eur(sal)))),
+    h("div", {class:"row", style:"gap:8px;flex-wrap:wrap"},
+      h("button", {class:"btn small" + (ab === "pegar" ? "" : " ghost"), type:"button", onclick:() => { ui.cajaVer = ab === "pegar" ? "" : "pegar"; ui.cajaPrevia = null; render(); }}, "Pegar mensaje de WhatsApp"),
+      h("button", {class:"btn small" + (ab === "mano" ? "" : " ghost"), type:"button", onclick:() => { ui.cajaVer = ab === "mano" ? "" : "mano"; render(); }}, "Apuntar a mano"),
+      h("button", {class:"btn small" + (ab === "lista" ? "" : " ghost"), type:"button", onclick:() => { ui.cajaVer = ab === "lista" ? "" : "lista"; render(); }}, "Ver movimientos (" + movs.length + ")")),
+    ab === "pegar" ? h("div", {class:"grid", style:"gap:8px;margin-top:8px"},
+      h("div", {class:"meta"}, "Copia el mensaje del grupo (por ejemplo, el de Rigo con quién ha pagado) y pégalo aquí. Cada línea con un nombre y un importe se apunta como cuota cobrada en efectivo. Revisa la lista antes de guardar."),
+      h("textarea", {id:"caja-txt", rows: 6, "aria-label":"Mensaje de WhatsApp", placeholder:"[28/11/26, 19:40] Rigo: Lucas Pérez 25€\nIago (cadete) 220\nMartín no ha pagado", style:"width:100%;font:inherit"}),
+      h("div", {class:"row end"}, h("button", {class:"btn small", type:"button", onclick:() => { ui.cajaPrevia = leerCaja(val("caja-txt")); if (!ui.cajaPrevia.length) toast("No encuentro nombres con importe en ese texto."); render(); }}, "Leer")),
+      pv && pv.length ? h("div", {class:"grid", style:"gap:0"},
+        pv.map((x, i) => h("div", {style:"display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"},
+          h("input", {type:"checkbox", "aria-label":"Apuntar", checked: x.ok, onchange:(ev) => { x.ok = ev.target.checked; }}),
+          h("input", {type:"date", "aria-label":"Fecha", value: x.fecha, style:"flex:0 0 140px", onchange:(ev) => { x.fecha = ev.target.value; }}),
+          h("input", {"aria-label":"Nombre", value: x.nombre, style:"flex:1 1 140px;min-width:0", onchange:(ev) => { x.nombre = ev.target.value.trim(); }}),
+          h("input", {type:"number", step:"0.01", "aria-label":"Importe", value: x.importe, style:"flex:0 0 90px;text-align:right", onchange:(ev) => { x.importe = Math.round(+ev.target.value * 100) / 100 || 0; }}),
+          x.nota ? h("span", {class:"meta", style:"flex-basis:100%;color:var(--warn)"}, x.nota) : null)),
+        h("div", {class:"row end", style:"gap:8px;margin-top:6px"},
+          h("button", {class:"btn small", type:"button", onclick:() => { const xs = pv.filter(x => x.ok && x.importe > 0); if (!xs.length) return toast("No hay nada marcado.");
+            ui.cajaPrevia = null; ui.cajaVer = "lista"; anadir(xs.map(x => ({fecha: x.fecha, tipo:"entrada", cat:"cuota", nombre: x.nombre, importe: x.importe, nota:"Desde WhatsApp"}))); toast(xs.length + " cobro(s) apuntado(s)."); }}, "Guardar los marcados"))) : null) : null,
+    ab === "mano" ? h("div", {style:"display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:8px"},
+      h("label", {class:"f", style:"flex:0 0 130px;margin:0"}, "Tipo", h("select", {id:"caja-tipo", onchange:() => { const t = val("caja-tipo"), c = document.getElementById("caja-cat"); c.innerHTML = ""; CAJA_CATS[t].forEach(([k,l]) => c.append(h("option", {value:k}, l))); }}, h("option", {value:"entrada"}, "Cobro"), h("option", {value:"salida"}, "Pago"))),
+      h("label", {class:"f", style:"flex:1 1 160px;margin:0"}, "Concepto", h("select", {id:"caja-cat"}, CAJA_CATS.entrada.map(([k,l]) => h("option", {value:k}, l)))),
+      h("label", {class:"f", style:"flex:2 1 180px;margin:0"}, "Quién (jugador, monitor…)", h("input", {id:"caja-nombre"})),
+      h("label", {class:"f", style:"flex:0 0 110px;margin:0"}, "Importe (€)", h("input", {id:"caja-imp", type:"number", step:"0.01", min:"0"})),
+      h("label", {class:"f", style:"flex:0 0 150px;margin:0"}, "Fecha", h("input", {id:"caja-fecha", type:"date", value: new Date().toISOString().slice(0,10)})),
+      h("button", {class:"btn small", type:"button", onclick:() => { const imp = Math.round(+val("caja-imp") * 100) / 100; if (!(imp > 0)) return toast("Pon el importe.");
+        anadir([{fecha: val("caja-fecha"), tipo: val("caja-tipo"), cat: val("caja-cat"), nombre: val("caja-nombre").trim(), importe: imp, nota:""}]); toast("Apuntado."); }}, "Apuntar")) : null,
+    ab === "lista" ? h("div", {class:"grid", style:"gap:0;margin-top:8px"},
+      h("label", {class:"f", style:"max-width:220px;margin:0 0 6px"}, "Efectivo que había en caja al empezar (€)", h("input", {type:"number", step:"0.01", value: d.inicial || 0, onchange:(ev) => guardarCaja({...d, inicial: Math.round(+ev.target.value * 100) / 100 || 0})})),
+      movs.length ? movs.map(m => h("div", {style:"display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:6px 0"},
+        h("div", {style:"flex:1 1 200px;min-width:0"}, h("b", null, m.nombre || nombreCat(m.tipo, m.cat)), h("div", {class:"meta"}, fechaCorta(m.fecha) + " · " + nombreCat(m.tipo, m.cat) + " · temporada " + (m.temporada || temDeFecha(m.fecha)) + (m.nota ? " · " + m.nota : ""))),
+        h("b", {style:"white-space:nowrap;color:" + (m.tipo === "entrada" ? "var(--ok)" : "inherit")}, (m.tipo === "entrada" ? "+" : "−") + eur(m.importe)),
+        h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Borrar este apunte de la caja?")) guardarCaja({...d, movs: (d.movs || []).filter(x => x.id !== m.id)}); }}, "Borrar"))) : h("div", {class:"meta"}, "Todavía no hay nada apuntado.")) : null,
+    h("div", {class:"meta", style:"margin-top:6px"}, "«Ingreso en el banco» saca dinero de la caja pero no cuenta como gasto. Las cuotas en efectivo descuentan del supuesto «sin Cluber» del teórico, para no contarlas dos veces."));
+}
 
 /* ----- Análisis del Estado de cuentas: dinero en el banco, pendientes, coste por jugador y temporadas ----- */
 // Saldo del banco tras el último movimiento del extracto. El extracto guardado no trae saldos: este es el de MovimientosCuenta.pdf
