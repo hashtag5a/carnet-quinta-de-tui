@@ -135,6 +135,14 @@ details.sub summary{cursor:pointer;font-weight:600;font-size:14px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 
 .plan{width:100%;border-collapse:collapse;font-size:14px;min-width:820px}
+.memoria{background:var(--card, #fff);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:860px;margin:0 auto}
+.memoria h1{margin:2px 0 4px;font-size:26px}.memoria h2{margin:22px 0 8px;font-size:18px;border-bottom:2px solid var(--ink);padding-bottom:3px}.memoria h3{margin:8px 0 4px;font-size:15px}
+.mem-portada{display:flex;gap:16px;align-items:center}.mem-portada img{width:72px;height:72px;object-fit:contain}.mem-club{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+.mem-cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.mem-cifra{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.mem-cifra b{font-size:22px}.mem-cifra span{font-size:12px;color:var(--muted)}
+.mem-t{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.mem-t th{font-size:11px;text-transform:uppercase;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);padding:4px 6px}.mem-t td{border-bottom:1px solid var(--line);padding:5px 6px}.mem-t tr.tot td{font-weight:700}
+.mem-dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:640px){.mem-dos{grid-template-columns:1fr}.memoria{padding:14px}}
+@page{size:A4;margin:16mm 14mm}
+@media print{header.club,.no-print,#toast,.toast{display:none!important}body{background:#fff!important;color:#000}.wrap{padding:0!important;max-width:none!important}.memoria{border:0;padding:0;max-width:none;background:#fff}.mem-dos{grid-template-columns:1fr 1fr}.memoria h2{break-after:avoid}.mem-t tr{break-inside:avoid}}
 .cu-bloques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
 @media (max-width:640px){.cu-bloques{grid-template-columns:1fr}}
 .cu-bloque{all:unset;box-sizing:border-box;cursor:pointer;display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card, transparent)}
@@ -1652,8 +1660,9 @@ function cardResumen(p, R, tot, gastosDetalle){
       R.campus.hay ? h("tr", null, h("td", null, enlaceA("campus", "Campus " + R.campus.anio), h("div", {class:"meta desc"}, "Actividad aparte")), ...cols.map(() => h("td", td, eur(cmp)))) : null,
       R.campus.hay ? h("tr", null, h("td", null, h("b", null, "Resultado con Campus")), ...cols.map(([,c]) => h("td", {style:td.style + ";font-weight:700;color:" + color(res[c] + cmp)}, eur(res[c] + cmp)))) : null)));
   return h("div", {class:"card"},
-    h("div", {class:"card-head"}, h("div", null, h("h3", null, p.titulo || "Temporada " + temporadaActual()),
-      h("div", {class:"meta"}, !p.tems.length ? "Pulsa «Actualizar» para traer los datos de Futgal y Cluber." : p.modo === "anio" ? "Año " + p.anio : "Del " + fechaCorta(p.extra.desde) + " al " + fechaCorta(p.extra.hasta)))),
+    h("div", {class:"card-head", style:"flex-wrap:wrap"}, h("div", null, h("h3", null, p.titulo || "Temporada " + temporadaActual()),
+      h("div", {class:"meta"}, !p.tems.length ? "Pulsa «Actualizar» para traer los datos de Futgal y Cluber." : p.modo === "anio" ? "Año " + p.anio : "Del " + fechaCorta(p.extra.desde) + " al " + fechaCorta(p.extra.hasta))),
+      p.modo === "temporada" && p.extra ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirMemoria(p.extra.temporada)}, "Memoria de la temporada (PDF)") : null),
     T ? h("div", {class:"meta"}, "«" + fin + "»: lo que dará si todo sigue como hasta hoy. «Teórico»: si además pagan todos (impagados de Cluber, patrocinadores del año pasado y los supuestos que apuntes).") : null,
     h("div", {class:"cu-bloques"}, bloque("ing", "Ingresos", "", R.ti, null), bloque("gas", "Gastos", "−", R.tg, null), resBloque),
     abierto === "ing" ? h("div", {class:"cu-desglose"}, h("h3", null, "Ingresos"), tablaIngresos(p, R)) : null,
@@ -2056,6 +2065,69 @@ function cardHistoria(p){
         return h("tr", null, h("td", null, bold ? h("b", null, l) : l), H.map((d, i) => { const v = fn(d), a = i ? fn(H[i - 1]) : null;
           return h("td", {style:"text-align:right;white-space:nowrap" + (bold ? ";font-weight:700" : "") + (res ? ";color:" + (v < -0.004 ? "var(--bad)" : "var(--ok)") : "")}, eur(v), h("div", null, flecha(v, a, esGasto))); })); })))),
     H.some(d => d.nom === "2024-2025") ? h("div", {class:"meta"}, "2024-25 está incompleta: el extracto del banco empieza el 04/11/2024.") : null);
+}
+
+
+/* ----- Memoria de la temporada: equipos, resultados y cuentas, lista para imprimir o guardar en PDF ----- */
+async function abrirMemoria(tem){
+  ui.mem = {tem, cargando: true}; go("memoria");
+  const p = periodoDeTemporada(tem), rg = rangoPeriodo(p), out = {tem, teams: [], matches: [], standings: []};
+  try {
+    const [t, m, st] = await Promise.all([
+      SB.from("teams").select("id,name,category,active,sort").order("sort").order("name"),
+      SB.from("matches").select("id,team_id,starts_at,goals_for,goals_against,finished").gte("starts_at", rg.desde).lte("starts_at", rg.hasta + "T23:59:59").limit(2000),
+      tem === temporadaActual() ? SB.from("standings").select("team_id,competition,jornada,our_name,rows") : Promise.resolve({data: []})]);
+    out.teams = t.data || []; out.matches = m.data || []; out.standings = (st && st.data) || [];
+  } catch(e){ out.error = true; }
+  ui.mem = out; render();
+}
+function periodoDeTemporada(tem){
+  const tems = Object.keys(S.cuentas).filter(k => k.startsWith("t_")).sort().reverse(), k = "t_" + tem, t = S.cuentas[k];
+  return {modo:"temporada", tems, sel:k, t, titulo:"Temporada " + tem, items: t ? (t.items || []).map(x => ({...x, temporada: tem})) : [], extra: t || {temporada: tem}};
+}
+function viewMemoria(){
+  const M = ui.mem || {}, tem = M.tem || temporadaActual(), p = periodoDeTemporada(tem), R = cuentaResultados(p), abierta = new Date().toISOString().slice(0,10) <= rangoPeriodo(p).hasta;
+  const barra = h("div", {class:"row no-print", style:"gap:8px;justify-content:space-between;margin:12px 0"},
+    h("button", {class:"btn ghost", type:"button", onclick:() => go("cuentas")}, "← Estado de cuentas"),
+    h("div", {class:"row", style:"gap:8px"},
+      h("select", {"aria-label":"Temporada", onchange:(ev) => abrirMemoria(ev.target.value)}, Object.keys(S.cuentas).filter(k => k.startsWith("t_")).sort().reverse().map(k => h("option", {value: S.cuentas[k].temporada, selected: S.cuentas[k].temporada === tem}, S.cuentas[k].temporada))),
+      h("button", {class:"btn", type:"button", onclick:() => window.print()}, "Descargar PDF")));
+  if (M.cargando) return [clubBar("Memoria"), h("main", {class:"wrap"}, barra, h("div", {class:"empty"}, "Preparando la memoria…"))];
+  // Resultados por equipo
+  const porEq = {}; (M.matches || []).filter(m => m.finished && m.goals_for != null).forEach(m => { const e = (porEq[m.team_id] ||= {j:0,g:0,e:0,p:0,gf:0,gc:0}); e.j++; e.gf += m.goals_for; e.gc += m.goals_against; m.goals_for > m.goals_against ? e.g++ : m.goals_for === m.goals_against ? e.e++ : e.p++; });
+  const eqs = (M.teams || []).filter(t => porEq[t.id] || t.active);
+  const pos = id => { const sd = (M.standings || []).find(x => x.team_id === id); if (!sd || !sd.rows) return "";
+    const me = sd.rows.find(r => r.team === sd.our_name) || sd.rows.find(r => /QUINTA/i.test(r.team)); return me ? me.pos + "º de " + sd.rows.length : ""; };
+  const tot = Object.values(porEq).reduce((a, e) => ({j: a.j + e.j, g: a.g + e.g, gf: a.gf + e.gf}), {j:0, g:0, gf:0});
+  const fx = S.fichas && S.fichas.ultimo, mons = monitoresDe(tem).filter(m => +m.importe || m.nombre);
+  const cifra = (v, l) => h("div", {class:"mem-cifra"}, h("b", null, v), h("span", null, l));
+  const td = {style:"text-align:right;white-space:nowrap"}, col = "proy";
+  const ingresos = R.I.filter(x => x[col] > 0.004 || x.hoy > 0.004), gastos = R.G.filter(x => x[col] > 0.004);
+  const sv = (R.I.find(x => x.k === "subvenciones") || {}).det || [], pat = (R.I.find(x => x.k === "donaciones") || {}).det || [];
+  const res = R.ti[col] - R.tg[col], cmp = R.campus.hay ? R.campus.res : 0;
+  const tabla = (cab, filas) => h("table", {class:"mem-t"}, h("thead", null, h("tr", null, cab.map((c,i) => h("th", {style: i ? "text-align:right" : ""}, c)))), h("tbody", null, filas));
+  return [clubBar("Memoria"), h("main", {class:"wrap"}, barra,
+    M.error ? h("div", {class:"banner no-print"}, "No se pudieron cargar los partidos: la memoria sale sin resultados deportivos.") : null,
+    h("article", {class:"memoria"},
+      h("div", {class:"mem-portada"}, h("img", {src: ESC, alt:"Escudo de A Quinta de Tui Futsal"}), h("div", null, h("div", {class:"mem-club"}, "A Quinta de Tui Futsal"), h("h1", null, "Memoria de la temporada " + tem),
+        h("div", {class:"meta"}, abierta ? "Temporada en curso: datos a " + fechaCorta(new Date().toISOString().slice(0,10)) + "; las cuentas son la previsión a fin de temporada." : "Temporada cerrada."))),
+      h("h2", null, "El club en cifras"),
+      h("div", {class:"mem-cifras"}, (eqs.length || (fx && fx.equipos || []).length) ? cifra(eqs.length || fx.equipos.length, "equipos") : null, fx && tem === temporadaActual() ? cifra(fx.futgal, "fichas de jugador") : null, mons.length ? cifra(mons.length, "monitores") : null,
+        tot.j ? cifra(tot.j, "partidos oficiales") : null, tot.j ? cifra(tot.g, "victorias") : null, tot.j ? cifra(tot.gf, "goles a favor") : null),
+      h("h2", null, "Equipos y resultados"),
+      eqs.length ? tabla(["Equipo","PJ","G","E","P","GF","GC", ...(M.standings && M.standings.length ? ["Clasificación"] : [])], eqs.map(t => { const e = porEq[t.id] || {j:0,g:0,e:0,p:0,gf:0,gc:0};
+        return h("tr", null, h("td", null, t.name, t.category ? h("div", {class:"meta"}, t.category) : null), ...[e.j, e.g, e.e, e.p, e.gf, e.gc].map(v => h("td", td, String(v))), ...(M.standings && M.standings.length ? [h("td", td, pos(t.id))] : [])); }))
+        : h("div", {class:"meta"}, "Sin partidos registrados en esta temporada."),
+      h("h2", null, "Cuentas de la temporada"),
+      h("div", {class:"mem-dos"},
+        h("div", null, h("h3", null, "Ingresos"), tabla(["Partida","€"], [...ingresos.map(x => h("tr", null, h("td", null, x.l), h("td", td, eur(x[col])))), h("tr", {class:"tot"}, h("td", null, "Total ingresos"), h("td", td, eur(R.ti[col])))])),
+        h("div", null, h("h3", null, "Gastos"), tabla(["Partida","€"], [...gastos.map(x => h("tr", null, h("td", null, x.l), h("td", td, eur(x[col])))), h("tr", {class:"tot"}, h("td", null, "Total gastos"), h("td", td, eur(R.tg[col])))]))),
+      tabla(["","€"], [h("tr", {class:"tot"}, h("td", null, "Resultado de la temporada"), h("td", td, eur(res))),
+        R.campus.hay ? h("tr", null, h("td", null, "Campus " + R.campus.anio + " (actividad aparte): " + eur(R.campus.ing) + " cobrados − " + eur(R.campus.gas) + " de gastos"), h("td", td, eur(cmp))) : null,
+        R.campus.hay ? h("tr", {class:"tot"}, h("td", null, "Resultado con Campus"), h("td", td, eur(res + cmp))) : null]),
+      sv.length ? [h("h2", null, "Subvenciones y ayudas"), tabla(["Entidad","Cobrado", ...(abierta ? ["Previsto"] : [])], sv.map(d => h("tr", null, h("td", null, d.l), h("td", td, eur(d.v)), ...(abierta ? [h("td", td, eur(d.pr != null ? d.pr : d.v))] : []))))] : null,
+      pat.length ? [h("h2", null, "Patrocinadores y colaboradores"), tabla(["Empresa","€"], pat.filter(d => !d.aparte).map(d => h("tr", null, h("td", null, d.l), h("td", td, eur(d.v)))))] : null,
+      h("div", {class:"meta", style:"margin-top:18px"}, "Elaborada el " + fechaCorta(new Date().toISOString().slice(0,10)) + " con el panel de A Quinta (Futgal, Cluber y banco).")))];
 }
 
 /* ----- Bot de Futgal bajo demanda ----- */
@@ -2471,9 +2543,9 @@ function render(){
   document.querySelectorAll("input[class^='ev-']").forEach(el => { keep["#ev:" + el.className + ":" + el.value] = el.checked; });
   if (document.activeElement && document.activeElement.id) focusId = document.activeElement.id;
   const app = $("#app"); app.replaceChildren();
-  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", fichas:"fichas", cuentas:"cuentas"};
+  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas"};
   if (ui.view !== "login" && ui.view !== "home" && ui.view !== "permisos" && allow[ui.view] && !can(allow[ui.view]) && dbMode === "ok") ui.view = "home";
-  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : viewHome();
+  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : viewHome();
   [v].flat().forEach(x => x && app.append(x));
   Object.entries(keep).forEach(([id, val]) => {
     if (id.startsWith("#ev:")){ const [, cls, value] = id.split(":"); const el = [...document.querySelectorAll("." + CSS.escape(cls))].find(e => e.value === value); if (el) el.checked = val; return; }
