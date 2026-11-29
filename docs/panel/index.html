@@ -135,6 +135,15 @@ details.sub summary{cursor:pointer;font-weight:600;font-size:14px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 
 .plan{width:100%;border-collapse:collapse;font-size:14px;min-width:820px}
+.cu-bloques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+@media (max-width:640px){.cu-bloques{grid-template-columns:1fr}}
+.cu-bloque{all:unset;box-sizing:border-box;cursor:pointer;display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card, transparent)}
+.cu-bloque:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cu-bloque.on{border-color:var(--ink)}
+.cu-bt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:17px;margin-bottom:6px}
+.cu-bl{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}
+.cu-bl.main{font-size:17px}
+.cu-desglose{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 .cu-link{color:inherit;font-weight:700;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}.cu-link:hover{text-decoration-color:currentColor}
 [id^="cu-"]{scroll-margin-top:72px}
 .cu-hl{animation:cuhl 1.6s ease-out}@keyframes cuhl{0%{box-shadow:0 0 0 3px var(--ink)}100%{box-shadow:0 0 0 3px transparent}}
@@ -1478,15 +1487,35 @@ function cuentaResultados(p){
     const ef = calcEfectivo(p);
     ef.det.forEach(d => I.push({k:"efectivo", l: d.l, info:"Cobrado en efectivo (no pasa por el banco)", hoy: d.v, proy: d.pr, nota: d.v < d.pr - 0.004 ? "se cobra una vez por temporada" : ""}));
   }
+  // Teórico: lo que debería dar la temporada si todo el mundo paga (impagados de Cluber, patrocinadores del año pasado y supuestos apuntados a mano).
+  // Los gastos teóricos son los previstos: ya incluyen lo pendiente de pagar (Futgal, mutualidad…)
+  const temT = p.modo === "anio" ? null : (p.extra ? p.extra.temporada : temporadaActual()), rgT = rangoPeriodo(p);
+  const teoAbierto = !!temT && new Date().toISOString().slice(0,10) < rgT.hasta;
+  G.forEach(x => { x.teo = x.proy; }); I.forEach(x => { x.teo = x.proy; });
+  if (teoAbierto){
+    const icl = I.find(x => x.k === "cluber"); if (icl && cb && cb.cuotas.impagado > 0.004) { icl.teo = icl.proy + cb.cuotas.impagado; icl.notaTeo = "+" + eur(cb.cuotas.impagado) + " impagados"; }
+    // Patrocinadores: cada empresa, al menos lo que dio la temporada pasada
+    const ant = f => (+f.slice(0,4) - 1) + f.slice(4), aD = ant(rgT.desde), aH = ant(rgT.hasta), por = (xs) => { const o = {}; xs.forEach(m => { const n = entidadDe(m.concepto); o[n] = (o[n] || 0) + m.importe; }); return o; };
+    const pts = bancoMovs().filter(m => m.cat === "patrocinios"), este = por(pts.filter(m => m.fecha >= rgT.desde && m.fecha <= rgT.hasta)), pasado = por(pts.filter(m => m.fecha >= aD && m.fecha <= aH));
+    const faltan = Object.entries(pasado).filter(([n, v]) => v - (este[n] || 0) > 0.004).map(([n, v]) => ({l: n, v: v - (este[n] || 0)})).sort((a,b) => b.v - a.v);
+    const extraP = faltan.reduce((s2,x) => s2 + x.v, 0);
+    if (extraP > 0.004){
+      let idn = I.find(x => x.k === "donaciones");
+      if (!idn) { idn = {k:"donaciones", l:"Donaciones de empresas", info:"Patrocinios y donaciones", hoy: 0, proy: 0, teo: 0, nota: "", det: []}; I.push(idn); }
+      idn.teo = Math.max(idn.proy, Object.values(este).reduce((a,b) => a + b, 0) + extraP); idn.notaTeo = "si repiten " + faltan.length + " del año pasado";
+      idn.det = [...(idn.det || []), ...faltan.map(x => ({l: "Pendiente: " + x.l, v: x.v, aparte: true}))];
+    }
+    teoItems(temT).filter(x => +x.importe).forEach(x => I.push({k:"teorico", l: x.concepto || "Supuesto", info:"Supuesto del teórico (no está cobrado)", hoy: 0, proy: 0, teo: +x.importe, notaTeo: ""}));
+  }
   const sum = (xs, c) => xs.reduce((s,x) => s + (x[c] || 0), 0);
-  const tg = {hoy: sum(G,"hoy"), pagado: sum(G,"pagado"), pendiente: sum(G,"pendiente"), proy: sum(G,"proy")}, ti = {hoy: sum(I,"hoy"), proy: sum(I,"proy")};
+  const tg = {hoy: sum(G,"hoy"), pagado: sum(G,"pagado"), pendiente: sum(G,"pendiente"), proy: sum(G,"proy"), teo: sum(G,"teo")}, ti = {hoy: sum(I,"hoy"), proy: sum(I,"proy"), teo: sum(I,"teo")};
   // Campus (actividad aparte): el del verano con el que empieza la temporada (o el del año natural). Se cobra en mayo-junio y se gasta en julio
   const anioC = p.modo === "anio" ? p.anio : (p.extra ? p.extra.temporada : temporadaActual()).slice(0,4);
   const cIng = ((S.cuentas.cluber || {}).cobros || []).filter(c => c.cat === "campus" && c.estado === "cobrado" && c.ym.slice(0,4) === anioC).reduce((s,c) => s + c.importe, 0);
   const cBan = bancoMovs().filter(m => m.cat === "campus" && m.fecha.slice(0,4) === anioC);
   const campus = {anio: anioC, ing: cIng + cBan.filter(m => m.importe > 0).reduce((s,m) => s + m.importe, 0), gas: -cBan.filter(m => m.importe < 0).reduce((s,m) => s + m.importe, 0)};
   campus.res = campus.ing - campus.gas; campus.hay = campus.ing > 0.004 || campus.gas > 0.004;
-  return {r, pf, mon, co, cl, bk, cb, G, I, tg, ti, campus};
+  return {r, pf, mon, co, cl, bk, cb, G, I, tg, ti, campus, teoAbierto, temT};
 }
 // Previsto de una subvención: editable en la temporada (vacío = como el año pasado)
 function celdaPrevisto(d){
@@ -1547,6 +1576,7 @@ function irA(k){
   else if (k === "cluber") id = "cu-cluber";
   else if (k === "ing_cluber") id = "cu-cobros";
   else if (k === "efectivo") id = "cu-efectivo";
+  else if (k === "teorico") id = "cu-teorico";
   else if (bancoF){ ui.bancoAbierto = true; ui.bancoFiltro = bancoF; id = "cu-banco"; }
   if (!id) return;
   render();
@@ -1554,29 +1584,78 @@ function irA(k){
     el.scrollIntoView({behavior:"smooth", block:"start"}); el.classList.remove("cu-hl"); void el.offsetWidth; el.classList.add("cu-hl"); });
 }
 const enlaceA = (k, texto) => h("a", {href:"#", class:"cu-link", onclick:(ev) => { ev.preventDefault(); ev.stopPropagation(); irA(k); }}, texto);
-function cardIngresos(p, R){
-  if (!R.I.length) return h("div", {class:"card"}, h("h3", null, "Ingresos"), h("div", {class:"meta"}, "Faltan los datos: pulsa «Actualizar» (trae los cobros de Cluber) y pásame el extracto del banco."));
-  const td = {style:"text-align:right;white-space:nowrap"}, fin = p.modo === "anio" ? "Previsto fin de año" : "Previsto fin de temporada";
-  const res = {hoy: R.ti.hoy - R.tg.hoy, proy: R.ti.proy - R.tg.proy}, color = v => v < -0.004 ? "color:var(--bad)" : "color:var(--ok)";
-  return h("div", {class:"card"},
-    h("div", {class:"card-head", style:"flex-wrap:wrap"}, h("div", {style:"flex:1 1 220px"}, h("h3", null, "Ingresos y resultado"),
-      h("div", {class:"meta"}, "Toca una partida para ir a su desglose; la flecha abre el detalle aquí. Banco hasta el " + fechaCorta((R.bk || {}).corte || "") + ".")),
-      h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "Resultado a día de hoy"), h("b", {style:"font-size:22px;" + color(res.hoy)}, eur(res.hoy)), h("div", {class:"meta"}, (p.modo === "anio" ? "Previsto a fin de año: " : "Previsto a fin de temporada: "), h("b", {style: color(res.proy)}, eur(res.proy))))),
+// Desglose de ingresos (se abre desde el bloque «Ingresos» del resumen)
+function tablaIngresos(p, R){
+  if (!R.I.length) return h("div", {class:"meta"}, "Faltan los datos: pulsa «Actualizar» (trae los cobros de Cluber) y pásame el extracto del banco.");
+  const T = R.teoAbierto, td = {style:"text-align:right;white-space:nowrap"}, tdT = {style:"text-align:right;white-space:nowrap;background:rgba(127,127,127,.08)"};
+  const fin = p.modo === "anio" ? "Fin de año" : "Fin de temporada";
+  return h("div", {class:"grid", style:"gap:6px"},
+    h("div", {class:"meta"}, "Toca una partida para ir a su desglose; la flecha abre el detalle aquí. Banco hasta el " + fechaCorta((R.bk || {}).corte || "") + "."),
     h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
-      h("thead", null, h("tr", null, ["Ingreso","Hasta hoy",fin].map((t,i) => h("th", {style: i ? "text-align:right" : ""}, t)))),
+      h("thead", null, h("tr", null, ["Ingreso", "Hoy", fin, ...(T ? ["Teórico"] : [])].map((t,i) => h("th", {style: i ? "text-align:right" : ""}, t)))),
       h("tbody", null, R.I.flatMap(x => { const ab = (ui.ingAbierto || {})[x.k], hay = x.det && x.det.length;
           const tog = () => { ui.ingAbierto = {...(ui.ingAbierto || {}), [x.k]: !ab}; render(); };
           return [h("tr", null,
             h("td", null, hay ? h("button", {type:"button", "aria-label": (ab ? "Ocultar" : "Ver") + " detalle", "aria-expanded": ab ? "true" : "false", onclick: tog, style:"background:none;border:0;padding:0 4px 0 0;cursor:pointer;color:var(--muted);font:inherit"}, ab ? "▾" : "▸") : null,
-              enlaceA(x.k === "cluber" ? "ing_cluber" : x.k, x.l), x.info ? h("div", {class:"meta desc"}, x.info) : null), h("td", td, eur(x.hoy)), h("td", td, eur(x.proy), x.nota ? h("div", {class:"meta", style:"white-space:normal"}, x.nota) : null)),
-            ...(ab && hay ? x.det.map(d => h("tr", null, h("td", {style:"padding-left:22px;font-size:13px" + (d.aparte ? ";color:var(--muted)" : "")}, d.l), h("td", {style:"text-align:right;white-space:nowrap;font-size:13px" + (d.aparte ? ";color:var(--muted)" : "")}, eur(d.v)), x.conPrev ? celdaPrevisto(d) : h("td", null))) : [])]; }),
-        h("tr", null, h("td", null, h("b", null, "Total ingresos")), h("td", td, h("b", null, eur(R.ti.hoy))), h("td", td, h("b", null, eur(R.ti.proy)))),
-        h("tr", null, h("td", null, "Total gastos"), h("td", td, "−" + eur(R.tg.hoy)), h("td", td, "−" + eur(R.tg.proy))),
-        h("tr", null, h("td", null, h("b", null, "Resultado")), h("td", {style:"text-align:right;white-space:nowrap;font-weight:700;" + color(res.hoy)}, eur(res.hoy)), h("td", {style:"text-align:right;white-space:nowrap;font-weight:700;" + color(res.proy)}, eur(res.proy))),
-        R.campus.hay ? h("tr", null, h("td", null, enlaceA("campus", "Campus " + R.campus.anio), h("div", {class:"meta desc"}, "Actividad aparte")), h("td", td, eur(R.campus.res)), h("td", td, eur(R.campus.res))) : null,
-        R.campus.hay ? h("tr", null, h("td", null, h("b", null, "Resultado con Campus")), h("td", {style:"text-align:right;white-space:nowrap;font-weight:700;" + color(res.hoy + R.campus.res)}, eur(res.hoy + R.campus.res)), h("td", {style:"text-align:right;white-space:nowrap;font-weight:700;" + color(res.proy + R.campus.res)}, eur(res.proy + R.campus.res))) : null))),
-    R.campus.hay ? h("div", {class:"meta"}, "Campus " + R.campus.anio + " (actividad aparte): " + eur(R.campus.ing) + " cobrados (Cluber y transferencias) − " + eur(R.campus.gas) + " de gastos del banco (todo lo de julio). Lo que deja el Campus sirve para empezar la temporada.") : null,
-    R.cb && R.cb.cuotas.impagado > 0.004 ? h("div", {class:"meta", style:"color:var(--bad)"}, "Cuotas impagadas en Cluber: " + eur(R.cb.cuotas.impagado) + " (no se cuentan como ingreso).") : null);
+              enlaceA(x.k === "cluber" ? "ing_cluber" : x.k, x.l), x.info ? h("div", {class:"meta desc"}, x.info) : null),
+            h("td", td, eur(x.hoy)), h("td", td, eur(x.proy), x.nota ? h("div", {class:"meta", style:"white-space:normal"}, x.nota) : null),
+            T ? h("td", tdT, eur(x.teo), x.notaTeo ? h("div", {class:"meta", style:"white-space:normal"}, x.notaTeo) : null) : null),
+            ...(ab && hay ? x.det.map(d => h("tr", null, h("td", {style:"padding-left:22px;font-size:13px" + (d.aparte ? ";color:var(--muted)" : "")}, d.l), h("td", {style:"text-align:right;white-space:nowrap;font-size:13px" + (d.aparte ? ";color:var(--muted)" : "")}, eur(d.v)), x.conPrev ? celdaPrevisto(d) : h("td", null), T ? h("td", tdT) : null)) : [])]; }),
+        h("tr", null, h("td", null, h("b", null, "Total ingresos")), h("td", td, h("b", null, eur(R.ti.hoy))), h("td", td, h("b", null, eur(R.ti.proy))), T ? h("td", tdT, h("b", null, eur(R.ti.teo))) : null)))),
+    R.cb && R.cb.cuotas.impagado > 0.004 ? h("div", {class:"meta", style:"color:var(--bad)"}, "Cuotas impagadas en Cluber: " + eur(R.cb.cuotas.impagado) + " (no cuentan en «Hoy» ni en «" + fin + "»; sí en el teórico).") : null);
+}
+// Resumen de la temporada en tres bloques (Ingresos, Gastos, Resultado). Cada bloque se abre para ver su desglose
+function cardResumen(p, R, tot, gastosDetalle){
+  const T = R.teoAbierto, fin = p.modo === "anio" ? "Fin de año" : "Fin de temporada", cmp = R.campus.hay ? R.campus.res : 0;
+  const res = {hoy: R.ti.hoy - R.tg.hoy, proy: R.ti.proy - R.tg.proy, teo: R.ti.teo - R.tg.teo};
+  const color = v => v < -0.004 ? "var(--bad)" : "var(--ok)", abierto = ui.cuBloque || "";
+  const cols = [["Hoy", "hoy"], [fin, "proy"], ...(T ? [["Teórico", "teo"]] : [])];
+  const bloque = (k, titulo, signo, v, tono) => h("button", {type:"button", class:"cu-bloque" + (abierto === k ? " on" : ""), "aria-expanded": abierto === k ? "true" : "false",
+      onclick:() => { ui.cuBloque = abierto === k ? "" : k; render(); }},
+    h("div", {class:"cu-bt"}, h("span", null, titulo), h("span", {class:"meta"}, abierto === k ? "▾ ocultar" : "▸ ver desglose")),
+    cols.map(([l, c]) => h("div", {class:"cu-bl" + (c === "proy" ? " main" : "")}, h("span", null, l), h("b", {style:"color:" + (tono ? tono(v[c]) : "inherit")}, signo + eur(Math.abs(v[c])) ))));
+  const sgn = v => v < -0.004 ? "−" : "";
+  const resBloque = h("button", {type:"button", class:"cu-bloque" + (abierto === "res" ? " on" : ""), "aria-expanded": abierto === "res" ? "true" : "false", onclick:() => { ui.cuBloque = abierto === "res" ? "" : "res"; render(); }},
+    h("div", {class:"cu-bt"}, h("span", null, "Resultado"), h("span", {class:"meta"}, abierto === "res" ? "▾ ocultar" : "▸ ver cálculo")),
+    cols.map(([l, c]) => h("div", {class:"cu-bl" + (c === "proy" ? " main" : "")}, h("span", null, l), h("b", {style:"color:" + color(res[c])}, sgn(res[c]) + eur(Math.abs(res[c]))))),
+    R.campus.hay ? h("div", {class:"meta", style:"margin-top:4px"}, "Sin Campus. Campus " + R.campus.anio + ": " + (cmp < 0 ? "−" : "+") + eur(Math.abs(cmp)) + " aparte") : null);
+  const td = {style:"text-align:right;white-space:nowrap"};
+  const calculo = h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+    h("thead", null, h("tr", null, ["", ...cols.map(c => c[0])].map((t,i) => h("th", {style: i ? "text-align:right" : ""}, t)))),
+    h("tbody", null,
+      h("tr", null, h("td", null, "Ingresos"), ...cols.map(([,c]) => h("td", td, eur(R.ti[c])))),
+      h("tr", null, h("td", null, "Gastos"), ...cols.map(([,c]) => h("td", td, "−" + eur(R.tg[c])))),
+      h("tr", null, h("td", null, h("b", null, "Resultado de la temporada")), ...cols.map(([,c]) => h("td", {style:td.style + ";font-weight:700;color:" + color(res[c])}, eur(res[c])))),
+      R.campus.hay ? h("tr", null, h("td", null, enlaceA("campus", "Campus " + R.campus.anio), h("div", {class:"meta desc"}, "Actividad aparte")), ...cols.map(() => h("td", td, eur(cmp)))) : null,
+      R.campus.hay ? h("tr", null, h("td", null, h("b", null, "Resultado con Campus")), ...cols.map(([,c]) => h("td", {style:td.style + ";font-weight:700;color:" + color(res[c] + cmp)}, eur(res[c] + cmp)))) : null)));
+  return h("div", {class:"card"},
+    h("div", {class:"card-head"}, h("div", null, h("h3", null, p.titulo || "Temporada " + temporadaActual()),
+      h("div", {class:"meta"}, !p.tems.length ? "Pulsa «Actualizar» para traer los datos de Futgal y Cluber." : p.modo === "anio" ? "Año " + p.anio : "Del " + fechaCorta(p.extra.desde) + " al " + fechaCorta(p.extra.hasta)))),
+    T ? h("div", {class:"meta"}, "«" + fin + "»: lo que dará si todo sigue como hasta hoy. «Teórico»: si además pagan todos (impagados de Cluber, patrocinadores del año pasado y los supuestos que apuntes).") : null,
+    h("div", {class:"cu-bloques"}, bloque("ing", "Ingresos", "", R.ti, null), bloque("gas", "Gastos", "−", R.tg, null), resBloque),
+    abierto === "ing" ? h("div", {class:"cu-desglose"}, h("h3", null, "Ingresos"), tablaIngresos(p, R)) : null,
+    abierto === "gas" ? h("div", {class:"cu-desglose"}, h("h3", null, "Gastos"), gastosDetalle) : null,
+    abierto === "res" ? h("div", {class:"cu-desglose"}, h("h3", null, "Cómo sale el resultado"), calculo,
+      R.campus.hay ? h("div", {class:"meta"}, "Campus " + R.campus.anio + ": " + eur(R.campus.ing) + " cobrados − " + eur(R.campus.gas) + " de gastos (todo lo de julio). Lo que deja el Campus sirve para empezar la temporada.") : null) : null);
+}
+// Supuestos guardados; para 2026-27, mientras no se toque, el cálculo que hicimos con la comparación de fichas
+function teoItems(tem){
+  const d = S.cuentas["teo_" + tem];
+  if (d) return d.items || [];
+  return tem === "2026-2027" ? [{id:"sincluber", concepto:"Cuotas de jugadores con ficha sin Cluber (19 sénior B y C a 150 €, 17 a 220 €)", importe: 6590}] : [];
+}
+// Supuestos del teórico (cuentas/teo_<temporada> {items:[{id, concepto, importe}]}): ingresos que deberían entrar y no están en ningún sitio
+function cardTeorico(R){
+  if (!R.teoAbierto) return null;
+  const id = "teo_" + R.temT, items = teoItems(R.temT), guardar = xs => put("cuentas", id, {temporada: R.temT, items: xs, actualizado: new Date().toISOString()});
+  const cambiar = (iid, k, v) => guardar(items.map(x => x.id === iid ? {...x, [k]: v} : x));
+  return h("div", {class:"card", id:"cu-teorico"},
+    h("h3", null, "Supuestos del teórico"), h("div", {class:"meta"}, "Ingresos que deberían entrar esta temporada y no están en Cluber ni en el banco (por ejemplo, cuotas de jugadores con ficha que pagan en mano). Solo cuentan en la columna «Teórico». Los impagados de Cluber y los patrocinadores del año pasado ya se suman solos."),
+    items.map(x => h("div", {style:"display:flex;flex-wrap:wrap;gap:8px;align-items:end;border-top:1px solid var(--line);padding:8px 0"},
+      h("label", {class:"f", style:"flex:3 1 200px;min-width:0;margin:0"}, "Concepto", h("input", {value: x.concepto || "", onchange:(ev) => cambiar(x.id, "concepto", ev.target.value.trim())})),
+      h("label", {class:"f", style:"flex:1 1 100px;min-width:0;margin:0"}, "Importe (€)", h("input", {type:"number", step:"0.01", min:"0", value: x.importe, onchange:(ev) => cambiar(x.id, "importe", Math.round(+ev.target.value * 100) / 100 || 0)})),
+      h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Quitar «" + (x.concepto || "este supuesto") + "»?")) guardar(items.filter(y => y.id !== x.id)); }}, "Quitar"))),
+    h("div", {class:"row end"}, h("button", {class:"btn ghost small", type:"button", onclick:() => guardar([...items, {id: uid(), concepto: "", importe: 0}])}, "Añadir supuesto")));
 }
 function cardBanco(p, bk){
   if (!bk) return null;
@@ -1617,12 +1696,12 @@ async function excelCuentas(p){
   const add = (rows, name, cols) => { const ws = X.utils.json_to_sheet(rows); ws["!cols"] = cols.map(w => ({wch:w})); X.utils.book_append_sheet(wb, ws, name); };
   add([...R.G.map(x => ({"Gasto": x.l, "Detalle": x.info || "", "Hasta hoy": r2(x.hoy), "Pagado": r2(x.pagado), "Pendiente de pago": r2(x.pendiente), [fin]: r2(x.proy), "Nota": x.nota || ""})),
     {"Gasto": "TOTAL GASTOS", "Hasta hoy": r2(R.tg.hoy), "Pagado": r2(R.tg.pagado), "Pendiente de pago": r2(R.tg.pendiente), [fin]: r2(R.tg.proy)}], "Gastos", [34, 50, 12, 12, 16, 22, 30]);
-  add([...R.I.flatMap(x => [{"Ingreso": x.l, "Detalle": x.info || "", "Hasta hoy": r2(x.hoy), [fin]: r2(x.proy), "Nota": x.nota || ""}, ...(x.det || []).map(d => ({"Ingreso": "", "Detalle": "   " + d.l, "Hasta hoy": r2(d.v), [fin]: d.pr != null ? r2(d.pr) : "", "Nota": d.aparte ? "no suma" : d.manual ? "previsto a mano" : ""}))]),
-    {"Ingreso": "TOTAL INGRESOS", "Hasta hoy": r2(R.ti.hoy), [fin]: r2(R.ti.proy)},
-    {"Ingreso": "TOTAL GASTOS", "Hasta hoy": -r2(R.tg.hoy), [fin]: -r2(R.tg.proy)},
-    {"Ingreso": "RESULTADO", "Hasta hoy": r2(R.ti.hoy - R.tg.hoy), [fin]: r2(R.ti.proy - R.tg.proy)},
-    ...(R.campus.hay ? [{"Ingreso": "Campus " + R.campus.anio + " (aparte)", "Detalle": "Cobrado " + r2(R.campus.ing) + " − gastos " + r2(R.campus.gas), "Hasta hoy": r2(R.campus.res), [fin]: r2(R.campus.res)},
-      {"Ingreso": "RESULTADO CON CAMPUS", "Hasta hoy": r2(R.ti.hoy - R.tg.hoy + R.campus.res), [fin]: r2(R.ti.proy - R.tg.proy + R.campus.res)}] : [])], "Ingresos y resultado", [34, 40, 12, 22, 30]);
+  add([...R.I.flatMap(x => [{"Ingreso": x.l, "Detalle": x.info || "", "Hasta hoy": r2(x.hoy), [fin]: r2(x.proy), ...(R.teoAbierto ? {"Teórico": r2(x.teo)} : {}), "Nota": [x.nota, x.notaTeo].filter(Boolean).join(" · ")}, ...(x.det || []).map(d => ({"Ingreso": "", "Detalle": "   " + d.l, "Hasta hoy": r2(d.v), [fin]: d.pr != null ? r2(d.pr) : "", "Nota": d.aparte ? "no suma" : d.manual ? "previsto a mano" : ""}))]),
+    {"Ingreso": "TOTAL INGRESOS", "Hasta hoy": r2(R.ti.hoy), [fin]: r2(R.ti.proy), ...(R.teoAbierto ? {"Teórico": r2(R.ti.teo)} : {})},
+    {"Ingreso": "TOTAL GASTOS", "Hasta hoy": -r2(R.tg.hoy), [fin]: -r2(R.tg.proy), ...(R.teoAbierto ? {"Teórico": -r2(R.tg.teo)} : {})},
+    {"Ingreso": "RESULTADO", "Hasta hoy": r2(R.ti.hoy - R.tg.hoy), [fin]: r2(R.ti.proy - R.tg.proy), ...(R.teoAbierto ? {"Teórico": r2(R.ti.teo - R.tg.teo)} : {})},
+    ...(R.campus.hay ? [{"Ingreso": "Campus " + R.campus.anio + " (aparte)", "Detalle": "Cobrado " + r2(R.campus.ing) + " − gastos " + r2(R.campus.gas), "Hasta hoy": r2(R.campus.res), [fin]: r2(R.campus.res), ...(R.teoAbierto ? {"Teórico": r2(R.campus.res)} : {})},
+      {"Ingreso": "RESULTADO CON CAMPUS", "Hasta hoy": r2(R.ti.hoy - R.tg.hoy + R.campus.res), [fin]: r2(R.ti.proy - R.tg.proy + R.campus.res), ...(R.teoAbierto ? {"Teórico": r2(R.ti.teo - R.tg.teo + R.campus.res)} : {})}] : [])], "Ingresos y resultado", [34, 40, 12, 22, 14, 30]);
   if (R.bk) add(R.bk.movs.map(m => ({"Fecha": fechaCorta(m.fechaReal || m.fecha), "Concepto": m.concepto, "Importe": r2(m.importe), "Categoría": BANCO_NOM[m.cat] || m.cat})), "Banco", [12, 80, 12, 40]);
   add(co.filas.map(f => ({"Mes": mesTxt(f.ym), "Nómina de Xaco": r2(f.nomina.valor), "Nómina estimada": f.nomina.estimado ? "sí (temporada pasada)" : "", "Seguridad Social": r2(f.ss.valor), "S. Social estimada": f.ss.estimado ? "sí (temporada pasada)" : "", "Documentos": [f.docs.nomina, f.docs.ss, f.docs.rnt, f.docs.ssPago].filter(Boolean).map(x => x.split("/").pop()).join("; ")})), "Coordinador", [16, 14, 20, 16, 20, 60]);
   if (cl.n) add(cl.facturas.map(f => ({"Mes": mesTxt(f.fecha.slice(0,7)), "Factura": f.numero, "Emitida": fechaCorta(f.emision), "Base": r2(f.neto), "IVA": r2(f.iva), "Total": r2(f.total), "Estado": f.pagada ? "Pagada" : "Pendiente", "Cobrada el": f.pago ? fechaCorta(f.pago) : "", "Documento": f.doc ? f.doc.split("/").pop() : ""})), "Cluber", [16, 14, 12, 10, 10, 10, 10, 12, 34]);
@@ -1671,9 +1750,7 @@ function viewCuentas(){
       p.modo === "anio" ? h("select", {"aria-label":"Año", onchange:(ev) => { ui.cuentaAnio = ev.target.value; render(); }}, p.anios.map(a => h("option", {value:a, selected: a === p.anio}, a)))
         : h("select", {"aria-label":"Temporada", onchange:(ev) => { ui.cuentaSel = ev.target.value; render(); }}, p.tems.map(k => h("option", {value:k, selected: k === p.sel}, S.cuentas[k].temporada)))) : null,
     h("div", {class:"grid"},
-      h("div", {class:"card"},
-        h("div", {class:"card-head"}, h("div", null, h("h3", null, p.titulo || "Temporada " + temporadaActual()), h("div", {class:"meta"}, !p.tems.length ? "Pulsa «Actualizar de Futgal» para traer los gastos de la Federación." : p.modo === "anio" ? "Gastos fechados en " + p.anio + " (de las temporadas traídas de Futgal)" : "Del " + fechaCorta(p.extra.desde) + " al " + fechaCorta(p.extra.hasta))),
-          h("div", {style:"text-align:right"}, h("div", {class:"meta"}, "Gasto a día de hoy"), h("b", {style:"font-size:22px"}, eur(tot.hoy)), h("div", {class:"meta"}, (p.modo === "anio" ? "Previsto a fin de año: " : "Previsto a fin de temporada: ") + eur(tot.proy)))),
+      cardResumen(p, R, tot, h("div", {class:"grid", style:"gap:6px"},
         h("div", {class:"chips"}, h("span", {class:"pill ok"}, "Pagado " + eur(tot.pagado)), h("span", {class:"pill bad"}, "Pendiente de pago " + eur(tot.pendiente)), tot.proy - tot.hoy > 0.004 ? h("span", {class:"pill steel"}, "Falta por gastar " + eur(tot.proy - tot.hoy)) : null),
         h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
           h("thead", null, h("tr", null, ["Concepto","Hasta hoy","Pagado","Pendiente", p.modo === "anio" ? "Previsto fin de año" : "Previsto fin de temporada"].map((t,i) => h("th", {class: i === 2 ? "c-pag" : null, style: i ? "text-align:right" : ""}, t)))),
@@ -1682,11 +1759,11 @@ function viewCuentas(){
         p.tems.length ? h("div", {class:"meta"}, pf.mutualidad.ref ? "Previsión de Futgal: lo cargado hasta hoy más lo que se cargó el año pasado desde esta misma fecha hasta el final. Las cuotas de inscripción ya están cargadas y no se suman." : (p.modo === "temporada" && p.extra && p.extra.temporada === temporadaActual() ? "Trae también la temporada pasada de Futgal para prever lo que falta; mientras, la previsión de Futgal es lo cargado hasta hoy." : "Periodo cerrado: la previsión es lo que hay.")) : null,
         Object.keys(plazos).length ? h("div", {class:"meta"}, "Plazos de mutualidad pendientes: " + Object.entries(plazos).sort().map(([f,v]) => eur(v) + " el " + fechaCorta(f)).join(" · ")) : null,
         p.modo === "temporada" && p.extra && p.extra.pendienteAnteriores ? h("div", {class:"meta", style:"color:var(--bad)"}, "Además quedan " + eur(p.extra.pendienteAnteriores) + " pendientes de temporadas anteriores.") : null,
-        p.modo === "temporada" && p.extra ? h("div", {class:"meta"}, "Saldo de la cuenta del club en Futgal: " + eur(p.extra.saldoCuenta) + (p.extra.saldoCuenta < 0 ? " (el club debe a la Federación)" : "")) : null,
-        h("div", {class:"row end", style:"gap:8px"},
+        p.modo === "temporada" && p.extra ? h("div", {class:"meta"}, "Saldo de la cuenta del club en Futgal: " + eur(p.extra.saldoCuenta) + (p.extra.saldoCuenta < 0 ? " (el club debe a la Federación)" : "")) : null),
+h("div", {class:"row end", style:"gap:8px"},
           h("button", {class:"btn ghost small", type:"button", onclick:() => excelCuentas(p)}, "Descargar Excel"),
           h("button", {class:"btn ghost small", type:"button", onclick:() => zipCuentas(p)}, "Descargar documentos (ZIP)"))),
-      cardIngresos(p, R),
+      cardTeorico(R),
       p.modo === "temporada" ? cardMonitores(p.extra ? p.extra.temporada : temporadaActual()) : null,
       cardCoordinador(p),
       cardCobrosCluber(p),
