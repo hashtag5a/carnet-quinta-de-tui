@@ -523,6 +523,7 @@ const ICO = {
   correo:'M3 5.5h18v13H3zM3.5 7l8.5 6 8.5-6',
   fichas:'M9 4.5h6v3H9zM6 6h3M15 6h3v14.5H6V6M9 12l1.8 1.8L14.5 10M9 17h6',
   cuentas:'M4 19.5h16M6.5 16.5v-5M11 16.5v-9M15.5 16.5v-6.5M19.5 16.5V5.5',
+  subv:'M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.5 14l2 2 3.5-4',
   carnet:'M4.5 5.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8.5 8.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM5.5 15.5c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14 10h4.5M14 13.5h3',
   candado:'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3',
   salir:'M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10',
@@ -557,6 +558,7 @@ function viewHome(){
       can("generar") ? big("generar", "Generar calendario", {onclick:() => { go("generar"); traerFutgal(); }}) : null,
       can("correo") ? big("correo", "Correo Futgal", {onclick:() => go("mails")}, pend ? h("span", {class:"pill bad"}, String(pend)) : null) : null,
       can("cuentas") ? big("cuentas", "Estado de cuentas", {onclick:() => go("cuentas")}) : null,
+      can("cuentas") ? big("subv", "Subvenciones", {onclick:() => go("subvenciones")}) : null,
       can("fichas") ? big("fichas", "Fichas y Cluber", {onclick:() => go("fichas")}, S.fichas.ultimo && (S.fichas.ultimo.no || S.fichas.ultimo.norenovado) ? h("span", {class:"pill bad"}, String((S.fichas.ultimo.no || 0) + (S.fichas.ultimo.norenovado || 0))) : null) : null,
       can("carnet") ? big("carnet", "Carnet de socio", {href:"../#gestion"}) : null),
     (dbMode !== "ok" || (ME.modulos || []).length) ? null : h("div", {class:"status"}, "Tu email (" + (ME.email || "") + ") todavía no tiene acceso. Pídeselo al administrador del club."),
@@ -1662,7 +1664,8 @@ function cardResumen(p, R, tot, gastosDetalle){
   return h("div", {class:"card"},
     h("div", {class:"card-head", style:"flex-wrap:wrap"}, h("div", null, h("h3", null, p.titulo || "Temporada " + temporadaActual()),
       h("div", {class:"meta"}, !p.tems.length ? "Pulsa «Actualizar» para traer los datos de Futgal y Cluber." : p.modo === "anio" ? "Año " + p.anio : "Del " + fechaCorta(p.extra.desde) + " al " + fechaCorta(p.extra.hasta))),
-      p.modo === "temporada" && p.extra ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirMemoria(p.extra.temporada)}, "Memoria de la temporada (PDF)") : null),
+      h("div", {class:"row", style:"gap:6px;flex-wrap:wrap"}, p.modo === "temporada" && p.extra ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirMemoria(p.extra.temporada)}, "Memoria de la temporada (PDF)") : null,
+        h("button", {class:"btn ghost small", type:"button", onclick:() => go("subvenciones")}, "Subvenciones"))),
     T ? h("div", {class:"meta"}, "«" + fin + "»: lo que dará si todo sigue como hasta hoy. «Teórico»: si además pagan todos (impagados de Cluber, patrocinadores del año pasado y los supuestos que apuntes).") : null,
     h("div", {class:"cu-bloques"}, bloque("ing", "Ingresos", "", R.ti, null), bloque("gas", "Gastos", "−", R.tg, null), resBloque),
     abierto === "ing" ? h("div", {class:"cu-desglose"}, h("h3", null, "Ingresos"), tablaIngresos(p, R)) : null,
@@ -2130,6 +2133,135 @@ function viewMemoria(){
       h("div", {class:"meta", style:"margin-top:18px"}, "Elaborada el " + fechaCorta(new Date().toISOString().slice(0,10)) + " con el panel de A Quinta (Futgal, Cluber y banco).")))];
 }
 
+
+/* ----- Subvenciones: cada convocatoria con lo que pide y las facturas que la justifican -----
+   cuentas/subv {convocatorias:[{id, nombre, entidad, url, desde, hasta, importe, tipos:[...], notas, estado, docs:[clave]}], extra:[{id, fecha, proveedor, concepto, importe, doc}]}
+   Una factura solo puede ir en una convocatoria: el panel no deja repetirla. */
+const SUBV_TIPOS = [["mutualidad","Mutualidad y licencias (Federación)"],["arbitros","Árbitros"],["nomina","Nóminas del coordinador"],["ss","Seguridad Social"],["cluber","Gestión de cobros (Cluber)"],["otras","Otras facturas (apuntadas a mano)"]];
+const SUBV_ESTADOS = [["preparando","Preparando"],["presentada","Presentada"],["justificada","Justificada"]];
+const subvDoc = () => S.cuentas.subv || {convocatorias: [], extra: []};
+const guardarSubv = d => put("cuentas", "subv", {...d, actualizado: new Date().toISOString()});
+// Todas las facturas con PDF que pueden justificar una subvención
+function justificantes(){
+  const out = [], visto = new Set(), add = x => { if (!x.clave || visto.has(x.clave) || !(x.importe > 0)) return; visto.add(x.clave); out.push(x); };
+  Object.keys(S.cuentas).filter(k => k.startsWith("t_")).forEach(k => { const porDoc = {};
+    (S.cuentas[k].items || []).filter(x => x.doc && !/Extracto cuenta club/i.test(x.doc) && ["mutualidad","arbitros"].includes(x.concepto)).forEach(x => {
+      const d = (porDoc[x.doc] ||= {clave: x.doc, doc: x.doc, fecha: x.fecha, tipo: x.concepto, proveedor: x.concepto === "arbitros" ? "Comité de Árbitros (Federación Galega de Fútbol)" : "Federación Galega de Fútbol", concepto: x.descripcion || (x.concepto === "arbitros" ? "Árbitros" : "Mutualidad"), importe: 0});
+      d.importe = Math.round((d.importe + (+x.importe || 0)) * 100) / 100; if (x.fecha > d.fecha) d.fecha = x.fecha; });
+    Object.values(porDoc).forEach(add); });
+  ((S.cuentas.cluber || {}).facturas || []).filter(f => f.doc && f.total > 0).forEach(f => add({clave: f.doc, doc: f.doc, fecha: f.fecha, tipo: "cluber", proveedor: "Cluber", concepto: "Factura " + f.numero + " (comisión por cobros)", importe: f.total}));
+  const co = S.cuentas.coordinador || {}, cm = co.meses || {}, cd = co.docs || {};
+  Object.keys(cd).sort().forEach(ym => { const m = cm[ym] || {}, fin = ym + "-" + String(new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate()).padStart(2,"0");
+    if (cd[ym].nomina && !m.estimado) add({clave: cd[ym].nomina, doc: cd[ym].nomina, fecha: fin, tipo: "nomina", proveedor: "Coordinador deportivo", concepto: "Nómina " + mesTxt(ym), importe: +m.nomina || 0});
+    if ((cd[ym].ssPago || cd[ym].ss) && !m.estimado) add({clave: cd[ym].ssPago || cd[ym].ss, doc: cd[ym].ssPago || cd[ym].ss, fecha: fin, tipo: "ss", proveedor: "Tesorería General de la Seguridad Social", concepto: "Seguridad Social " + mesTxt(ym), importe: +m.ss || 0}); });
+  (subvDoc().extra || []).forEach(x => add({...x, clave: "extra:" + x.id, tipo: "otras"}));
+  return out.sort((a,b) => a.fecha.localeCompare(b.fecha));
+}
+// Elige facturas libres que encajan (fechas y tipos) hasta cubrir el importe, pasándose lo menos posible
+function elegirFacturas(c, libres){
+  const cand = libres.filter(x => (!c.desde || x.fecha >= c.desde) && (!c.hasta || x.fecha <= c.hasta) && (!(c.tipos || []).length || c.tipos.includes(x.tipo))).sort((a,b) => b.importe - a.importe);
+  const X = +c.importe || 0; if (!cand.length || !(X > 0)) return [];
+  // Combinación que llega al importe pasándose lo menos posible (cálculo en euros enteros)
+  const v = cand.map(d => Math.max(1, Math.floor(d.importe))), /* hacia abajo: la suma real nunca queda por debajo */ meta = Math.ceil(X - 0.001), tope = meta + Math.max(...v), de = new Int32Array(tope + 1).fill(-1), ant = new Int32Array(tope + 1).fill(-1);
+  de[0] = -2;
+  v.forEach((x, i) => { for (let t = tope; t >= x; t--) if (de[t] === -1 && de[t - x] !== -1 && !(de[t - x] >= i)) { /* cada factura una vez: solo se extiende desde sumas hechas con facturas anteriores */ de[t] = i; ant[t] = t - x; } });
+  let t = meta; while (t <= tope && de[t] === -1) t++;
+  if (t > tope) return cand.map(d => d.clave); // ni con todas llega: van todas
+  const sel = []; while (t > 0) { sel.push(cand[de[t]]); t = ant[t]; }
+  return sel.map(d => d.clave);
+}
+function viewSubvenciones(){
+  const D = subvDoc(), cs = D.convocatorias || [], J = justificantes(), porClave = Object.fromEntries(J.map(x => [x.clave, x]));
+  const usadas = {}; cs.forEach(c => (c.docs || []).forEach(k => (usadas[k] ||= []).push(c.id)));
+  const guardarC = (id, cambios) => guardarSubv({...D, convocatorias: cs.map(c => c.id === id ? {...c, ...cambios} : c)});
+  const abierta = ui.subvAbierta || "";
+  const tarjeta = c => {
+    const docs = (c.docs || []).map(k => porClave[k]).filter(Boolean).sort((a,b) => a.fecha.localeCompare(b.fecha)), sum = docs.reduce((s,x) => s + x.importe, 0), falta = (+c.importe || 0) - sum, ab = abierta === c.id;
+    const libres = J.filter(x => !usadas[x.clave] || usadas[x.clave].every(id => id === c.id)); // libres + las suyas
+    const dup = docs.filter(x => (usadas[x.clave] || []).length > 1);
+    return h("div", {class:"card", id:"sv-" + c.id},
+      h("div", {class:"card-head", style:"flex-wrap:wrap"},
+        h("button", {type:"button", "aria-expanded": ab ? "true" : "false", onclick:() => { ui.subvAbierta = ab ? "" : c.id; render(); }, style:"all:unset;cursor:pointer;flex:1 1 240px;min-width:0"},
+          h("h3", null, (ab ? "▾ " : "▸ ") + (c.nombre || "Convocatoria sin nombre")), h("div", {class:"meta"}, [c.entidad, c.desde || c.hasta ? "gastos del " + (c.desde ? fechaCorta(c.desde) : "…") + " al " + (c.hasta ? fechaCorta(c.hasta) : "…") : ""].filter(Boolean).join(" · "))),
+        h("div", {style:"text-align:right"}, h("span", {class:"pill " + (c.estado === "justificada" ? "ok" : c.estado === "presentada" ? "warn" : "")}, (SUBV_ESTADOS.find(e => e[0] === (c.estado || "preparando")) || [,"Preparando"])[1]),
+          h("div", {class:"meta"}, "Justificado " + eur(sum) + " de " + eur(c.importe || 0)), falta > 0.004 ? h("div", {class:"meta", style:"color:var(--bad)"}, "Faltan " + eur(falta)) : h("div", {class:"meta", style:"color:var(--ok)"}, "Cubierto"))),
+      dup.length ? h("div", {class:"banner"}, "Ojo: " + dup.length + " factura(s) de esta convocatoria están también en otra. Quítalas de una de las dos.") : null,
+      ab ? h("div", {class:"grid", style:"gap:10px"},
+        h("div", {style:"display:flex;flex-wrap:wrap;gap:8px"},
+          h("label", {class:"f", style:"flex:2 1 220px;margin:0"}, "Nombre", h("input", {type:"text", value: c.nombre || "", onchange:(ev) => guardarC(c.id, {nombre: ev.target.value.trim()})})),
+          h("label", {class:"f", style:"flex:1 1 160px;margin:0"}, "Entidad", h("input", {type:"text", value: c.entidad || "", placeholder:"Xunta, Concello…", onchange:(ev) => guardarC(c.id, {entidad: ev.target.value.trim()})})),
+          h("label", {class:"f", style:"flex:1 1 120px;margin:0"}, "Importe a justificar (€)", h("input", {type:"number", step:"0.01", min:"0", value: c.importe || "", onchange:(ev) => guardarC(c.id, {importe: Math.round(+ev.target.value * 100) / 100 || 0})})),
+          h("label", {class:"f", style:"flex:1 1 140px;margin:0"}, "Gastos desde", h("input", {type:"date", value: c.desde || "", onchange:(ev) => guardarC(c.id, {desde: ev.target.value})})),
+          h("label", {class:"f", style:"flex:1 1 140px;margin:0"}, "Gastos hasta", h("input", {type:"date", value: c.hasta || "", onchange:(ev) => guardarC(c.id, {hasta: ev.target.value})})),
+          h("label", {class:"f", style:"flex:1 1 140px;margin:0"}, "Estado", h("select", {onchange:(ev) => guardarC(c.id, {estado: ev.target.value})}, SUBV_ESTADOS.map(([k,l]) => h("option", {value:k, selected: (c.estado || "preparando") === k}, l))))),
+        h("label", {class:"f", style:"margin:0"}, "Qué piden (requisitos, documentos, plazos)", h("textarea", {rows: 3, style:"width:100%;font:inherit", onchange:(ev) => guardarC(c.id, {notas: ev.target.value})}, c.notas || "")),
+        h("label", {class:"f", style:"margin:0"}, "Enlace a las bases", h("input", {type:"url", value: c.url || "", placeholder:"https://…", onchange:(ev) => guardarC(c.id, {url: ev.target.value.trim()})})),
+        c.url ? h("a", {href: c.url, target:"_blank", rel:"noopener", class:"meta"}, "Abrir las bases ↗") : null,
+        h("div", null, h("div", {class:"meta"}, "Gastos que admite (si no marcas ninguno, vale cualquiera):"),
+          h("div", {class:"chips", style:"margin-top:4px"}, SUBV_TIPOS.map(([k,l]) => { const on = (c.tipos || []).includes(k);
+            return h("button", {class:"chip-btn", type:"button", "aria-pressed": on ? "true" : "false", onclick:() => guardarC(c.id, {tipos: on ? c.tipos.filter(t => t !== k) : [...(c.tipos || []), k]})}, l); }))),
+        h("div", {class:"row", style:"gap:8px;flex-wrap:wrap"},
+          h("button", {class:"btn small", type:"button", onclick:() => { if (!(+c.importe > 0)) return toast("Pon primero el importe a justificar.");
+            const sel = elegirFacturas(c, libres); if (!sel.length) return toast("No hay facturas libres que encajen con esas fechas y gastos.");
+            guardarC(c.id, {docs: sel}); toast(sel.length + " factura(s) elegidas."); }}, (c.docs || []).length ? "Volver a elegir facturas" : "Elegir facturas"),
+          docs.length ? h("button", {class:"btn ghost small", type:"button", onclick:() => paqueteSubv(c, docs)}, "Descargar paquete (ZIP + relación)") : null,
+          docs.length ? h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Quitar todas las facturas de esta convocatoria? Quedarán libres para otras.")) guardarC(c.id, {docs: []}); }}, "Soltar facturas") : null,
+          h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Borrar la convocatoria «" + (c.nombre || "") + "»? Sus facturas quedan libres.")) guardarSubv({...D, convocatorias: cs.filter(x => x.id !== c.id)}); }}, "Borrar convocatoria")),
+        docs.length ? h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+          h("thead", null, h("tr", null, ["Fecha","Factura","Importe",""].map((t,i) => h("th", {style: i === 2 ? "text-align:right" : ""}, t)))),
+          h("tbody", null, docs.map(x => h("tr", null, h("td", {style:"white-space:nowrap"}, fechaCorta(x.fecha)), h("td", null, x.concepto, h("div", {class:"meta desc"}, x.proveedor)),
+            h("td", {style:"text-align:right;white-space:nowrap"}, eur(x.importe)),
+            h("td", {style:"white-space:nowrap"}, x.doc ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirDoc(x.doc)}, "PDF") : null,
+              h("button", {class:"btn ghost small", type:"button", "aria-label":"Quitar de esta convocatoria", onclick:() => guardarC(c.id, {docs: c.docs.filter(k => k !== x.clave)})}, "Quitar")))),
+            h("tr", null, h("td", null), h("td", null, h("b", null, "Total")), h("td", {style:"text-align:right;white-space:nowrap"}, h("b", null, eur(sum))), h("td", null))))) : null) : null);
+  };
+  const libresTot = J.filter(x => !usadas[x.clave]).reduce((s,x) => s + x.importe, 0);
+  return [clubBar("Subvenciones"), h("main", {class:"wrap"},
+    h("div", {class:"row", style:"gap:8px;justify-content:space-between;margin:12px 0;flex-wrap:wrap"},
+      h("button", {class:"btn ghost", type:"button", onclick:() => go("cuentas")}, "← Estado de cuentas"),
+      h("button", {class:"btn", type:"button", onclick:() => { const id = uid(); ui.subvAbierta = id; guardarSubv({...D, convocatorias: [{id, nombre:"", entidad:"", importe: 0, desde:"", hasta:"", tipos: [], notas:"", estado:"preparando", docs: []}, ...cs]}); }}, "Nueva convocatoria")),
+    h("div", {class:"card"}, h("h3", null, "Facturas para justificar"),
+      h("div", {class:"meta"}, J.length + " facturas con PDF (Federación, árbitros, nóminas y Seguridad Social del coordinador, Cluber y las que apuntes a mano). Libres: " + eur(libresTot) + ". Cada factura solo puede ir en una convocatoria; el panel elige las que faltan hasta cubrir el importe."),
+      cardFacturasExtra(D)),
+    cs.length ? cs.map(tarjeta) : h("div", {class:"empty"}, "Todavía no hay convocatorias. Pulsa «Nueva convocatoria»."))];
+}
+// Facturas que no están en el panel (material, desplazamientos…): se apuntan a mano con su PDF
+function cardFacturasExtra(D){
+  const xs = D.extra || [], ab = ui.subvExtra;
+  return h("div", {style:"margin-top:8px"},
+    h("button", {class:"btn ghost small", type:"button", onclick:() => { ui.subvExtra = !ab; render(); }}, ab ? "Cerrar" : "Apuntar otra factura (" + xs.length + ")"),
+    ab ? h("div", {class:"grid", style:"gap:6px;margin-top:8px"},
+      h("div", {style:"display:flex;flex-wrap:wrap;gap:8px;align-items:end"},
+        h("label", {class:"f", style:"flex:0 0 150px;margin:0"}, "Fecha", h("input", {id:"sx-fecha", type:"date", value: new Date().toISOString().slice(0,10)})),
+        h("label", {class:"f", style:"flex:1 1 160px;margin:0"}, "Proveedor", h("input", {id:"sx-prov", type:"text"})),
+        h("label", {class:"f", style:"flex:2 1 200px;margin:0"}, "Concepto", h("input", {id:"sx-conc", type:"text", placeholder:"Equipaciones, balones…"})),
+        h("label", {class:"f", style:"flex:0 0 110px;margin:0"}, "Importe (€)", h("input", {id:"sx-imp", type:"number", step:"0.01", min:"0"})),
+        h("label", {class:"f", style:"flex:1 1 200px;margin:0"}, "PDF de la factura", h("input", {id:"sx-pdf", type:"file", accept:"application/pdf,image/*"})),
+        h("button", {class:"btn small", type:"button", onclick: async () => {
+          const imp = Math.round(+val("sx-imp") * 100) / 100; if (!(imp > 0)) return toast("Pon el importe.");
+          const fi = document.getElementById("sx-pdf").files[0], id = uid(), fecha = val("sx-fecha"); let doc = "";
+          if (fi) { const path = temDeFecha(fecha) + "/Facturas/" + id + " - " + fi.name.replace(/[^\w.\- ]+/g, "_");
+            const {error} = await SB.storage.from("cuentas-docs").upload(path, fi, {upsert: true}); if (error) toast("La factura se apunta, pero no se pudo subir el PDF."); else doc = path; }
+          guardarSubv({...D, extra: [...xs, {id, fecha, proveedor: val("sx-prov").trim(), concepto: val("sx-conc").trim() || "Factura", importe: imp, doc}]}); toast("Factura apuntada."); }}, "Apuntar")),
+      xs.map(x => h("div", {style:"display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:5px 0;font-size:13px"},
+        h("span", {style:"flex:1 1 200px;min-width:0"}, fechaCorta(x.fecha) + " · " + (x.proveedor || "") + " · " + x.concepto), h("b", null, eur(x.importe)),
+        x.doc ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirDoc(x.doc)}, "PDF") : h("span", {class:"meta"}, "sin PDF"),
+        h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Borrar esta factura?")) guardarSubv({...D, extra: xs.filter(y => y.id !== x.id), convocatorias: (D.convocatorias || []).map(c => ({...c, docs: (c.docs || []).filter(k => k !== "extra:" + x.id)}))}); }}, "Borrar")))) : null);
+}
+async function paqueteSubv(c, docs){
+  if (!await cargarLib("JSZip", "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js") || !await cargarLib("XLSX", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js")) return toast("No se pudo preparar el paquete.");
+  toast("Preparando " + docs.length + " factura(s)…");
+  const zip = new window.JSZip(), X = window.XLSX, wb = X.utils.book_new(), filas = [];
+  for (const [i, d] of docs.entries()) { const n = String(i + 1).padStart(2, "0"), nombre = n + " - " + (d.doc ? d.doc.split("/").pop() : d.concepto + ".pdf");
+    if (d.doc) { const {data} = await SB.storage.from("cuentas-docs").download(d.doc); if (data) zip.file(nombre, data); }
+    filas.push({"Nº": i + 1, "Fecha": fechaCorta(d.fecha), "Proveedor": d.proveedor || "", "Concepto": d.concepto, "Importe": r2(d.importe), "Archivo": d.doc ? nombre : "(sin PDF)"}); }
+  filas.push({"Nº": "", "Concepto": "TOTAL", "Importe": r2(docs.reduce((s,d) => s + d.importe, 0))});
+  const ws = X.utils.json_to_sheet(filas); ws["!cols"] = [5, 11, 40, 50, 12, 50].map(w => ({wch: w})); X.utils.book_append_sheet(wb, ws, "Relación de justificantes");
+  zip.file("Relación de justificantes.xlsx", X.write(wb, {type:"array", bookType:"xlsx"}));
+  const blob = await zip.generateAsync({type:"blob"});
+  if (dl) dl.save({filename: "Justificación " + (c.nombre || "subvención").replace(/[\/\\:*?"<>|]+/g, " ") + ".zip", data: blob});
+}
+
 /* ----- Bot de Futgal bajo demanda ----- */
 // El bot entra solo los martes a las 17:30. Además, al pulsar Generar calendario vuelve a Futgal,
 // lo compara con lo que bajó el martes y se queda siempre con lo último (aunque esté confirmado o fijo).
@@ -2543,9 +2675,9 @@ function render(){
   document.querySelectorAll("input[class^='ev-']").forEach(el => { keep["#ev:" + el.className + ":" + el.value] = el.checked; });
   if (document.activeElement && document.activeElement.id) focusId = document.activeElement.id;
   const app = $("#app"); app.replaceChildren();
-  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas"};
+  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas", subvenciones:"cuentas"};
   if (ui.view !== "login" && ui.view !== "home" && ui.view !== "permisos" && allow[ui.view] && !can(allow[ui.view]) && dbMode === "ok") ui.view = "home";
-  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : viewHome();
+  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : ui.view === "subvenciones" ? viewSubvenciones() : viewHome();
   [v].flat().forEach(x => x && app.append(x));
   Object.entries(keep).forEach(([id, val]) => {
     if (id.startsWith("#ev:")){ const [, cls, value] = id.split(":"); const el = [...document.querySelectorAll("." + CSS.escape(cls))].find(e => e.value === value); if (el) el.checked = val; return; }
@@ -2555,7 +2687,7 @@ function render(){
 }
 
 const hash = (location.hash || "").slice(1);
-if (["programar","generar","auto","manual","mails","fichas","cuentas","permisos"].includes(hash)) ui.view = hash;
+if (["programar","generar","auto","manual","mails","fichas","cuentas","subvenciones","permisos"].includes(hash)) ui.view = hash;
 render();
 initDb();
 })();
