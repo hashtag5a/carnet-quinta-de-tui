@@ -2135,62 +2135,65 @@ function viewMemoria(){
 
 
 /* ----- Subvenciones: cada convocatoria con lo que pide y las facturas que la justifican -----
-   cuentas/subv {convocatorias:[{id, nombre, entidad, url, desde, hasta, importe, tipos:[...], notas, estado, docs:[clave]}], extra:[{id, fecha, proveedor, concepto, importe, doc}]}
-   Una factura solo puede ir en una convocatoria: el panel no deja repetirla. */
+   cuentas/subv {convocatorias:[{id, nombre, entidad, url, desde, hasta, importe, tipos:[...], notas, estado, asig:{clave: €}}], extra:[{id, fecha, proveedor, concepto, base, iva, doc}]}
+   Reglas (Javi, 01/12/2026): las subvenciones financian la base imponible (sin IVA); una factura puede ir en varias convocatorias
+   repartiendo su base (p. ej. 70 % en una y 30 % en otra), pero entre todas nunca más del 100 % de la base. */
 const SUBV_TIPOS = [["mutualidad","Mutualidad y licencias (Federación)"],["arbitros","Árbitros"],["nomina","Nóminas del coordinador"],["ss","Seguridad Social"],["cluber","Gestión de cobros (Cluber)"],["otras","Otras facturas (apuntadas a mano)"]];
 const SUBV_ESTADOS = [["preparando","Preparando"],["presentada","Presentada"],["justificada","Justificada"]];
 const subvDoc = () => S.cuentas.subv || {convocatorias: [], extra: []};
 const guardarSubv = d => put("cuentas", "subv", {...d, actualizado: new Date().toISOString()});
-// Todas las facturas con PDF que pueden justificar una subvención
+const r2s = v => Math.round(v * 100) / 100;
+// Lo imputado de cada factura en una convocatoria (las guardadas antes como lista cuentan la base entera)
+const asigDe = (c, porClave) => c.asig || Object.fromEntries((c.docs || []).filter(k => porClave[k]).map(k => [k, porClave[k].base]));
+// Todas las facturas con PDF que pueden justificar una subvención. base = lo financiable (sin IVA)
 function justificantes(){
-  const out = [], visto = new Set(), add = x => { if (!x.clave || visto.has(x.clave) || !(x.importe > 0)) return; visto.add(x.clave); out.push(x); };
+  const out = [], visto = new Set(), add = x => { if (!x.clave || visto.has(x.clave) || !(x.base > 0)) return; visto.add(x.clave); out.push(x); };
   Object.keys(S.cuentas).filter(k => k.startsWith("t_")).forEach(k => { const porDoc = {};
     (S.cuentas[k].items || []).filter(x => x.doc && !/Extracto cuenta club/i.test(x.doc) && ["mutualidad","arbitros"].includes(x.concepto)).forEach(x => {
-      const d = (porDoc[x.doc] ||= {clave: x.doc, doc: x.doc, fecha: x.fecha, tipo: x.concepto, proveedor: x.concepto === "arbitros" ? "Comité de Árbitros (Federación Galega de Fútbol)" : "Federación Galega de Fútbol", concepto: x.descripcion || (x.concepto === "arbitros" ? "Árbitros" : "Mutualidad"), importe: 0});
-      d.importe = Math.round((d.importe + (+x.importe || 0)) * 100) / 100; if (x.fecha > d.fecha) d.fecha = x.fecha; });
+      const d = (porDoc[x.doc] ||= {clave: x.doc, doc: x.doc, fecha: x.fecha, tipo: x.concepto, proveedor: x.concepto === "arbitros" ? "Comité de Árbitros (Federación Galega de Fútbol)" : "Federación Galega de Fútbol", concepto: x.descripcion || (x.concepto === "arbitros" ? "Árbitros" : "Mutualidad"), base: 0, iva: 0});
+      d.base = r2s(d.base + (+x.importe || 0)); if (x.fecha > d.fecha) d.fecha = x.fecha; });
     Object.values(porDoc).forEach(add); });
-  ((S.cuentas.cluber || {}).facturas || []).filter(f => f.doc && f.total > 0).forEach(f => add({clave: f.doc, doc: f.doc, fecha: f.fecha, tipo: "cluber", proveedor: "Cluber", concepto: "Factura " + f.numero + " (comisión por cobros)", importe: f.total}));
+  ((S.cuentas.cluber || {}).facturas || []).filter(f => f.doc && f.neto > 0).forEach(f => add({clave: f.doc, doc: f.doc, fecha: f.fecha, tipo: "cluber", proveedor: "Cluber", concepto: "Factura " + f.numero + " (comisión por cobros)", base: f.neto, iva: f.iva || 0}));
   const co = S.cuentas.coordinador || {}, cm = co.meses || {}, cd = co.docs || {};
   Object.keys(cd).sort().forEach(ym => { const m = cm[ym] || {}, fin = ym + "-" + String(new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate()).padStart(2,"0");
-    if (cd[ym].nomina && !m.estimado) add({clave: cd[ym].nomina, doc: cd[ym].nomina, fecha: fin, tipo: "nomina", proveedor: "Coordinador deportivo", concepto: "Nómina " + mesTxt(ym), importe: +m.nomina || 0});
-    if ((cd[ym].ssPago || cd[ym].ss) && !m.estimado) add({clave: cd[ym].ssPago || cd[ym].ss, doc: cd[ym].ssPago || cd[ym].ss, fecha: fin, tipo: "ss", proveedor: "Tesorería General de la Seguridad Social", concepto: "Seguridad Social " + mesTxt(ym), importe: +m.ss || 0}); });
-  (subvDoc().extra || []).forEach(x => add({...x, clave: "extra:" + x.id, tipo: "otras"}));
+    if (cd[ym].nomina && !m.estimado) add({clave: cd[ym].nomina, doc: cd[ym].nomina, fecha: fin, tipo: "nomina", proveedor: "Coordinador deportivo", concepto: "Nómina " + mesTxt(ym), base: +m.nomina || 0, iva: 0});
+    if ((cd[ym].ssPago || cd[ym].ss) && !m.estimado) add({clave: cd[ym].ssPago || cd[ym].ss, doc: cd[ym].ssPago || cd[ym].ss, fecha: fin, tipo: "ss", proveedor: "Tesorería General de la Seguridad Social", concepto: "Seguridad Social " + mesTxt(ym), base: +m.ss || 0, iva: 0}); });
+  (subvDoc().extra || []).forEach(x => add({...x, clave: "extra:" + x.id, tipo: "otras", base: +(x.base != null ? x.base : x.importe) || 0, iva: +x.iva || 0}));
   return out.sort((a,b) => a.fecha.localeCompare(b.fecha));
 }
-// Elige facturas libres que encajan (fechas y tipos) hasta cubrir el importe, pasándose lo menos posible
-function elegirFacturas(c, libres){
-  const cand = libres.filter(x => (!c.desde || x.fecha >= c.desde) && (!c.hasta || x.fecha <= c.hasta) && (!(c.tipos || []).length || c.tipos.includes(x.tipo))).sort((a,b) => b.importe - a.importe);
-  const X = +c.importe || 0; if (!cand.length || !(X > 0)) return [];
-  // Combinación que llega al importe pasándose lo menos posible (cálculo en euros enteros)
-  const v = cand.map(d => Math.max(1, Math.floor(d.importe))), /* hacia abajo: la suma real nunca queda por debajo */ meta = Math.ceil(X - 0.001), tope = meta + Math.max(...v), de = new Int32Array(tope + 1).fill(-1), ant = new Int32Array(tope + 1).fill(-1);
-  de[0] = -2;
-  v.forEach((x, i) => { for (let t = tope; t >= x; t--) if (de[t] === -1 && de[t - x] !== -1 && !(de[t - x] >= i)) { /* cada factura una vez: solo se extiende desde sumas hechas con facturas anteriores */ de[t] = i; ant[t] = t - x; } });
-  let t = meta; while (t <= tope && de[t] === -1) t++;
-  if (t > tope) return cand.map(d => d.clave); // ni con todas llega: van todas
-  const sel = []; while (t > 0) { sel.push(cand[de[t]]); t = ant[t]; }
-  return sel.map(d => d.clave);
+// Reparte el importe entre las facturas que encajan (fechas y tipos), usando lo que les queda libre de base.
+// Primero las que no están en ninguna otra convocatoria, de mayor a menor; la última se imputa solo en parte, para llegar justo.
+function elegirFacturas(c, J, libreDe){
+  const cand = J.filter(x => (!c.desde || x.fecha >= c.desde) && (!c.hasta || x.fecha <= c.hasta) && (!(c.tipos || []).length || c.tipos.includes(x.tipo)))
+    .map(x => ({x, libre: r2s(libreDe(x))})).filter(o => o.libre > 0.004)
+    .sort((a,b) => ((b.libre >= b.x.base - 0.004) - (a.libre >= a.x.base - 0.004)) || b.libre - a.libre);
+  let falta = r2s(+c.importe || 0); const asig = {};
+  for (const o of cand){ if (falta <= 0.004) break; const v = r2s(Math.min(o.libre, falta)); asig[o.x.clave] = v; falta = r2s(falta - v); }
+  return asig;
 }
 function viewSubvenciones(){
   const D = subvDoc(), cs = D.convocatorias || [], J = justificantes(), porClave = Object.fromEntries(J.map(x => [x.clave, x]));
-  const usadas = {}; cs.forEach(c => (c.docs || []).forEach(k => (usadas[k] ||= []).push(c.id)));
+  const A = Object.fromEntries(cs.map(c => [c.id, asigDe(c, porClave)]));
+  const usado = (clave, salvo) => r2s(cs.reduce((s,c) => s + (c.id === salvo ? 0 : +(A[c.id][clave] || 0)), 0)); // imputado en las demás
+  const exceso = clave => porClave[clave] && usado(clave) - porClave[clave].base > 0.004;
   const guardarC = (id, cambios) => guardarSubv({...D, convocatorias: cs.map(c => c.id === id ? {...c, ...cambios} : c)});
-  const abierta = ui.subvAbierta || "";
+  const abierta = ui.subvAbierta || "", td = {style:"text-align:right;white-space:nowrap"};
   const tarjeta = c => {
-    const docs = (c.docs || []).map(k => porClave[k]).filter(Boolean).sort((a,b) => a.fecha.localeCompare(b.fecha)), sum = docs.reduce((s,x) => s + x.importe, 0), falta = (+c.importe || 0) - sum, ab = abierta === c.id;
-    const libres = J.filter(x => !usadas[x.clave] || usadas[x.clave].every(id => id === c.id)); // libres + las suyas
-    const dup = docs.filter(x => (usadas[x.clave] || []).length > 1);
+    const as = A[c.id], filas = Object.entries(as).map(([k, v]) => ({x: porClave[k], v: +v})).filter(o => o.x).sort((a,b) => a.x.fecha.localeCompare(b.x.fecha));
+    const sum = r2s(filas.reduce((s,o) => s + o.v, 0)), falta = r2s((+c.importe || 0) - sum), ab = abierta === c.id, malas = filas.filter(o => exceso(o.x.clave));
+    const otras = clave => cs.filter(o => o.id !== c.id && +(A[o.id][clave] || 0) > 0).map(o => (o.nombre || "otra") + " " + Math.round(A[o.id][clave] / porClave[clave].base * 100) + " %");
     return h("div", {class:"card", id:"sv-" + c.id},
       h("div", {class:"card-head", style:"flex-wrap:wrap"},
         h("button", {type:"button", "aria-expanded": ab ? "true" : "false", onclick:() => { ui.subvAbierta = ab ? "" : c.id; render(); }, style:"all:unset;cursor:pointer;flex:1 1 240px;min-width:0"},
           h("h3", null, (ab ? "▾ " : "▸ ") + (c.nombre || "Convocatoria sin nombre")), h("div", {class:"meta"}, [c.entidad, c.desde || c.hasta ? "gastos del " + (c.desde ? fechaCorta(c.desde) : "…") + " al " + (c.hasta ? fechaCorta(c.hasta) : "…") : ""].filter(Boolean).join(" · "))),
         h("div", {style:"text-align:right"}, h("span", {class:"pill " + (c.estado === "justificada" ? "ok" : c.estado === "presentada" ? "warn" : "")}, (SUBV_ESTADOS.find(e => e[0] === (c.estado || "preparando")) || [,"Preparando"])[1]),
           h("div", {class:"meta"}, "Justificado " + eur(sum) + " de " + eur(c.importe || 0)), falta > 0.004 ? h("div", {class:"meta", style:"color:var(--bad)"}, "Faltan " + eur(falta)) : h("div", {class:"meta", style:"color:var(--ok)"}, "Cubierto"))),
-      dup.length ? h("div", {class:"banner"}, "Ojo: " + dup.length + " factura(s) de esta convocatoria están también en otra. Quítalas de una de las dos.") : null,
+      malas.length ? h("div", {class:"banner"}, "Ojo: " + malas.length + " factura(s) pasan del 100 % de su base entre todas las convocatorias. Baja lo imputado en alguna.") : null,
       ab ? h("div", {class:"grid", style:"gap:10px"},
         h("div", {style:"display:flex;flex-wrap:wrap;gap:8px"},
           h("label", {class:"f", style:"flex:2 1 220px;margin:0"}, "Nombre", h("input", {type:"text", value: c.nombre || "", onchange:(ev) => guardarC(c.id, {nombre: ev.target.value.trim()})})),
           h("label", {class:"f", style:"flex:1 1 160px;margin:0"}, "Entidad", h("input", {type:"text", value: c.entidad || "", placeholder:"Xunta, Concello…", onchange:(ev) => guardarC(c.id, {entidad: ev.target.value.trim()})})),
-          h("label", {class:"f", style:"flex:1 1 120px;margin:0"}, "Importe a justificar (€)", h("input", {type:"number", step:"0.01", min:"0", value: c.importe || "", onchange:(ev) => guardarC(c.id, {importe: Math.round(+ev.target.value * 100) / 100 || 0})})),
+          h("label", {class:"f", style:"flex:1 1 120px;margin:0"}, "Importe a justificar (€, sin IVA)", h("input", {type:"number", step:"0.01", min:"0", value: c.importe || "", onchange:(ev) => guardarC(c.id, {importe: r2s(+ev.target.value) || 0})})),
           h("label", {class:"f", style:"flex:1 1 140px;margin:0"}, "Gastos desde", h("input", {type:"date", value: c.desde || "", onchange:(ev) => guardarC(c.id, {desde: ev.target.value})})),
           h("label", {class:"f", style:"flex:1 1 140px;margin:0"}, "Gastos hasta", h("input", {type:"date", value: c.hasta || "", onchange:(ev) => guardarC(c.id, {hasta: ev.target.value})})),
           h("label", {class:"f", style:"flex:1 1 140px;margin:0"}, "Estado", h("select", {onchange:(ev) => guardarC(c.id, {estado: ev.target.value})}, SUBV_ESTADOS.map(([k,l]) => h("option", {value:k, selected: (c.estado || "preparando") === k}, l))))),
@@ -2202,26 +2205,32 @@ function viewSubvenciones(){
             return h("button", {class:"chip-btn", type:"button", "aria-pressed": on ? "true" : "false", onclick:() => guardarC(c.id, {tipos: on ? c.tipos.filter(t => t !== k) : [...(c.tipos || []), k]})}, l); }))),
         h("div", {class:"row", style:"gap:8px;flex-wrap:wrap"},
           h("button", {class:"btn small", type:"button", onclick:() => { if (!(+c.importe > 0)) return toast("Pon primero el importe a justificar.");
-            const sel = elegirFacturas(c, libres); if (!sel.length) return toast("No hay facturas libres que encajen con esas fechas y gastos.");
-            guardarC(c.id, {docs: sel}); toast(sel.length + " factura(s) elegidas."); }}, (c.docs || []).length ? "Volver a elegir facturas" : "Elegir facturas"),
-          docs.length ? h("button", {class:"btn ghost small", type:"button", onclick:() => paqueteSubv(c, docs)}, "Descargar paquete (ZIP + relación)") : null,
-          docs.length ? h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Quitar todas las facturas de esta convocatoria? Quedarán libres para otras.")) guardarC(c.id, {docs: []}); }}, "Soltar facturas") : null,
+            const asig = elegirFacturas(c, J, x => x.base - usado(x.clave, c.id)); if (!Object.keys(asig).length) return toast("No queda base libre en facturas que encajen con esas fechas y gastos.");
+            const tot = r2s(Object.values(asig).reduce((s,v) => s + v, 0)); guardarC(c.id, {asig, docs: undefined}); toast(Object.keys(asig).length + " factura(s), " + eur(tot) + (tot < c.importe - 0.004 ? ": no llega, faltan facturas." : ".")); }},
+            filas.length ? "Volver a elegir facturas" : "Elegir facturas"),
+          filas.length ? h("button", {class:"btn ghost small", type:"button", onclick:() => paqueteSubv(c, filas)}, "Descargar paquete (ZIP + relación)") : null,
+          filas.length ? h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Quitar todas las facturas de esta convocatoria? Su base queda libre para otras.")) guardarC(c.id, {asig: {}, docs: undefined}); }}, "Soltar facturas") : null,
           h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Borrar la convocatoria «" + (c.nombre || "") + "»? Sus facturas quedan libres.")) guardarSubv({...D, convocatorias: cs.filter(x => x.id !== c.id)}); }}, "Borrar convocatoria")),
-        docs.length ? h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
-          h("thead", null, h("tr", null, ["Fecha","Factura","Importe",""].map((t,i) => h("th", {style: i === 2 ? "text-align:right" : ""}, t)))),
-          h("tbody", null, docs.map(x => h("tr", null, h("td", {style:"white-space:nowrap"}, fechaCorta(x.fecha)), h("td", null, x.concepto, h("div", {class:"meta desc"}, x.proveedor)),
-            h("td", {style:"text-align:right;white-space:nowrap"}, eur(x.importe)),
-            h("td", {style:"white-space:nowrap"}, x.doc ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirDoc(x.doc)}, "PDF") : null,
-              h("button", {class:"btn ghost small", type:"button", "aria-label":"Quitar de esta convocatoria", onclick:() => guardarC(c.id, {docs: c.docs.filter(k => k !== x.clave)})}, "Quitar")))),
-            h("tr", null, h("td", null), h("td", null, h("b", null, "Total")), h("td", {style:"text-align:right;white-space:nowrap"}, h("b", null, eur(sum))), h("td", null))))) : null) : null);
+        filas.length ? h("div", {class:"scroll"}, h("table", {class:"plan cu", style:"min-width:0"},
+          h("thead", null, h("tr", null, ["Fecha","Factura","Base","Aquí",""].map((t,i) => h("th", {style: i === 2 || i === 3 ? "text-align:right" : ""}, t)))),
+          h("tbody", null, filas.map(({x, v}) => { const o = otras(x.clave), max = r2s(x.base - usado(x.clave, c.id));
+            return h("tr", null, h("td", {style:"white-space:nowrap"}, fechaCorta(x.fecha)),
+              h("td", null, x.concepto, h("div", {class:"meta desc"}, x.proveedor + (x.iva ? " · IVA " + eur(x.iva) + " no cuenta" : "")), o.length ? h("div", {class:"meta", style: exceso(x.clave) ? "color:var(--bad)" : ""}, "También en: " + o.join(", ")) : null),
+              h("td", td, eur(x.base)),
+              h("td", td, h("input", {type:"number", step:"0.01", min:"0", max: max, value: v, "aria-label":"Imputado en esta convocatoria", style:"width:96px;text-align:right", onchange:(ev) => { let nv = r2s(+ev.target.value || 0); if (nv > max) { nv = max; toast("Esa factura solo tiene " + eur(max) + " libres de su base."); }
+                guardarC(c.id, {asig: {...as, [x.clave]: nv}, docs: undefined}); }}), h("div", {class:"meta"}, Math.round(v / x.base * 100) + " %")),
+              h("td", {style:"white-space:nowrap"}, x.doc ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirDoc(x.doc)}, "PDF") : null,
+                h("button", {class:"btn ghost small", type:"button", "aria-label":"Quitar de esta convocatoria", onclick:() => { const n = {...as}; delete n[x.clave]; guardarC(c.id, {asig: n, docs: undefined}); }}, "Quitar"))); }),
+            h("tr", null, h("td", null), h("td", null, h("b", null, "Total")), h("td", null), h("td", td, h("b", null, eur(sum))), h("td", null))))) : null) : null);
   };
-  const libresTot = J.filter(x => !usadas[x.clave]).reduce((s,x) => s + x.importe, 0);
+  const libresTot = r2s(J.reduce((s,x) => s + Math.max(0, x.base - usado(x.clave)), 0));
   return [clubBar("Subvenciones"), h("main", {class:"wrap"},
     h("div", {class:"row", style:"gap:8px;justify-content:space-between;margin:12px 0;flex-wrap:wrap"},
       h("button", {class:"btn ghost", type:"button", onclick:() => go("cuentas")}, "← Estado de cuentas"),
-      h("button", {class:"btn", type:"button", onclick:() => { const id = uid(); ui.subvAbierta = id; guardarSubv({...D, convocatorias: [{id, nombre:"", entidad:"", importe: 0, desde:"", hasta:"", tipos: [], notas:"", estado:"preparando", docs: []}, ...cs]}); }}, "Nueva convocatoria")),
+      h("button", {class:"btn", type:"button", onclick:() => { const id = uid(); ui.subvAbierta = id; guardarSubv({...D, convocatorias: [{id, nombre:"", entidad:"", importe: 0, desde:"", hasta:"", tipos: [], notas:"", estado:"preparando", asig: {}}, ...cs]}); }}, "Nueva convocatoria")),
     h("div", {class:"card"}, h("h3", null, "Facturas para justificar"),
-      h("div", {class:"meta"}, J.length + " facturas con PDF (Federación, árbitros, nóminas y Seguridad Social del coordinador, Cluber y las que apuntes a mano). Libres: " + eur(libresTot) + ". Cada factura solo puede ir en una convocatoria; el panel elige las que faltan hasta cubrir el importe."),
+      h("div", {class:"meta"}, J.length + " facturas con PDF (Federación, árbitros, nóminas y Seguridad Social del coordinador, Cluber y las que apuntes a mano). Base libre: " + eur(libresTot) + "."),
+      h("div", {class:"meta"}, "Se justifica la base imponible (sin IVA). Una factura puede repartirse entre varias convocatorias (por ejemplo, 70 % en una y 30 % en otra), pero nunca más del 100 % de su base entre todas. Al elegir, el panel usa primero las facturas libres y ajusta la última para llegar justo al importe."),
       cardFacturasExtra(D)),
     cs.length ? cs.map(tarjeta) : h("div", {class:"empty"}, "Todavía no hay convocatorias. Pulsa «Nueva convocatoria»."))];
 }
@@ -2235,28 +2244,29 @@ function cardFacturasExtra(D){
         h("label", {class:"f", style:"flex:0 0 150px;margin:0"}, "Fecha", h("input", {id:"sx-fecha", type:"date", value: new Date().toISOString().slice(0,10)})),
         h("label", {class:"f", style:"flex:1 1 160px;margin:0"}, "Proveedor", h("input", {id:"sx-prov", type:"text"})),
         h("label", {class:"f", style:"flex:2 1 200px;margin:0"}, "Concepto", h("input", {id:"sx-conc", type:"text", placeholder:"Equipaciones, balones…"})),
-        h("label", {class:"f", style:"flex:0 0 110px;margin:0"}, "Importe (€)", h("input", {id:"sx-imp", type:"number", step:"0.01", min:"0"})),
+        h("label", {class:"f", style:"flex:0 0 120px;margin:0"}, "Base imponible (€)", h("input", {id:"sx-base", type:"number", step:"0.01", min:"0"})),
+        h("label", {class:"f", style:"flex:0 0 100px;margin:0"}, "IVA (€)", h("input", {id:"sx-iva", type:"number", step:"0.01", min:"0"})),
         h("label", {class:"f", style:"flex:1 1 200px;margin:0"}, "PDF de la factura", h("input", {id:"sx-pdf", type:"file", accept:"application/pdf,image/*"})),
         h("button", {class:"btn small", type:"button", onclick: async () => {
-          const imp = Math.round(+val("sx-imp") * 100) / 100; if (!(imp > 0)) return toast("Pon el importe.");
+          const base = r2s(+val("sx-base")); if (!(base > 0)) return toast("Pon la base imponible (sin IVA).");
           const fi = document.getElementById("sx-pdf").files[0], id = uid(), fecha = val("sx-fecha"); let doc = "";
           if (fi) { const path = temDeFecha(fecha) + "/Facturas/" + id + " - " + fi.name.replace(/[^\w.\- ]+/g, "_");
             const {error} = await SB.storage.from("cuentas-docs").upload(path, fi, {upsert: true}); if (error) toast("La factura se apunta, pero no se pudo subir el PDF."); else doc = path; }
-          guardarSubv({...D, extra: [...xs, {id, fecha, proveedor: val("sx-prov").trim(), concepto: val("sx-conc").trim() || "Factura", importe: imp, doc}]}); toast("Factura apuntada."); }}, "Apuntar")),
+          guardarSubv({...D, extra: [...xs, {id, fecha, proveedor: val("sx-prov").trim(), concepto: val("sx-conc").trim() || "Factura", base, iva: r2s(+val("sx-iva") || 0), doc}]}); toast("Factura apuntada."); }}, "Apuntar")),
       xs.map(x => h("div", {style:"display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:5px 0;font-size:13px"},
-        h("span", {style:"flex:1 1 200px;min-width:0"}, fechaCorta(x.fecha) + " · " + (x.proveedor || "") + " · " + x.concepto), h("b", null, eur(x.importe)),
+        h("span", {style:"flex:1 1 200px;min-width:0"}, fechaCorta(x.fecha) + " · " + (x.proveedor || "") + " · " + x.concepto), h("b", null, eur(x.base != null ? x.base : x.importe) + " + IVA " + eur(x.iva || 0)),
         x.doc ? h("button", {class:"btn ghost small", type:"button", onclick:() => abrirDoc(x.doc)}, "PDF") : h("span", {class:"meta"}, "sin PDF"),
-        h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Borrar esta factura?")) guardarSubv({...D, extra: xs.filter(y => y.id !== x.id), convocatorias: (D.convocatorias || []).map(c => ({...c, docs: (c.docs || []).filter(k => k !== "extra:" + x.id)}))}); }}, "Borrar")))) : null);
+        h("button", {class:"btn ghost small", type:"button", onclick:() => { if (confirm("¿Borrar esta factura?")) guardarSubv({...D, extra: xs.filter(y => y.id !== x.id), convocatorias: (D.convocatorias || []).map(c => { const a = {...(c.asig || {})}; delete a["extra:" + x.id]; return {...c, asig: a, docs: (c.docs || []).filter(k => k !== "extra:" + x.id)}; })}); }}, "Borrar")))) : null);
 }
-async function paqueteSubv(c, docs){
+async function paqueteSubv(c, filas){
   if (!await cargarLib("JSZip", "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js") || !await cargarLib("XLSX", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js")) return toast("No se pudo preparar el paquete.");
-  toast("Preparando " + docs.length + " factura(s)…");
-  const zip = new window.JSZip(), X = window.XLSX, wb = X.utils.book_new(), filas = [];
-  for (const [i, d] of docs.entries()) { const n = String(i + 1).padStart(2, "0"), nombre = n + " - " + (d.doc ? d.doc.split("/").pop() : d.concepto + ".pdf");
+  toast("Preparando " + filas.length + " factura(s)…");
+  const zip = new window.JSZip(), X = window.XLSX, wb = X.utils.book_new(), rows = [];
+  for (const [i, {x: d, v}] of filas.entries()) { const n = String(i + 1).padStart(2, "0"), nombre = n + " - " + (d.doc ? d.doc.split("/").pop() : d.concepto + ".pdf");
     if (d.doc) { const {data} = await SB.storage.from("cuentas-docs").download(d.doc); if (data) zip.file(nombre, data); }
-    filas.push({"Nº": i + 1, "Fecha": fechaCorta(d.fecha), "Proveedor": d.proveedor || "", "Concepto": d.concepto, "Importe": r2(d.importe), "Archivo": d.doc ? nombre : "(sin PDF)"}); }
-  filas.push({"Nº": "", "Concepto": "TOTAL", "Importe": r2(docs.reduce((s,d) => s + d.importe, 0))});
-  const ws = X.utils.json_to_sheet(filas); ws["!cols"] = [5, 11, 40, 50, 12, 50].map(w => ({wch: w})); X.utils.book_append_sheet(wb, ws, "Relación de justificantes");
+    rows.push({"Nº": i + 1, "Fecha": fechaCorta(d.fecha), "Proveedor": d.proveedor || "", "Concepto": d.concepto, "Base imponible": r2(d.base), "IVA": r2(d.iva || 0), "Total factura": r2(d.base + (d.iva || 0)), "Imputado a esta subvención": r2(v), "% de la base": Math.round(v / d.base * 100), "Archivo": d.doc ? nombre : "(sin PDF)"}); }
+  rows.push({"Nº": "", "Concepto": "TOTAL", "Imputado a esta subvención": r2(filas.reduce((s,o) => s + o.v, 0))});
+  const ws = X.utils.json_to_sheet(rows); ws["!cols"] = [5, 11, 40, 46, 14, 10, 14, 16, 10, 46].map(w => ({wch: w})); X.utils.book_append_sheet(wb, ws, "Relación de justificantes");
   zip.file("Relación de justificantes.xlsx", X.write(wb, {type:"array", bookType:"xlsx"}));
   const blob = await zip.generateAsync({type:"blob"});
   if (dl) dl.save({filename: "Justificación " + (c.nombre || "subvención").replace(/[\/\\:*?"<>|]+/g, " ") + ".zip", data: blob});
