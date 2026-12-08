@@ -445,6 +445,7 @@ async function viewCarnet(el, c){
   </div>
   ${c.gift_code?`<div class="banner ${[0,1].includes(new Date().getMonth())?'warn':'ok'}"><b>Este carnet es un regalo para ${esc(c.first_name)}.</b> Todavía no lo ha abierto.${c.status==='activo'?'':' Se activará cuando recibamos el pago.'}<br><button class="mt" onclick="printGift('${c.id}')">🎁 Tarjeta regalo para imprimir</button>${[0,1].includes(new Date().getMonth())?'<br><span class="small">Recuérdale que lo abra: solo tiene que escanear el QR de la tarjeta.</span>':''}</div>`:''}
   ${c.shareable?`<button class="sec full" style="margin-bottom:12px" onclick="shareCard('${c.id}')">${svg('familia')}Pasar este carnet al móvil de ${esc(c.first_name)}</button>${c.transfer_code?'<p class="muted small center" style="margin-top:-6px">Enlace preparado: todavía no lo ha abierto.</p>':''}`:''}
+  ${c.status==='activo'?`<button class="sec full" style="margin-bottom:12px" onclick="window.open('https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468','_blank','noopener')">${svg('familia')}Dar de alta familiares · 6 € cada uno</button>`:''}
   <div class="homebtns">
    <button class="sec hb" onclick="goTab('puntos')"><span class="ico">${svg('puntos')}</span>Canjear puntos</button>
    <button class="sec hb" onclick="openFamilia()"><span class="ico">${svg('familia')}</span>Carnet familiar</button>
