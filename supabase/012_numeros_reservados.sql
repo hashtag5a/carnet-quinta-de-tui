@@ -1,0 +1,4 @@
+-- Aplicado en Supabase (migración numeros_reservados_socios).
+-- member_reservations: números de socio guardados (44 Lorenzo Maciel, 58 Mª del Carmen Rodríguez Diéguez; socios renovados en Cluber).
+-- Al darse de alta el titular con ese email o teléfono recibe su número y, si prepaid, queda activo (activate_member_internal).
+-- Ningún otro alta recibe un número reservado (el trigger salta al siguiente).
