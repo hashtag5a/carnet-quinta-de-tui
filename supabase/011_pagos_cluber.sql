@@ -1,0 +1,6 @@
+-- Aplicado en Supabase (migración pagos_cluber_activan_carnet).
+-- cluber_pagos: pedidos pagados en las campañas del carnet de Cluber (ids en settings «cluber_campanas»).
+-- apply_cluber_payments(): activa los carnets pendientes de quien pagó (email de la cuenta o del socio; si no, teléfono).
+--   Pedido de socio (15 €) → titular; pedido de familiar (6 € × n) → n familiares. Se lanza al darse de alta (trigger en members)
+--   y desde la función cluber-campana (pg_cron cada 20 min, de 8:00 a 23:59 en Madrid).
+-- activate_member_internal(): copia de admin_activate sin la comprobación de administrador (solo uso interno).
