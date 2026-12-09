@@ -1409,56 +1409,46 @@ async function aPremios(b){
       <div>${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''} ${!r.paid?'<span class="tag pendiente">SIN PAGAR</span>':''}</div></div>
       <div style="display:flex;flex-direction:column;gap:4px;flex:none">${!r.paid?`<button onclick="orderPaid(${r.id})">Pagado</button>`:`<button onclick="deliver(${r.id})">Entregado</button>`}<button class="sec" onclick="orderCancel(${r.id})">Anular</button></div></li>`).join('')||'<li class="muted">Nada pendiente</li>'}</ul>
       <p class="muted small">Al anular, se le devuelven los puntos.</p></div>
-   <div class="box"><h3>Catálogo</h3><ul class="list small">${(pz||[]).map(p=>`<li><div class="grow"><b>${esc(p.name)}</b> · ${p.price_eur!=null?eur(p.price_eur)+' o ':''}${fmtPts(p.cost_points)} pts${p.cost_eur!=null?' <span class="muted">(coste '+eur(p.cost_eur)+')</span>':' <span class="muted">(solo puntos)</span>'}${p.stock!=null?' · quedan '+p.stock:''}${p.sponsor?' · '+esc(p.sponsor):''}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button style="flex:0" onclick="prizeEdit(${p.id})">Editar</button><button class="sec" style="flex:0" onclick="prizeSet(${p.id},{active:${!p.active}})">${p.active?'Ocultar':'Mostrar'}</button></div></li>`).join('')||'<li class="muted">Sin productos</li>'}</ul>
+   <div class="box"><h3>Catálogo</h3><ul class="list small">${(pz||[]).map(p=>`<li><div class="grow"><b>${esc(p.name)}</b> · ${p.price_eur!=null?eur(p.price_eur)+' o ':''}${fmtPts(p.cost_points)} pts${p.price_eur==null?' <span class="muted">(solo puntos)</span>':''}${p.cost_eur!=null?' <span class="muted">(coste '+eur(p.cost_eur)+')</span>':''}${p.stock!=null?' · quedan '+p.stock:''}${p.sponsor?' · '+esc(p.sponsor):''}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button style="flex:0" onclick="prizeEdit(${p.id})">Editar</button><button class="sec" style="flex:0" onclick="prizeSet(${p.id},{active:${!p.active}})">${p.active?'Ocultar':'Mostrar'}</button></div></li>`).join('')||'<li class="muted">Sin productos</li>'}</ul>
    <h3 class="mt">Nuevo producto</h3>
-   <div class="chips" id="ptype"><button class="chip on" data-t="club">Producto del club</button><button class="chip" data-t="com">Premio de un comercio</button></div>
-   <label>Nombre</label><input id="pn" placeholder="Gorro de lana"><label>Descripción</label><input id="pdsc">
-   <div class="grid2"><div><label id="pcl">Coste para el club (€)</label><input id="pc" type="number" step="0.01" inputmode="decimal"></div><div id="pvw"><label>Precio de venta (€)</label><input id="pv" type="number" step="0.01" inputmode="decimal"></div></div>
-   <label>Unidades (vacío = sin límite)</label><input id="ps" type="number" inputmode="numeric">
-   <p class="muted small" id="pprev"></p>
-   <label>Lo regala (comercio o patrocinador)</label><input id="psp"><button class="mt" id="padd">Añadir</button></div>`;
+   ${prizeFields('n',{})}
+   <button class="mt" id="nok">Añadir</button></div>`;
   S.prizes=pz||[];
-  let t='club'; const mg=(S.settings.tienda||{}).margen||15;
-  const pr=priceForm('#pc','#pv','#pprev','#pvw',()=>t,mg);
-  $('#ptype').querySelectorAll('.chip').forEach(x=>x.onclick=()=>{t=x.dataset.t;$('#ptype').querySelectorAll('.chip').forEach(y=>y.classList.toggle('on',y===x));$('#pcl').textContent=t==='club'?'Coste para el club (€)':'Puntos';pr.upd()});
-  $('#padd').onclick=()=>guard(async()=>{const n=$('#pn').value.trim(),v=+$('#pc').value,pv=+$('#pv').value; if(!n) throw new Error('Pon el nombre');
-    if(t==='club'&&!(pv>0)) throw new Error('Pon el precio de venta'); if(t==='com'&&!v) throw new Error('Pon los puntos');
-    const row={name:n,description:$('#pdsc').value.trim()||null,stock:$('#ps').value===''?null:+$('#ps').value,sponsor:$('#psp').value.trim()||null};
-    if(t==='club'){row.cost_eur=v>0?v:null;row.price_eur=pv;row.cost_points=Math.round(pv*100)} else row.cost_points=Math.round(v);
-    const {error}=await sb.from('prizes').insert(row); if(error) throw error; aPremios(b)});
+  const f=prizeBind('n',{});
+  $('#nok').onclick=()=>guard(async()=>{const row=f.row(); const {error}=await sb.from('prizes').insert(row); if(error) throw error; toast('Producto añadido'); aPremios(b)});
 }
-// Coste, precio de venta y resumen: el precio se propone con coste + margen hasta que lo cambias a mano
-function priceForm(cSel,vSel,outSel,wrapSel,getT,mg,manual=false){
-  const sug=()=>{const v=+$(cSel).value; return v>0?Math.round(v*(1+mg/100)*10)/10:null};
-  const upd=()=>{const t=getT(); $(wrapSel).style.display=t==='club'?'':'none';
-    if(t!=='club'){$(outSel).textContent='Solo se consigue con puntos.';return}
-    const s=sug(); if(!manual&&s) $(vSel).value=s;
-    const pv=+$(vSel).value, c=+$(cSel).value;
-    $(outSel).innerHTML=pv>0?`Se vende a <b>${eur(pv)}</b> o <b>${fmtPts(Math.round(pv*100))} puntos</b>.`+(c>0?` Margen: ${eur(pv-c)} (${Math.round((pv/c-1)*100)} %).`:'')+(s&&Math.abs(s-pv)>0.001?` Con el ${mg} % saldría a ${eur(s)}.`:''):'Pon el precio de venta.'};
-  $(cSel).oninput=upd; $(vSel).oninput=()=>{manual=true;upd()};
-  return {upd};
+// Ficha de producto: coste (opcional), precio de venta (vacío = solo con puntos) y puntos
+function prizeFields(k,p){
+  return `<label>Nombre</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda del club"><label>Descripción</label><input id="${k}dsc" value="${esc(p.description||'')}">
+   <div class="grid2"><div><label>Coste para el club (€)</label><input id="${k}c" type="number" step="0.01" inputmode="decimal" value="${p.cost_eur??''}" placeholder="Opcional"></div>
+     <div><label>Precio de venta (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
+   <div class="grid2"><div><label>Puntos</label><input id="${k}p" type="number" inputmode="numeric" value="${p.cost_points??''}"></div>
+     <div><label>Unidades</label><input id="${k}s" type="number" inputmode="numeric" value="${p.stock??''}" placeholder="Sin límite"></div></div>
+   <p class="muted small" id="${k}prev"></p>
+   <label>Lo regala (comercio o patrocinador)</label><input id="${k}sp" value="${esc(p.sponsor||'')}">`;
+}
+function prizeBind(k,p){
+  const mg=(S.settings.tienda||{}).margen||15; let manual=p.price_eur!=null;
+  const upd=()=>{const c=+$('#'+k+'c').value, sug=c>0?Math.round(c*(1+mg/100)*10)/10:null;
+    if(!manual&&sug) $('#'+k+'v').value=sug;
+    const v=+$('#'+k+'v').value, pi=$('#'+k+'p');
+    if(v>0){pi.value=Math.round(v*100); pi.readOnly=true}else pi.readOnly=false;
+    $('#'+k+'prev').innerHTML=v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Margen: ${eur(v-c)} (${Math.round((v/c-1)*100)} %).`:'')+(sug&&Math.abs(sug-v)>0.001?` Con el ${mg} % saldría a ${eur(sug)}.`:'')
+      :`Sin precio de venta: solo se consigue con puntos.`};
+  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=()=>{manual=$('#'+k+'v').value!=='';upd()}; upd();
+  return {row:()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
+    if(!n) throw new Error('Pon el nombre'); if(!(v>0)&&!(pts>0)) throw new Error('Pon el precio de venta o los puntos');
+    return {name:n,description:$('#'+k+'dsc').value.trim()||null,stock:$('#'+k+'s').value===''?null:+$('#'+k+'s').value,sponsor:$('#'+k+'sp').value.trim()||null,
+      cost_eur:c>0?c:null, price_eur:v>0?v:null, cost_points:v>0?Math.round(v*100):pts}}};
 }
 function prizeEdit(id){
   const p=(S.prizes||[]).find(x=>x.id===id); if(!p) return;
-  let t=p.cost_eur!=null?'club':'com'; const mg=(S.settings.tienda||{}).margen||15;
-  modal(`<h3>Editar producto</h3>
-   <div class="chips" id="etype"><button class="chip ${t==='club'?'on':''}" data-t="club">Producto del club</button><button class="chip ${t==='com'?'on':''}" data-t="com">Premio de un comercio</button></div>
-   <label>Nombre</label><input id="en" value="${esc(p.name)}"><label>Descripción</label><input id="edsc" value="${esc(p.description||'')}">
-   <div class="grid2"><div><label id="ecl"></label><input id="ec" type="number" step="0.01" inputmode="decimal"></div><div id="evw"><label>Precio de venta (€)</label><input id="ev" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}"></div></div>
-   <label>Unidades (vacío = sin límite)</label><input id="es" type="number" inputmode="numeric" value="${p.stock??''}">
-   <p class="muted small" id="eprev"></p>
-   <label>Lo regala (comercio o patrocinador)</label><input id="esp" value="${esc(p.sponsor||'')}">
+  modal(`<h3>Editar producto</h3>${prizeFields('e',p)}
    <div class="chk"><input type="checkbox" id="eact" ${p.active?'checked':''}><span>Visible en la tienda</span></div>
    <p class="muted small">Los cambios solo afectan a los pedidos nuevos; los que ya están hechos mantienen su precio.</p>
    <div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="eok">Guardar</button></div>`);
-  const pr=priceForm('#ec','#ev','#eprev','#evw',()=>t,mg,p.price_eur!=null);
-  const setT=()=>{$('#ecl').textContent=t==='club'?'Coste para el club (€)':'Puntos'; $('#ec').value=t==='club'?(p.cost_eur??''):(p.price_eur==null?p.cost_points:''); pr.upd()};
-  $('#etype').querySelectorAll('.chip').forEach(x=>x.onclick=()=>{t=x.dataset.t;$('#etype').querySelectorAll('.chip').forEach(y=>y.classList.toggle('on',y===x));setT()});
-  setT();
-  $('#eok').onclick=()=>guard(async()=>{const n=$('#en').value.trim(),v=+$('#ec').value,pv=+$('#ev').value; if(!n) throw new Error('Pon el nombre');
-    if(t==='club'&&!(pv>0)) throw new Error('Pon el precio de venta'); if(t==='com'&&!v) throw new Error('Pon los puntos');
-    const row={name:n,description:$('#edsc').value.trim()||null,stock:$('#es').value===''?null:+$('#es').value,sponsor:$('#esp').value.trim()||null,active:$('#eact').checked};
-    if(t==='club'){row.cost_eur=v>0?v:null;row.price_eur=pv;row.cost_points=Math.round(pv*100)} else {row.cost_eur=null;row.price_eur=null;row.cost_points=Math.round(v)}
+  const f=prizeBind('e',p);
+  $('#eok').onclick=()=>guard(async()=>{const row={...f.row(),active:$('#eact').checked};
     const {error}=await sb.from('prizes').update(row).eq('id',id); if(error) throw error; closeModal(); toast('Producto guardado'); aPremios($('#adm'))});
 }
 function prizeSet(id,patch){guard(async()=>{const {error}=await sb.from('prizes').update(patch).eq('id',id);if(error)throw error;aPremios($('#adm'))})}
