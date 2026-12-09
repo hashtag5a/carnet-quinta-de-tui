@@ -63,6 +63,7 @@ button.link:active{transform:none}
 button:disabled{opacity:.5}
 button.full{width:100%;display:flex}
 button svg,.ico svg{width:22px;height:22px;flex:none}
+.pfoto{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.pimg{width:96px;height:96px;flex:none;border-radius:12px;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center}.pimg img,.shimg img{width:100%;height:100%;object-fit:cover;display:block}.shimg{width:64px;height:64px;flex:none;border-radius:10px;overflow:hidden;background:var(--line)}.big-img{width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;margin:4px 0 10px}.big-img img{width:100%;height:100%;object-fit:cover}
 .clas{width:100%;border-collapse:collapse;font-size:13px}.clas th{font-weight:600;color:var(--muted);font-size:11px;padding:4px 3px}.clas td{padding:6px 3px;text-align:center;border-top:1px solid var(--line)}.clas td.tn{text-align:left;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clas tr.me td{font-weight:700;background:var(--okbg)}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
@@ -1284,7 +1285,7 @@ async function viewPuntos(el, c){
   el.innerHTML = `<div class="box center"><div class="muted">Tienes</div><div class="big">${fmtPts(c.points)}</div><div class="muted">puntos</div><button class="link mt" onclick="showVentajas()">Ver todas tus ventajas de socio</button></div>
    <div id="lotbox"></div>
    <div class="box"><h3>Tienda</h3><p class="muted small">Con puntos suficientes te lo llevas gratis. Si te faltan, pagas solo la diferencia.</p>
-   ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li><div class="grow"><b>${esc(p.name)}</b>${p.sponsor?` <span class="muted small">· ${esc(p.sponsor)}</span>`:''}
+   ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li>${p.image_url?`<div class="shimg" onclick="orderModal(${p.id})"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>`:''}<div class="grow"><b>${esc(p.name)}</b>${p.sponsor?` <span class="muted small">· ${esc(p.sponsor)}</span>`:''}
      ${p.description?`<div class="muted small">${esc(p.description)}</div>`:''}
      <div class="small">${p.price_eur!=null?`${eur(p.price_eur)} · ${fmtPts(p.cost_points)} pts`:`${fmtPts(p.cost_points)} pts · solo con puntos`}</div>
      ${c.status==='activo'?`<div class="small"><b>${p.price_eur!=null?(c.points>=p.cost_points?'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ${eur((p.cost_points-c.points)/100)}`):(c.points>=p.cost_points?'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}
@@ -1297,7 +1298,7 @@ async function viewPuntos(el, c){
 function orderModal(id){
   const p=S.shop.find(x=>x.id===id), c=cur(); if(!p) return;
   const max=Math.min(c.points,p.cost_points), onlyPts=p.price_eur==null;
-  modal(`<h2>${esc(p.name)}</h2>
+  modal(`${p.image_url?`<div class="big-img"><img src="${esc(p.image_url)}" alt=""></div>`:''}<h2>${esc(p.name)}</h2>${p.description?`<p class="muted small">${esc(p.description)}</p>`:''}
    ${onlyPts?`<p>Por <b>${fmtPts(p.cost_points)} puntos</b>.</p>`:`<p class="muted small">Precio: ${eur(p.price_eur)} o ${fmtPts(p.cost_points)} puntos.</p>
    <label>Puntos que usas (tienes ${fmtPts(c.points)})</label><input id="op" type="range" min="0" max="${max}" step="1" value="${max}">
    <div class="row" style="margin-top:6px"><span id="opv" class="small"></span></div>
@@ -1403,7 +1404,7 @@ function merchDel(id){guard(async()=>{const {error}=await sb.from('merchants').d
 function saveLogo(id){merchSet(id,{logo_url:$('#lg'+id).value.trim()||null})}
 
 async function aPremios(b){
-  const [{data:pz}, rd] = await Promise.all([sb.from('prizes').select('id,name,description,cost_points,cost_eur,price_eur,stock,sponsor,active').order('cost_points'), rpc('admin_redemptions')]);
+  const [{data:pz}, rd] = await Promise.all([sb.from('prizes').select('id,name,description,cost_points,cost_eur,price_eur,stock,sponsor,active,image_url').order('cost_points'), rpc('admin_redemptions')]);
   const pend=rd.filter(r=>r.status==='pendiente');
   b.innerHTML=`<div class="box"><h3>Pedidos pendientes</h3><ul class="list small">${pend.map(r=>`<li><div class="grow"><b>${esc(r.prize)}</b><div class="muted">${esc(r.socio)} · nº ${r.member_no} · ${esc(r.contacto||'')}</div>
       <div>${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''} ${!r.paid?'<span class="tag pendiente">SIN PAGAR</span>':''}</div></div>
@@ -1415,11 +1416,15 @@ async function aPremios(b){
    <button class="mt" id="nok">Añadir</button></div>`;
   S.prizes=pz||[];
   const f=prizeBind('n',{});
-  $('#nok').onclick=()=>guard(async()=>{const row=f.row(); const {error}=await sb.from('prizes').insert(row); if(error) throw error; toast('Producto añadido'); aPremios(b)});
+  $('#nok').onclick=()=>guard(async()=>{const row=await f.row(); const {error}=await sb.from('prizes').insert(row); if(error) throw error; toast('Producto añadido'); aPremios(b)});
 }
 // Ficha de producto: coste (opcional), precio de venta (vacío = solo con puntos) y puntos
 function prizeFields(k,p){
-  return `<label>Nombre</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda del club"><label>Descripción</label><input id="${k}dsc" value="${esc(p.description||'')}">
+  return `<div class="pfoto"><div class="pimg" id="${k}img">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:'<span class="muted small">Sin foto</span>'}</div>
+     <div class="grow"><input id="${k}f" type="file" accept="image/*" hidden><button type="button" class="sec" onclick="document.getElementById('${k}f').click()">${p.image_url?'Cambiar foto':'Subir foto'}</button>
+       <p class="muted small" id="${k}fst" style="margin:6px 0 0">La mejoramos sola: fondo de estudio, encuadre y luz.</p>
+       <button type="button" class="sec" id="${k}fsw" style="display:none;margin-top:6px;min-height:36px;padding:6px 12px;font-size:.9rem">Ver la original</button></div></div>
+   <label>Nombre</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda del club"><label>Descripción</label><input id="${k}dsc" value="${esc(p.description||'')}">
    <div class="grid2"><div><label>Coste para el club (€)</label><input id="${k}c" type="number" step="0.01" inputmode="decimal" value="${p.cost_eur??''}" placeholder="Opcional"></div>
      <div><label>Precio de venta (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
    <div class="grid2"><div><label>Puntos</label><input id="${k}p" type="number" inputmode="numeric" value="${p.cost_points??''}"></div>
@@ -1429,6 +1434,19 @@ function prizeFields(k,p){
 }
 function prizeBind(k,p){
   const mg=(S.settings.tienda||{}).margen||15;
+  let foto=null, orig=null, verOrig=false, busy=false;
+  const showImg=b=>{const u=URL.createObjectURL(b); $('#'+k+'img').innerHTML=`<img src="${u}" alt="">`};
+  $('#'+k+'f').onchange=async e=>{const file=e.target.files[0]; if(!file) return; busy=true; orig=file; verOrig=false;
+    showImg(file); $('#'+k+'fst').textContent='Mejorando la foto… (la primera vez tarda un poco)'; $('#'+k+'fsw').style.display='none';
+    try{ const r=await enhancePhoto(file); foto=r.blob; showImg(foto);
+      $('#'+k+'fst').textContent=r.cutout?'Lista: fondo de estudio, encuadre y luz.':'Lista: encuadre y luz (no se pudo quitar el fondo).'; $('#'+k+'fsw').style.display='';
+    }catch(err){ foto=file; $('#'+k+'fst').textContent='No se pudo mejorar; se usará la original.' }
+    busy=false};
+  $('#'+k+'fsw').onclick=()=>{verOrig=!verOrig; showImg(verOrig?orig:foto); $('#'+k+'fsw').textContent=verOrig?'Usar la mejorada':'Ver la original'; foto=foto; };
+  const imagen=async()=>{ if(busy) throw new Error('Espera a que termine la foto'); const b=verOrig?orig:foto; if(!b) return undefined;
+    const ext=b.type==='image/webp'?'webp':b.type==='image/png'?'png':'jpg', path=`p-${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+    const {error}=await sb.storage.from('tienda').upload(path,b,{contentType:b.type||'image/jpeg',upsert:false}); if(error) throw new Error('No se pudo subir la foto: '+error.message);
+    return sb.storage.from('tienda').getPublicUrl(path).data.publicUrl };
   const upd=()=>{const c=+$('#'+k+'c').value, sug=c>0?Math.round(c*(1+mg/100)*10)/10:null;
     const v=+$('#'+k+'v').value, pi=$('#'+k+'p');
     if(v>0){pi.value=Math.round(v*100); pi.readOnly=true}else pi.readOnly=false;
@@ -1437,10 +1455,46 @@ function prizeBind(k,p){
       :`Sin precio de venta: solo se consigue con puntos.`);
     const u=$('#'+k+'use'); if(u) u.onclick=()=>{$('#'+k+'v').value=sug; upd()}};
   $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; upd();
-  return {row:()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
+  return {row:async()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
     if(!n) throw new Error('Pon el nombre'); if(!(v>0)&&!(pts>0)) throw new Error('Pon el precio de venta o los puntos');
     return {name:n,description:$('#'+k+'dsc').value.trim()||null,stock:$('#'+k+'s').value===''?null:+$('#'+k+'s').value,sponsor:$('#'+k+'sp').value.trim()||null,
-      cost_eur:c>0?c:null, price_eur:v>0?v:null, cost_points:v>0?Math.round(v*100):pts}}};
+      cost_eur:c>0?c:null, price_eur:v>0?v:null, cost_points:v>0?Math.round(v*100):pts, ...(await imagen().then(u=>u?{image_url:u}:{}))}}};
+}
+// Mejora la foto de un producto: quita el fondo (modelo en el navegador, solo en Gestión), lo pone sobre fondo de estudio
+// con sombra suave, encuadre cuadrado y algo más de luz y color. Si no se puede quitar el fondo, encuadra y mejora la luz.
+async function enhancePhoto(file){
+  const S0=1080, src=await createImageBitmap(file);
+  let cut=null;
+  try{
+    const mod=await Promise.race([import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm'), new Promise((_,r)=>setTimeout(()=>r(new Error('tiempo')),30000))]);
+    const blob=await Promise.race([mod.removeBackground(file,{model:'isnet_quint8',output:{format:'image/png'}}), new Promise((_,r)=>setTimeout(()=>r(new Error('tiempo')),120000))]);
+    cut=await createImageBitmap(blob);
+  }catch(e){ console.warn('Sin recorte de fondo:',e) }
+  const cv=document.createElement('canvas'); cv.width=cv.height=S0; const g=cv.getContext('2d');
+  if(cut){
+    // Recorte al contenido visible
+    const t=document.createElement('canvas'); t.width=cut.width; t.height=cut.height; const tg=t.getContext('2d'); tg.drawImage(cut,0,0);
+    const id=tg.getImageData(0,0,t.width,t.height), d=id.data; for(let i=3;i<d.length;i+=4) if(d[i]<60) d[i]=0; tg.putImageData(id,0,0);
+    // Encuadre por la zona con más producto (ignora motas sueltas del fondo)
+    const rows=new Array(t.height).fill(0), cols=new Array(t.width).fill(0);
+    for(let y=0;y<t.height;y+=2) for(let x=0;x<t.width;x+=2) if(d[(y*t.width+x)*4+3]>128){rows[y]++;cols[x]++}
+    const lim=(a,m)=>{let lo=0,hi=a.length-1; while(lo<hi&&a[lo]<m)lo++; while(hi>lo&&a[hi]<m)hi--; return [lo,hi]};
+    const [y0,y1]=lim(rows,3), [x0,x1]=lim(cols,3);
+    if(x1<=x0||y1<=y0) cut=null;
+    else{
+      const bg=g.createRadialGradient(S0/2,S0*0.42,S0*0.1,S0/2,S0/2,S0*0.75); bg.addColorStop(0,'#FFFFFF'); bg.addColorStop(1,'#ECE7DC'); g.fillStyle=bg; g.fillRect(0,0,S0,S0);
+      const w=x1-x0, h=y1-y0, sc=Math.min(S0*0.74/w, S0*0.70/h), dw=w*sc, dh=h*sc, dx=(S0-dw)/2, dy=(S0-dh)/2-S0*0.03;
+      g.save(); g.filter='blur(18px)'; g.fillStyle='rgba(40,30,20,0.22)'; g.beginPath(); g.ellipse(S0/2,dy+dh+S0*0.012,dw*0.42,S0*0.025,0,0,Math.PI*2); g.fill(); g.restore();
+      g.filter='contrast(1.06) saturate(1.08) brightness(1.03)'; g.drawImage(t,x0,y0,w,h,dx,dy,dw,dh); g.filter='none';
+    }
+  }
+  if(!cut){
+    const side=Math.min(src.width,src.height), sx=(src.width-side)/2, sy=(src.height-side)/2;
+    g.filter='contrast(1.08) saturate(1.1) brightness(1.04)'; g.drawImage(src,sx,sy,side,side,0,0,S0,S0); g.filter='none';
+    const v=g.createRadialGradient(S0/2,S0/2,S0*0.45,S0/2,S0/2,S0*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.18)'); g.fillStyle=v; g.fillRect(0,0,S0,S0);
+  }
+  const blob=await new Promise(r=>cv.toBlob(r,'image/webp',0.88)) || await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));
+  return {blob, cutout:!!cut};
 }
 function prizeEdit(id){
   const p=(S.prizes||[]).find(x=>x.id===id); if(!p) return;
@@ -1449,7 +1503,7 @@ function prizeEdit(id){
    <p class="muted small">Los cambios solo afectan a los pedidos nuevos; los que ya están hechos mantienen su precio.</p>
    <div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="eok">Guardar</button></div>`);
   const f=prizeBind('e',p);
-  $('#eok').onclick=()=>guard(async()=>{const row={...f.row(),active:$('#eact').checked};
+  $('#eok').onclick=()=>guard(async()=>{const row={...(await f.row()),active:$('#eact').checked};
     const {error}=await sb.from('prizes').update(row).eq('id',id); if(error) throw error; closeModal(); toast('Producto guardado'); aPremios($('#adm'))});
 }
 function prizeSet(id,patch){guard(async()=>{const {error}=await sb.from('prizes').update(patch).eq('id',id);if(error)throw error;aPremios($('#adm'))})}
