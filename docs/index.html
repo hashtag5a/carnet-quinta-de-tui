@@ -1428,14 +1428,15 @@ function prizeFields(k,p){
    <label>Lo regala (comercio o patrocinador)</label><input id="${k}sp" value="${esc(p.sponsor||'')}">`;
 }
 function prizeBind(k,p){
-  const mg=(S.settings.tienda||{}).margen||15; let manual=p.price_eur!=null;
+  const mg=(S.settings.tienda||{}).margen||15;
   const upd=()=>{const c=+$('#'+k+'c').value, sug=c>0?Math.round(c*(1+mg/100)*10)/10:null;
-    if(!manual&&sug) $('#'+k+'v').value=sug;
     const v=+$('#'+k+'v').value, pi=$('#'+k+'p');
     if(v>0){pi.value=Math.round(v*100); pi.readOnly=true}else pi.readOnly=false;
-    $('#'+k+'prev').innerHTML=v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Margen: ${eur(v-c)} (${Math.round((v/c-1)*100)} %).`:'')+(sug&&Math.abs(sug-v)>0.001?` Con el ${mg} % saldría a ${eur(sug)}.`:'')
-      :`Sin precio de venta: solo se consigue con puntos.`};
-  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=()=>{manual=$('#'+k+'v').value!=='';upd()}; upd();
+    const prop=sug&&Math.abs(sug-v)>0.001?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="grow">Precio propuesto (coste + ${mg} %): <b>${eur(sug)}</b></span><button type="button" class="sec" style="flex:0;white-space:nowrap" id="${k}use">Usar</button></div>`:'';
+    $('#'+k+'prev').innerHTML=prop+(v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Diferencia para el club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
+      :`Sin precio de venta: solo se consigue con puntos.`);
+    const u=$('#'+k+'use'); if(u) u.onclick=()=>{$('#'+k+'v').value=sug; upd()}};
+  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; upd();
   return {row:()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
     if(!n) throw new Error('Pon el nombre'); if(!(v>0)&&!(pts>0)) throw new Error('Pon el precio de venta o los puntos');
     return {name:n,description:$('#'+k+'dsc').value.trim()||null,stock:$('#'+k+'s').value===''?null:+$('#'+k+'s').value,sponsor:$('#'+k+'sp').value.trim()||null,
