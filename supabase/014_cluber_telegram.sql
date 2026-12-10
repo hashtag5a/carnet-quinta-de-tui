@@ -1,0 +1,3 @@
+-- Aplicado en Supabase: aviso diario por Telegram de nuevos compradores del carnet en Cluber (función cluber-telegram).
+-- pg_cron «cluber-telegram»: '0 19,20 * * *' en UTC, solo corre si en Madrid son las 21 (cubre horario de invierno y verano).
+-- Estado en panel_docs config/cluber_telegram (ultimo = hora del último aviso). Enlace a la app: #cluber → Gestión → Socios.
