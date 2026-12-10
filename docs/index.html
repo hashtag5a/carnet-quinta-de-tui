@@ -1337,14 +1337,34 @@ function copy(t){navigator.clipboard?.writeText(t).then(()=>toast('Copiado'))}
 
 async function aSocios(b, q){
   q=q||'';
-  const list=await rpc('admin_members',{p_search:q});
-  b.innerHTML=`<div class="row"><input id="q" placeholder="Buscar por nombre, email, teléfono o nº" value="${esc(q)}"><button style="flex:0" id="qb">Buscar</button></div>
+  const [list, cs] = await Promise.all([rpc('admin_members',{p_search:q}), rpc('admin_cluber_sin_alta').catch(()=>null)]);
+  b.innerHTML=`${cluberBox(cs)}<div class="row"><input id="q" placeholder="Buscar por nombre, email, teléfono o nº" value="${esc(q)}"><button style="flex:0" id="qb">Buscar</button></div>
    <p class="muted small">Cuando recibas el pago, pulsa Activar: el carnet queda activo hasta el 31 de agosto (las altas de julio y agosto, hasta el 31 de agosto siguiente).</p>
    <div class="box"><ul class="list">${list.map(m=>`<li><div class="grow"><b>${esc(m.first_name)} ${esc(m.last_name)}</b> <span class="muted small">nº ${m.member_no}</span> <span class="tag ${m.status}">${m.status.toUpperCase()}</span>${m.is_protector?' <span class="tag" style="border:1px solid var(--cream)">PROTECTOR</span>':''}
      <div class="muted small">${esc(m.email||'')} ${esc(m.phone||'')} · ${(+m.price).toFixed(0)} € · ${m.points} pts${m.paid_until?' · hasta '+fmtDay(m.paid_until):''}</div><div class="muted small">${esc(m.teams||'')}</div></div>
      <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="actMember('${m.id}')">${m.status==='pendiente'?'Activar':'Renovar'}</button><button class="sec" onclick="addPts('${m.id}')">± pts</button></div></li>`).join('')||'<li class="muted">Sin socios</li>'}</ul></div>`;
   $('#qb').onclick=()=>aSocios(b,$('#q').value.trim()); $('#q').onkeydown=e=>{if(e.key==='Enter')aSocios(b,$('#q').value.trim())};
 }
+function cluberWa(p){
+  const first=(p.nombre||'').trim().split(/\s+/)[0]||''; const nom=first?first[0].toUpperCase()+first.slice(1).toLowerCase():'';
+  const fam=p.kind==='familiar';
+  const t=`Hola${nom?', '+nom:''}. Soy Javi, de A Quinta 👋\n\nYa tenemos ${fam?(p.qty>1?'pagados tus carnets de familiar':'pagado tu carnet de familiar'):'tu carnet pagado'}. Gracias.\n\nTe falta lo bonito: tenerlo en el móvil, con tu número para el sorteo del smartwatch del 22.\n\nEntra con el email que usaste en Cluber${p.email?' ('+p.email+')':''}:\n${APP_URL}\n${fam?'\nDa de alta a tu familiar desde tu carnet y se activa solo.\n':''}\nNo pagues otra vez. En cuanto entres, tu carnet se activa solo.\n\n#eusondeaquinta`;
+  const ph=(p.phone||'').replace(/\D/g,'').slice(-9);
+  return 'https://wa.me/34'+ph+'?text='+encodeURIComponent(t);
+}
+function cluberBox(cs){
+  if(!cs) return '';
+  const l=cs.lista||[];
+  return `<div class="box"><h3>Pagados en Cluber sin alta (${l.length})</h3>
+   <p class="muted small">Han pagado el carnet en Cluber y aún no están en la app. Pulsa WhatsApp, se abre el chat con el mensaje escrito y solo tienes que enviarlo. Cuando se den de alta, su carnet se activa solo y desaparecen de aquí.${cs.sync?' Última revisión de Cluber: '+new Date(cs.sync).toLocaleString('es-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.':''}</p>
+   <ul class="list">${l.map(p=>`<li><div class="grow"><b>${esc(p.nombre||'Sin nombre')}</b> <span class="muted small">${p.kind==='familiar'?'familiar 6 €'+(p.qty>1?' ×'+p.qty:''):'socio 15 €'}</span>
+     ${p.avisado_at?`<span class="tag activo">AVISADO ${fmtShort(p.avisado_at)}</span>`:'<span class="tag pendiente">SIN AVISAR</span>'}
+     ${p.cuenta?'<span class="tag pendiente">TIENE CUENTA, FALTA DAR DE ALTA EL CARNET</span>':''}
+     <div class="muted small">${esc(p.email||'')} ${esc(p.phone||'')}${p.paid_at?' · pagó '+fmtShort(p.paid_at):''}${p.qty>1?' · '+p.used+' de '+p.qty+' activados':''}</div></div>
+     <div style="flex:none">${(p.phone||'').replace(/\D/g,'').length>=9?`<button onclick="cluberAvisar('${esc(p.order_id)}','${cluberWa(p).replace(/'/g,'%27')}')">WhatsApp</button>`:'<span class="muted small">Sin teléfono</span>'}</div></li>`).join('')||'<li class="muted">Nadie pendiente: todos los que pagaron ya están en la app</li>'}</ul></div>`;
+}
+function fmtShort(d){return new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}
+function cluberAvisar(id,url){window.open(url,'_blank'); rpc('admin_cluber_avisado',{p_order:id}).then(()=>aSocios($('#adm'),($('#q')||{}).value||'')).catch(()=>{})}
 function actMember(id){guard(async()=>{await rpc('admin_activate',{p_member:id,p_months:12});toast('Carnet activado 1 año');aSocios($('#adm'),($('#q')||{}).value||'')})}
 function addPts(id){
   modal(`<h3>Sumar o restar puntos</h3><label>Puntos (negativo para restar)</label><input id="pd" type="number" inputmode="numeric"><label>Motivo</label><input id="pr" placeholder="Ej.: participación en el torneo">
