@@ -28,9 +28,20 @@ const main = $('#main');
 const album = []; // en la vista previa el álbum dura mientras la página esté abierta
 const almacen = {
   async listar(){ return album.slice(); },
-  async guardar(blob, share){ album.unshift({id: String(Date.now()), url: URL.createObjectURL(blob), share_ok: share}); },
+  async guardar(blob, share, mundo){ album.unshift({id: String(Date.now()), url: URL.createObjectURL(blob), share_ok: share, mundo}); },
+  async cambiarMundo(it, mundo){ const a = album.find(x => x.id === it.id); if(a) a.mundo = mundo; },
   async borrar(it){ const i = album.findIndex(a => a.id === it.id); if(i >= 0) album.splice(i, 1); }
 };
+// En la vista previa, la IA que mira el dibujo es Claude (en la app será la IA gratuita de Google)
+let ia = null;
+async function interpretar(blob){
+  if(!ia && window.claude && window.claude.use) ia = await window.claude.use('sample').catch(() => null);
+  if(!ia) throw new Error('sin IA');
+  const lim = ia.limits ? await ia.limits() : {images: true};
+  if(!lim || !lim.images) throw new Error('sin imágenes');
+  const r = await ia.json(Dibujos.PROMPT_MUNDO, {images: [blob], modelTier: 'quick'});
+  return r;
+}
 function cerrar(m){ if(m.parentNode) m.parentNode.removeChild(m); }
 function verVideo(blob){
   const m = document.createElement('div'); m.className = 'modal';
@@ -55,7 +66,7 @@ function ver(v){
   } else {
     main.innerHTML = '<div id="dbj"></div><button class="sec full" id="volver">Volver al carnet</button>';
     $('#volver').onclick = () => ver('enlace');
-    actual = Dibujos.montar($('#dbj'), {nombre: 'Martín', numero: 57, activo: v === 'socio', almacen, escudo: 'escudo.jpg', ejemplo: 'ejemplo.jpg', verVideo});
+    actual = Dibujos.montar($('#dbj'), {nombre: 'Martín', numero: 57, activo: v === 'socio', almacen, escudo: 'escudo.jpg', ejemplo: 'ejemplo.jpg', verVideo, interpretar});
   }
   scrollTo(0, 0);
 }

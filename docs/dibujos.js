@@ -317,6 +317,7 @@ function esqueleto(p){
 }
 /* Postura de carrera, salto o celebración: ángulos de cada hueso (en radianes, respecto al dibujo) */
 function postura(modo, t){
+  const P2 = postura2(modo, t); if(P2) return P2;
   const P = {}; const f = t * Math.PI * 2 * 2.1;
   if(modo === 'corre'){
     const s = Math.sin(f), c = Math.cos(f);
@@ -368,6 +369,45 @@ function pintarMalla(g, p, R, P){
   }
 }
 
+/* ---------- mundos: fondo + movimiento + partículas, elegidos por la IA o por el niño ---------- */
+const FONDOS = ['pista', 'nieve', 'agua', 'playa', 'cielo', 'espacio', 'campo', 'bosque', 'ciudad', 'fiesta', 'noche'];
+const MOVS = ['corre', 'desliza', 'nada', 'vuela', 'rueda', 'salta', 'galopa', 'baila', 'flota'];
+const PARTS = ['ninguna', 'nieve', 'burbujas', 'estrellas', 'hojas', 'lluvia', 'confeti', 'notas'];
+const MUNDOS = { // botones «¿Qué hace?»
+  futbol: {t: 'Fútbol', fondo: 'pista', mov: 'corre', part: 'ninguna', rotulo: '¡TOMA!', balon: true},
+  esqui: {t: 'Esquiar', fondo: 'nieve', mov: 'desliza', part: 'nieve', rotulo: '¡ZAS!'},
+  nadar: {t: 'Nadar', fondo: 'agua', mov: 'nada', part: 'burbujas', rotulo: '¡CHOF!'},
+  volar: {t: 'Volar', fondo: 'cielo', mov: 'vuela', part: 'ninguna', rotulo: '¡FIUUU!'},
+  rueda: {t: 'Bici, coche…', fondo: 'ciudad', mov: 'rueda', part: 'ninguna', rotulo: '¡BRUM!'},
+  bailar: {t: 'Bailar', fondo: 'fiesta', mov: 'baila', part: 'notas', rotulo: '¡YEAH!'},
+  animal: {t: 'Animal', fondo: 'campo', mov: 'galopa', part: 'hojas', rotulo: '¡GUAU!'},
+  espacio: {t: 'Espacio', fondo: 'espacio', mov: 'flota', part: 'estrellas', rotulo: '¡WOW!'},
+  playa: {t: 'Playa', fondo: 'playa', mov: 'salta', part: 'ninguna', rotulo: '¡YUJU!'},
+  saltar: {t: 'Otra cosa', fondo: 'campo', mov: 'salta', part: 'ninguna', rotulo: '¡HOLA!'}
+};
+function mundoValido(m){
+  m = Object.assign({fondo: 'pista', mov: 'corre', part: 'ninguna', rotulo: '', balon: false}, m && m.fondo ? m : MUNDOS.futbol);
+  if(!FONDOS.includes(m.fondo)) m.fondo = 'campo';
+  if(!MOVS.includes(m.mov)) m.mov = 'salta';
+  if(!PARTS.includes(m.part)) m.part = 'ninguna';
+  m.rotulo = String(m.rotulo || '').slice(0, 12).toUpperCase();
+  m.balon = !!m.balon && m.fondo === 'pista';
+  m.que = String(m.que || '').slice(0, 60);
+  return m;
+}
+const PROMPT_MUNDO = `Eres el motor de una app que anima dibujos de niños de un club de fútbol sala. Mira el dibujo y decide en qué mundo y con qué movimiento debe cobrar vida lo que hay dibujado.
+Responde SOLO con un objeto JSON, sin texto alrededor:
+{"que":"frase corta en español de lo que ves, máximo 6 palabras","fondo":"uno de ${FONDOS.join('|')}","mov":"uno de ${MOVS.join('|')}","part":"uno de ${PARTS.join('|')}","rotulo":"onomatopeya corta en mayúsculas con signos de exclamación, máximo 10 letras"}
+Guía: fútbol o jugador -> pista+corre; esquí o trineo -> nieve+desliza; nadar, barco, pez -> agua+nada; avión, pájaro, superhéroe, cohete -> cielo o espacio + vuela; coche, bici, moto, tren, patinete -> ciudad o campo + rueda; perro, gato, caballo u otro animal de patas -> campo + galopa; baile, música, cumpleaños -> fiesta + baila; astronauta, planeta -> espacio + flota; playa, castillo de arena -> playa + salta. Si no está claro, campo + salta.`;
+function postura2(modo, t){
+  if(modo === 'desliza') return {musloI: -0.45, musloD: -0.35, pantorrillaI: 0.8, pantorrillaD: 0.7, brazoI: -0.5 + 0.1 * Math.sin(t * 3), brazoD: -0.4 + 0.1 * Math.sin(t * 3), antebrazoI: -0.3, antebrazoD: -0.3, raiz: 0.22, cabeza: -0.12, bote: 0};
+  if(modo === 'nada'){ const f = t * 5; return {brazoI: -1.6 * Math.sin(f), brazoD: 1.6 * Math.sin(f), antebrazoI: -0.3, antebrazoD: 0.3, musloI: 0.3 * Math.sin(f * 2), musloD: -0.3 * Math.sin(f * 2), pantorrillaI: 0.2, pantorrillaD: 0.2, raiz: 0, cabeza: 0.15 * Math.sin(f), bote: 0}; }
+  if(modo === 'vuela') return {brazoI: -0.6, brazoD: 0.6, antebrazoI: -0.2, antebrazoD: 0.2, musloI: 0.15 * Math.sin(t * 8), musloD: -0.15 * Math.sin(t * 8), pantorrillaI: 0.25, pantorrillaD: 0.25, raiz: 0.05, cabeza: -0.1, bote: 0};
+  if(modo === 'baila'){ const s = Math.sin(t * 7), c = Math.cos(t * 7); return {brazoI: -0.7 * Math.max(0, s), brazoD: 0.7 * Math.max(0, -s), antebrazoI: -0.5 * c, antebrazoD: 0.5 * c, musloI: -0.35 * Math.max(0, s), musloD: 0.35 * Math.max(0, -s), pantorrillaI: 0.6 * Math.max(0, s), pantorrillaD: 0.6 * Math.max(0, -s), raiz: 0.12 * s, cabeza: -0.15 * s, bote: Math.abs(c) * 0.6}; }
+  if(modo === 'rigido') return {bote: 0};
+  return null;
+}
+
 /* ---------- la escena ---------- */
 const VW = 720, VH = 960, DUR = 11;
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
@@ -384,6 +424,7 @@ class Escena{
     const r = rnd(9);
     this.confeti = Array.from({length: 70}, () => ({x: r() * VW, v: 140 + r() * 220, d: r() * 0.6, a: r() * 6, s: 7 + r() * 9, c: ['#161412', '#F8F3E8', '#C9B98F', '#161412', '#E4572E'][(r() * 5) | 0]}));
     this.gente = Array.from({length: 26}, (_, i) => ({x: 18 + i * 28 + r() * 8, y: r() * 22, h: 26 + r() * 10, c: r()}));
+    this.mundo = mundoValido(this.opc.mundo);
     this.ponerDibujo(pegatina);
   }
   ponerDibujo(p){
@@ -395,12 +436,12 @@ class Escena{
   }
   play(){ if(!this.parado) return; this.parado = false; const ini = performance.now() - (this.ult || 0) * 1000; const f = now => { if(this.parado) return; const t = ((now - ini) / 1000) % DUR; this.ult = t; this.pintar(t); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
   stop(){ this.parado = true; cancelAnimationFrame(this.raf); }
-  reiniciar(){ this.stop(); this.ult = 0; this.play(); }
+  reiniciar(t){ this.stop(); this.ult = t || 0; this.play(); }
   /* t en segundos dentro del bucle */
   pintar(t){
     const g = this.g;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, VW, VH);
-    if(t < 2.6) this.nevera(t); else this.pista(t);
+    if(t < 2.6) this.nevera(t); else this.escena(t);
     // fundido entre escenas y al cerrar el bucle
     const fl = Math.max(0, 1 - Math.abs(t - 2.6) / 0.22);
     if(fl > 0){ g.fillStyle = `rgba(255,252,245,${fl})`; g.fillRect(0, 0, VW, VH); }
@@ -474,31 +515,171 @@ class Escena{
     g.strokeStyle = '#FFFCF5'; g.lineWidth = 9; g.beginPath(); g.moveTo(VW - 30, horiz + 40); g.lineTo(VW - 30, horiz - 90); g.lineTo(VW + 40, horiz - 90); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for(let i = 0; i < 5; i++){ g.beginPath(); g.moveTo(VW - 30 + i * 14, horiz - 90); g.lineTo(VW - 30 + i * 14, horiz + 40); g.stroke(); }
   }
-  pista(t){
-    const g = this.g; this.fondoPista(t);
-    const suelo = 840;
-    // trayectoria: cae, corre a la derecha con el balón, salto, vuelve al centro y celebra
-    let x, y = suelo, dir = 1, corre = 0, squash = 0, giro = 0, fiesta = 0;
-    if(t < 3.3){ const a = (t - 2.6) / 0.7; x = 220; y = lerp(-80, suelo, a * a); if(a > 0.92) squash = 1 - (a - 0.92) / 0.08; }
-    else if(t < 3.6){ x = 220; squash = Math.sin((t - 3.3) / 0.3 * Math.PI) * 0.9; }
-    else if(t < 6.0){ const a = (t - 3.6) / 2.4; x = lerp(220, 520, ease(a)); corre = 1; if(t > 4.9 && t < 5.55){ const b = (t - 4.9) / 0.65; y = suelo - Math.sin(b * Math.PI) * 170; giro = b * Math.PI * 2; corre = 0; } }
-    else if(t < 7.6){ const a = (t - 6.0) / 1.6; x = lerp(520, 360, ease(a)); dir = -1; corre = 1; }
-    else { x = 360; fiesta = 1; const b = (t - 7.6); y = suelo - Math.abs(Math.sin(b * 5.2)) * 46; squash = Math.max(0, Math.cos(b * 10.4)) * 0.25 * (y > suelo - 6 ? 1 : 0); }
-    // balón
-    let bx, by, br = 0;
-    if(t < 3.6){ bx = 560; by = suelo - 26; }
-    else if(t < 6.0){ const a = (t - 3.6) / 2.4; bx = Math.min(VW - 70, lerp(220, 520, ease(a)) + 95 + (t > 5.3 ? (t - 5.3) * 380 : 0)); by = suelo - 26 - Math.abs(Math.sin(t * 7)) * 24; br = t * 9; }
-    else { bx = VW - 70; by = suelo - 26 - Math.max(0, Math.sin((t - 6) * 6)) * 30 * Math.max(0, 1 - (t - 6) / 2); br = 6 * 9; }
-    if(t >= 7.6 && t > 9.7){ /* sigue quieto en la portería */ }
-    this.sombra(bx, suelo, 26); this.balon(bx, by, 26, br);
-    this.sombra(x, suelo, this.pw * 0.38 * (1 - (suelo - y) / 400));
-    this.muneco(x, y, t, {dir, corre, squash, giro, fiesta});
-    if(t > 5.3 && t < 6.3) this.onoma('¡TOMA!', VW - 160, 330, (t - 5.3) * 3);
-    if(t >= 8.0) this.carnet(x, y - this.ph * (1 - squash * 0.2) - 30, t - 8.0);
+  ponerMundo(m){ this.mundo = mundoValido(m); if(this.parado) this.pintar(this.ult || 0); }
+  /* Dónde está el dibujo y cómo se mueve en cada momento (de 2,6 s a 11 s) */
+  tray(t){
+    const m = this.mundo, S = this.suelo();
+    const r = {x: 360, y: S, dir: 1, modo: 'quieto', squash: 0, rot: 0, sombra: true, giro: 0};
+    const cae = () => { const a = (t - 2.6) / 0.7; r.x = 220; r.y = lerp(-120, S, a * a); if(a > 0.92) r.squash = 1 - (a - 0.92) / 0.08; };
+    const fin = () => { const b = t - 7.6; r.x = 360; r.modo = 'fiesta'; r.y = S - Math.abs(Math.sin(b * 5.2)) * 46; r.squash = Math.max(0, Math.cos(b * 10.4)) * 0.25 * (r.y > S - 6 ? 1 : 0); };
+    if(m.mov === 'corre'){
+      if(t < 3.3) cae(); else if(t < 3.6){ r.x = 220; r.squash = Math.sin((t - 3.3) / 0.3 * Math.PI) * 0.9; }
+      else if(t < 6.0){ const a = (t - 3.6) / 2.4; r.x = lerp(220, 520, ease(a)); r.modo = 'corre'; if(t > 4.9 && t < 5.55){ const b = (t - 4.9) / 0.65; r.y = S - Math.sin(b * Math.PI) * 170; r.modo = 'salto'; r.giro = this.rig ? 0 : b * Math.PI * 2; } }
+      else if(t < 7.6){ const a = (t - 6.0) / 1.6; r.x = lerp(520, 360, ease(a)); r.dir = -1; r.modo = 'corre'; }
+      else fin();
+    } else if(m.mov === 'desliza'){ // baja la ladera en diagonal
+      const pend = 0.32;
+      if(t < 6.8){ const a = ease((t - 2.6) / 4.2); r.x = lerp(40, 640, a); r.y = this.ladera(r.x); r.rot = pend; r.modo = 'desliza';
+        if(t > 4.7 && t < 5.3){ const b = (t - 4.7) / 0.6; r.y -= Math.sin(b * Math.PI) * 120; r.rot = pend - Math.sin(b * Math.PI) * 0.3; } }
+      else if(t < 7.6){ const a = ease((t - 6.8) / 0.8); r.x = lerp(640, 360, a); r.y = this.ladera(r.x); r.dir = -1; r.rot = -pend * (1 - a); r.modo = 'desliza'; }
+      else { fin(); r.y = this.ladera(360) - Math.abs(Math.sin((t - 7.6) * 5.2)) * 46; }
+    } else if(m.mov === 'nada'){
+      const W0 = S; r.sombra = false;
+      if(t < 7.6){ const ida = t < 5.6, a = ida ? ease((t - 2.6) / 3) : ease((t - 5.6) / 2);
+        r.x = ida ? lerp(120, 600, a) : lerp(600, 360, a); r.dir = ida ? 1 : -1; r.rot = 1.25 * r.dir;
+        r.y = W0 + this.ph * 0.5 + Math.sin(t * 4) * 10; r.modo = 'nada'; }
+      else { r.y = W0 + this.ph * 0.42 + Math.sin(t * 3) * 8; r.modo = 'fiesta'; }
+    } else if(m.mov === 'vuela' || m.mov === 'flota'){
+      r.sombra = false; const vu = m.mov === 'vuela';
+      if(t < 7.6){ const a = (t - 2.6) / 5;
+        r.x = vu ? lerp(-60, 780, a) : lerp(160, 540, ease(a)); r.y = (vu ? 560 : 600) + Math.sin(a * Math.PI * (vu ? 3 : 2)) * (vu ? 150 : 90);
+        r.rot = vu ? 0.2 + Math.cos(a * Math.PI * 3) * 0.25 : Math.sin(t * 1.5) * 0.35; r.modo = vu ? 'vuela' : 'quieto'; }
+      else { const b = t - 7.6; r.x = 360; r.y = 640 + Math.sin(b * 3) * 18; r.rot = Math.sin(b * 2) * 0.08; r.modo = 'fiesta'; }
+    } else if(m.mov === 'rueda'){ // el fondo se mueve; el vehículo traquetea
+      r.modo = 'rigido';
+      if(t < 7.6){ const a = (t - 2.6) / 5; r.x = lerp(-120, 360, ease(Math.min(1, a * 1.6))) + Math.sin(t * 2) * 20; r.y = S - Math.abs(Math.sin(t * 9)) * 7; r.rot = Math.sin(t * 9) * 0.03; }
+      else { r.x = 360; r.y = S - Math.abs(Math.sin((t - 7.6) * 6)) * 30; r.rot = Math.sin((t - 7.6) * 6) * 0.05; }
+    } else if(m.mov === 'baila'){
+      if(t < 3.3) cae(); else { r.x = 360 + Math.sin(t * 2.2) * 150; r.modo = 'baila'; r.y = S - Math.abs(Math.sin(t * 7)) * 22; r.rot = Math.sin(t * 7) * 0.06; if(t >= 7.6) r.x = lerp(r.x, 360, ease((t - 7.6) / 0.4)); }
+    } else { // salta / galopa
+      const ga = m.mov === 'galopa'; r.modo = ga ? 'rigido' : 'salto';
+      if(t < 7.6){ const a = (t - 2.6) / 5, f = ((t - 2.6) * (ga ? 2.4 : 1.6)) % 1;
+        r.x = lerp(-80, 560, a); r.y = S - Math.sin(f * Math.PI) * (ga ? 70 : 150); r.squash = f < 0.12 ? 0.6 * (1 - f / 0.12) : 0; r.rot = ga ? Math.sin(f * Math.PI * 2) * 0.12 : 0;
+        if(!ga && f < 0.12) r.modo = 'quieto';
+        if(t > 6.6){ const b = ease((t - 6.6) / 1); r.x = lerp(r.x, 360, b); } }
+      else fin();
+    }
+    return r;
+  }
+  suelo(){ const f = this.mundo.fondo; return f === 'agua' ? 600 : f === 'cielo' || f === 'espacio' ? 640 : f === 'nieve' ? 820 : 840; }
+  ladera(x){ return 470 + x * 0.33 + 60; }
+  escena(t){
+    const g = this.g, m = this.mundo;
+    this.fondo(t);
+    const r = this.tray(t);
+    if(m.balon) this.balonFutbol(t);
+    if(r.sombra) this.sombra(r.x, m.fondo === 'nieve' ? this.ladera(r.x) : this.suelo(), this.pw * 0.38 * Math.max(0.2, 1 - (this.suelo() - r.y) / 400));
+    if(m.mov === 'desliza' && t < 7.6) this.estela(r.x, r.y, t);
+    this.muneco(r.x, r.y, t, {dir: r.dir, modo: r.modo, squash: r.squash, giro: r.giro, rot: r.rot});
+    if(m.fondo === 'agua') this.aguaDelante(t);
+    this.particulas(t);
+    if(t > 5.3 && t < 6.3 && m.rotulo) this.onoma(m.rotulo, VW - 170, 300, (t - 5.3) * 3);
+    if(t >= 8.0) this.carnet(r.x, r.y - this.ph * (1 - r.squash * 0.2) - 30, t - 8.0);
     if(t >= 8.3) this.confetis(t - 8.3);
-    // firma
-    g.font = '600 30px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(22,20,18,.85)'; g.textBaseline = 'alphabetic';
+    g.font = '600 30px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = ['espacio', 'fiesta', 'noche'].includes(m.fondo) ? 'rgba(248,243,232,.9)' : 'rgba(22,20,18,.85)';
     g.fillText('#EuSonDeAQuinta', VW / 2, VH - 34);
+  }
+  balonFutbol(t){
+    const S = 840; let bx, by, br = 0;
+    if(t < 3.6){ bx = 560; by = S - 26; }
+    else if(t < 6.0){ const a = (t - 3.6) / 2.4; bx = Math.min(VW - 70, lerp(220, 520, ease(a)) + 95 + (t > 5.3 ? (t - 5.3) * 380 : 0)); by = S - 26 - Math.abs(Math.sin(t * 7)) * 24; br = t * 9; }
+    else { bx = VW - 70; by = S - 26 - Math.max(0, Math.sin((t - 6) * 6)) * 30 * Math.max(0, 1 - (t - 6) / 2); br = 54; }
+    this.sombra(bx, S, 26); this.balon(bx, by, 26, br);
+  }
+  cieloGrad(a, b, h){ const g = this.g, gr = g.createLinearGradient(0, 0, 0, h || VH); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, VW, h || VH); }
+  nube(x, y, s){ const g = this.g; g.fillStyle = 'rgba(255,255,255,.92)'; for(const [dx, dy, r] of [[0, 0, 40], [38, -18, 46], [82, 0, 38], [40, 12, 40]]){ g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); g.fill(); } }
+  pino(x, y, s, c){ const g = this.g; g.fillStyle = '#6B4A2B'; g.fillRect(x - 6 * s, y - 20 * s, 12 * s, 20 * s); g.fillStyle = c || '#2F6B3A';
+    for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(x, y - (120 - i * 30) * s); g.lineTo(x - (40 + i * 10) * s, y - (40 - i * 8) * s - i * 0); g.lineTo(x + (40 + i * 10) * s, y - (40 - i * 8) * s); g.closePath(); g.fill(); } }
+  sol(x, y, r, c){ const g = this.g; g.fillStyle = c || '#FFD45C'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  fondo(t){
+    const g = this.g, f = this.mundo.fondo, mueve = this.mundo.mov === 'rueda' ? t * 260 : 0;
+    if(f === 'pista') return this.fondoPista(t);
+    if(f === 'nieve'){
+      this.cieloGrad('#9FD3F0', '#E8F5FB', 600); this.sol(600, 120, 46, '#FFF3C4');
+      g.fillStyle = '#C9D8E4'; g.beginPath(); g.moveTo(0, 420); g.lineTo(150, 220); g.lineTo(300, 400); g.lineTo(470, 180); g.lineTo(720, 430); g.lineTo(720, 600); g.lineTo(0, 600); g.fill();
+      g.fillStyle = '#fff'; for(const [x, y] of [[150, 220], [470, 180]]){ g.beginPath(); g.moveTo(x, y); g.lineTo(x - 45, y + 60); g.lineTo(x + 45, y + 60); g.fill(); }
+      g.fillStyle = '#F7FBFF'; g.beginPath(); g.moveTo(0, this.ladera(0)); g.lineTo(VW, this.ladera(VW)); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
+      g.fillStyle = '#DCE9F2'; g.beginPath(); g.moveTo(0, this.ladera(0) + 40); g.lineTo(VW, this.ladera(VW) + 60); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
+      for(const [x, s] of [[70, 0.9], [210, 0.7], [610, 0.8], [690, 0.6]]) this.pino(x, this.ladera(x) - 6, s, '#2E5E45');
+      return;
+    }
+    if(f === 'agua' || f === 'playa'){
+      this.cieloGrad('#8ECFF2', '#D9F1FB', 560); this.sol(110, 120, 50); this.nube(420 - (t * 15) % 500, 150, 0.9);
+      const mar = f === 'agua' ? 560 : 520;
+      const gr = g.createLinearGradient(0, mar, 0, VH); gr.addColorStop(0, '#2C8FC9'); gr.addColorStop(1, '#0E5A8A'); g.fillStyle = gr; g.fillRect(0, mar, VW, VH - mar);
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
+      for(let k = 0; k < 4; k++){ const y = mar + 30 + k * 70; g.beginPath(); for(let x = 0; x <= VW; x += 20) g.lineTo(x, y + Math.sin(x / 40 + t * 3 + k) * 6); g.stroke(); }
+      if(f === 'playa'){ g.fillStyle = '#F2D59B'; g.beginPath(); g.moveTo(0, 690); for(let x = 0; x <= VW; x += 30) g.lineTo(x, 680 + Math.sin(x / 90) * 14); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
+        g.fillStyle = '#E4572E'; g.beginPath(); g.moveTo(600, 700); g.arc(600, 700, 70, Math.PI, 0); g.fill(); g.fillStyle = '#6B4A2B'; g.fillRect(597, 700, 6, 130); }
+      return;
+    }
+    if(f === 'cielo'){
+      this.cieloGrad('#6EC3F2', '#DDF2FC'); this.sol(620, 110, 48);
+      for(let i = 0; i < 6; i++){ const x = ((i * 170 - t * (40 + i * 12)) % 900 + 900) % 900 - 120; this.nube(x, 180 + i * 130 % 640, 0.7 + (i % 3) * 0.25); }
+      return;
+    }
+    if(f === 'espacio' || f === 'noche'){
+      this.cieloGrad(f === 'espacio' ? '#0B0D24' : '#14213D', f === 'espacio' ? '#2A1E4F' : '#3A4A6B');
+      const r = rnd(5); for(let i = 0; i < 90; i++){ const x = r() * VW, y = r() * (f === 'noche' ? 560 : VH), tw = 0.5 + 0.5 * Math.sin(t * 3 + i); g.fillStyle = `rgba(255,255,240,${0.3 + 0.7 * tw})`; g.fillRect(x, y, 2.5, 2.5); }
+      if(f === 'espacio'){ g.fillStyle = '#E4572E'; g.beginPath(); g.arc(590, 200, 70, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#F2C14E'; g.lineWidth = 8; g.beginPath(); g.ellipse(590, 200, 120, 26, -0.3, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#9AA3B5'; g.beginPath(); g.arc(110, 820, 220, 0, Math.PI * 2); g.fill(); }
+      else { this.sol(600, 120, 44, '#F4F1DE'); g.fillStyle = '#1F3A2E'; g.fillRect(0, 600, VW, VH - 600); for(const x of [60, 180, 560, 680]) this.pino(x, 640, 0.9, '#0F2A1E'); }
+      return;
+    }
+    if(f === 'fiesta'){
+      this.cieloGrad('#1B1030', '#3B1E54');
+      for(let i = 0; i < 4; i++){ const a = Math.sin(t * 1.5 + i * 1.7) * 0.5, x = 90 + i * 180; g.save(); g.translate(x, 0); g.rotate(a);
+        const gr = g.createLinearGradient(0, 0, 0, 800); gr.addColorStop(0, ['rgba(255,90,90,.45)', 'rgba(90,200,255,.45)', 'rgba(255,220,90,.45)', 'rgba(160,255,120,.45)'][i]); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(150, 800); g.lineTo(-150, 800); g.fill(); g.restore(); }
+      g.fillStyle = '#C9C9D6'; g.beginPath(); g.arc(VW / 2, 70, 40, 0, Math.PI * 2); g.fill();
+      for(let y = 600; y < VH; y += 60) for(let x = 0; x < VW; x += 80){ const on = ((x / 80 + y / 60 + Math.floor(t * 4)) % 3) === 0; g.fillStyle = on ? '#F2C14E' : ((x / 80 + y / 60) % 2 ? '#2B1846' : '#3A2260'); g.fillRect(x, y, 80, 60); }
+      return;
+    }
+    // campo, bosque, ciudad
+    this.cieloGrad('#8ECFF2', '#E3F4FB', 640); this.sol(610, 110, 46);
+    this.nube(((150 - t * 20) % 900 + 900) % 900 - 100, 170, 0.8); this.nube(((520 - t * 12) % 900 + 900) % 900 - 100, 260, 0.6);
+    if(f === 'ciudad'){
+      const sh = mueve % 720; for(let k = -1; k < 2; k++) for(let i = 0; i < 6; i++){ const x = i * 125 - sh + k * 720, h = 180 + ((i * 53) % 5) * 45;
+        g.fillStyle = ['#C9B98F', '#A9B4C2', '#E0C9A6', '#B9A3C9', '#9FC2B2', '#D8A48F'][i]; g.fillRect(x, 640 - h, 110, h);
+        g.fillStyle = 'rgba(255,255,255,.6)'; for(let yy = 640 - h + 20; yy < 610; yy += 40) for(let xx = 12; xx < 100; xx += 30) g.fillRect(x + xx, yy, 16, 22); }
+      g.fillStyle = '#5B5B63'; g.fillRect(0, 640, VW, VH - 640); g.fillStyle = '#7E7E87'; g.fillRect(0, 640, VW, 24);
+      g.fillStyle = '#F8F3E8'; for(let x = -(mueve % 160); x < VW; x += 160) g.fillRect(x, 900, 80, 10);
+      return;
+    }
+    g.fillStyle = '#9CCB6B'; g.beginPath(); g.moveTo(0, 600); g.quadraticCurveTo(200, 520, 420, 590); g.quadraticCurveTo(600, 640, VW, 560); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
+    const gr = g.createLinearGradient(0, 640, 0, VH); gr.addColorStop(0, '#7DB653'); gr.addColorStop(1, '#5E9A3D'); g.fillStyle = gr; g.fillRect(0, 660, VW, VH - 660);
+    const sh = mueve % 900; const arboles = f === 'bosque' ? [40, 140, 250, 470, 590, 690] : [90, 640];
+    for(const x0 of arboles){ const x = ((x0 - sh) % 900 + 900) % 900 - 90; this.pino(x, 680, f === 'bosque' ? 1.1 : 0.9); }
+    if(f === 'campo'){ g.fillStyle = '#F2C14E'; for(let i = 0; i < 14; i++){ g.beginPath(); g.arc((i * 97 + 30) % VW, 720 + (i * 37) % 200, 5, 0, Math.PI * 2); g.fill(); } }
+  }
+  aguaDelante(t){ // el agua tapa la parte de abajo de quien nada
+    const g = this.g, y0 = 600 + 18;
+    g.fillStyle = 'rgba(30,120,180,.55)'; g.beginPath(); g.moveTo(0, y0);
+    for(let x = 0; x <= VW; x += 20) g.lineTo(x, y0 + Math.sin(x / 35 + t * 4) * 8); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
+  }
+  estela(x, y, t){ const g = this.g; g.fillStyle = 'rgba(255,255,255,.9)'; for(let i = 0; i < 10; i++){ const k = (t * 7 + i * 0.37) % 1; g.beginPath(); g.arc(x - 40 - k * 120, y - k * 60 + Math.sin(i) * 10, 8 * (1 - k) + 2, 0, Math.PI * 2); g.fill(); } }
+  particulas(t){
+    const g = this.g, p = this.mundo.part; if(p === 'ninguna') return;
+    const r = rnd(21);
+    for(let i = 0; i < 45; i++){
+      const x0 = r() * VW, v = 40 + r() * 80, fase = r() * 10, s = 3 + r() * 6;
+      if(p === 'nieve' || p === 'lluvia' || p === 'hojas' || p === 'confeti'){
+        const y = ((fase * 90 + t * v * (p === 'lluvia' ? 6 : 1.4)) % (VH + 40)) - 20, x = x0 + Math.sin(t + fase) * (p === 'lluvia' ? 0 : 20);
+        if(p === 'nieve'){ g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, s * 0.7, 0, Math.PI * 2); g.fill(); }
+        else if(p === 'lluvia'){ g.strokeStyle = 'rgba(200,225,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 18); g.stroke(); }
+        else { g.save(); g.translate(x, y); g.rotate(t * 2 + fase); g.fillStyle = p === 'hojas' ? ['#D9822B', '#C1442E', '#E2B33B'][i % 3] : ['#E4572E', '#F2C14E', '#2E86AB', '#F8F3E8'][i % 4]; g.fillRect(-s, -s / 2, s * 2, s); g.restore(); }
+      } else if(p === 'burbujas'){
+        const y = VH - ((fase * 90 + t * v) % (VH - 560)); if(y < 600) continue;
+        g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x0 + Math.sin(t * 2 + fase) * 8, y, s, 0, Math.PI * 2); g.stroke();
+      } else if(p === 'estrellas'){
+        const tw = 0.5 + 0.5 * Math.sin(t * 4 + fase); g.fillStyle = `rgba(255,236,150,${tw})`; const y = (fase * 97) % VH;
+        g.save(); g.translate(x0, y); g.rotate(t + fase); g.beginPath(); for(let k = 0; k < 10; k++){ const rr = k % 2 ? s * 0.45 : s * 1.3, a = k * Math.PI / 5; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.fill(); g.restore();
+      } else if(p === 'notas'){
+        if(i > 14) break; const y = VH - ((fase * 80 + t * v) % VH), x = x0 + Math.sin(t * 2 + fase) * 25;
+        g.fillStyle = ['#F2C14E', '#F8F3E8', '#E4572E'][i % 3]; g.font = '700 ' + (26 + s * 3) + 'px Arial'; g.textAlign = 'center'; g.fillText(i % 2 ? '♪' : '♫', x, y);
+      }
+    }
   }
   sombra(x, y, r){ const g = this.g; g.fillStyle = 'rgba(70,40,15,.25)'; g.beginPath(); g.ellipse(x, y + 4, Math.max(4, r), Math.max(2, r * 0.22), 0, 0, Math.PI * 2); g.fill(); }
   balon(x, y, r, rot){
@@ -511,15 +692,18 @@ class Escena{
   muneco(x, y, t, m){
     if(this.rig) return this.munecoVivo(x, y, t, m);
     const g = this.g, p = this.p, w = this.pw, h = this.ph;
+    m = Object.assign({corre: m.modo === 'corre', rigido: m.modo === 'rigido'}, m);
     const fase = t * 13, paso = m.corre ? Math.sin(fase) : 0;
     const bote = m.corre ? Math.abs(Math.sin(fase)) * 12 : 0;
     const sy = 1 - m.squash * 0.28, sx = 1 + m.squash * 0.22;
-    g.save(); g.translate(x, y - bote); g.scale(m.dir * sx, sy);
+    g.save(); g.translate(x, y - bote);
+    if(m.rot){ g.translate(0, -h / 2); g.rotate(m.rot); g.translate(0, h / 2); }
+    g.scale(m.dir * sx, sy);
     if(m.giro) { g.translate(0, -h / 2); g.rotate(m.giro); g.translate(0, h / 2); }
     g.rotate(m.corre ? 0.09 : Math.sin(t * 3) * 0.03);
     const corte = 0.64, tiras = 14, hTop = h * corte, src = p.height * corte;
     for(let i = 0; i < tiras; i++){
-      const fy = i / tiras, ond = Math.sin(t * 7 + fy * 4) * (1 - fy) * (m.corre ? 7 : 4);
+      const fy = i / tiras, ond = m.rigido ? 0 : Math.sin(t * 7 + fy * 4) * (1 - fy) * (m.corre ? 7 : 4);
       g.drawImage(p, 0, src * fy, p.width, src / tiras + 1, -w / 2 + ond, -h + hTop * fy, w, hTop / tiras + 1);
     }
     const sh = p.height - src, hb = h - hTop;
@@ -531,9 +715,9 @@ class Escena{
   /* Con esqueleto: piernas, brazos, cuerpo y cabeza se mueven por separado */
   munecoVivo(x, y, t, m){
     const g = this.g, R = this.rig, k = this.k;
-    const modo = m.giro ? 'salto' : m.corre ? 'corre' : m.fiesta ? 'fiesta' : 'quieto';
-    const P = postura(modo, t), bote = (P.bote || 0) * this.ph * 0.045;
+    const P = postura(m.modo || 'quieto', t), bote = (P.bote || 0) * this.ph * 0.045;
     g.save(); g.translate(x, y - bote);
+    if(m.rot){ g.translate(0, -this.ph / 2); g.rotate(m.rot); g.translate(0, this.ph / 2); }
     g.scale(m.dir * k * (1 + m.squash * 0.16), k * (1 - m.squash * 0.2));
     g.translate(-this.p.width / 2, -(R.pies + 2));
     pintarMalla(g, this.p, R, P);
@@ -621,8 +805,10 @@ function montar(el, o){
   if(!cssPuesto){ const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssPuesto = true; }
   const nombre = o.nombre || '';
   el.innerHTML = `<div class="box"><h2>${nombre ? escH(nombre) + ': su dibujo cobra vida' : 'Tu dibujo cobra vida'}</h2>
-    <p class="muted small" style="margin-top:-6px">Haz una foto al dibujo o súbelo como PDF, JPG, PNG o HEIC. Sale de la nevera, salta a la pista y levanta su carnet.</p>
+    <p class="muted small" style="margin-top:-6px">Haz una foto al dibujo o súbelo como PDF, JPG, PNG o HEIC. La app mira qué está haciendo y le da vida en su mundo.</p>
     <div class="dbj-st"><canvas></canvas><span class="dbj-tag">EJEMPLO</span><div class="dbj-msg"></div></div>
+    <div data-r="mundo" style="display:none;margin:-2px 0 12px"><p class="small" style="margin:0 0 6px"><b>¿Qué hace?</b> <span class="muted" data-r="que"></span></p>
+      <div class="chips">${Object.entries(MUNDOS).map(([k, m]) => `<button class="chip" data-m="${k}">${escH(m.t)}</button>`).join('')}</div></div>
     <div class="dbj-acc" data-r="nuevo" style="display:none">
       <button class="full" data-a="guardar">Guardar en su álbum</button>
       <div class="row"><button class="sec" data-a="video">Vídeo para WhatsApp</button><button class="sec" data-a="hoja">Usar la hoja entera</button></div>
@@ -638,10 +824,29 @@ function montar(el, o){
   <div class="box" data-r="albumbox" style="display:none"><h3>Su álbum</h3><div class="dbj-grid"></div></div>`;
   const $ = s => el.querySelector(s), $$ = s => el.querySelectorAll(s);
   const cv = $('canvas'), msgEl = $('.dbj-msg'), tag = $('.dbj-tag');
-  let esc = null, original = null, pegatina = null, hoja = false, sel = null, ocupado = false, items = [];
+  let esc = null, original = null, pegatina = null, hoja = false, sel = null, ocupado = false, items = [], mundo = mundoValido(MUNDOS.futbol), pedida = 0;
+  const marcarMundo = () => { const k = Object.keys(MUNDOS).find(k => ['fondo', 'mov', 'part'].every(c => MUNDOS[k][c] === mundo[c]));
+    $$('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === k)); $('[data-r=que]').textContent = mundo.que ? '· ' + mundo.que : ''; };
+  const ponerMundo = m => { mundo = mundoValido(m); if(esc){ esc.ponerMundo(mundo); esc.reiniciar(2.3); } marcarMundo(); };
   const msg = t => { msgEl.textContent = t || ''; msgEl.style.display = t ? 'block' : 'none'; };
-  const modo = m => { el.querySelector('[data-r=nuevo]').style.display = m === 'nuevo' ? 'grid' : 'none'; el.querySelector('[data-r=album]').style.display = m === 'album' ? 'grid' : 'none'; };
-  const poner = (p, etiqueta) => { if(esc){ esc.ponerDibujo(p); esc.reiniciar(); } else { esc = new Escena(cv, p, {nombre, numero: o.numero, fundador: o.fundador, escudo: o.escudo || 'escudo.jpg'}); esc.play(); } tag.textContent = etiqueta || ''; tag.style.display = etiqueta ? '' : 'none'; };
+  const modo = m => { el.querySelector('[data-r=nuevo]').style.display = m === 'nuevo' ? 'grid' : 'none'; el.querySelector('[data-r=album]').style.display = m === 'album' ? 'grid' : 'none'; el.querySelector('[data-r=mundo]').style.display = m ? '' : 'none'; };
+  const poner = (p, etiqueta, mu) => { mundo = mundoValido(mu || MUNDOS.futbol);
+    if(esc){ esc.ponerDibujo(p); esc.ponerMundo(mundo); esc.reiniciar(); } else { esc = new Escena(cv, p, {nombre, numero: o.numero, fundador: o.fundador, escudo: o.escudo || 'escudo.jpg', mundo}); esc.play(); }
+    tag.textContent = etiqueta || ''; tag.style.display = etiqueta ? '' : 'none'; marcarMundo(); };
+  // La IA mira el dibujo y propone su mundo (si no hay IA o falla, se queda el de fútbol y se puede cambiar a mano)
+  const interpretar = async p => {
+    if(!o.interpretar) return; const yo = ++pedida;
+    const k = Math.min(1, 512 / Math.max(p.width, p.height)), c = mk(p.width * k, p.height * k), g2 = c.getContext('2d');
+    g2.fillStyle = '#fff'; g2.fillRect(0, 0, c.width, c.height); g2.drawImage(p, 0, 0, c.width, c.height);
+    msg('Mirando qué está haciendo…');
+    try{
+      const r = await Promise.race([o.interpretar(await aBlob(c, 'image/jpeg', 0.85)), new Promise((_, ko) => setTimeout(() => ko(new Error('tiempo')), 25000))]);
+      if(yo === pedida && r && r.fondo){ ponerMundo(r); msg(''); }
+      else if(yo === pedida) msg('');
+    }catch(e){ if(yo === pedida){ msg('No he podido adivinarlo: elige abajo qué hace.'); setTimeout(() => msg(''), 3500); } }
+  };
+  $$('[data-m]').forEach(b => b.onclick = () => { pedida++; msg(''); ponerMundo(MUNDOS[b.dataset.m]);
+    if(sel && o.almacen && o.almacen.cambiarMundo) o.almacen.cambiarMundo(sel, mundo).then(() => { sel.mundo = mundo; }).catch(() => {}); });
   ejemplo(o.ejemplo).then(p => { if(!pegatina && !sel) poner(p, 'EJEMPLO'); }).catch(() => {});
   const ocupar = async (fn) => { if(ocupado) return; ocupado = true; $$('button').forEach(b => b.disabled = true);
     try{ await fn(); }catch(e){ msg(e && e.message ? e.message : 'Algo ha fallado. Inténtalo otra vez.'); setTimeout(() => msg(''), 5000); }
@@ -654,7 +859,7 @@ function montar(el, o){
     $$('.dbj-grid [data-i]').forEach(b => b.onclick = () => ocupar(async () => {
       const it = items[+b.dataset.i]; msg('Cargando…');
       const blob = await (await fetch(it.url)).blob(); const p = await desdeBlob(blob);
-      sel = it; pegatina = null; poner(p, ''); modo('album'); msg('');
+      sel = it; pegatina = null; poner(p, '', it.mundo); modo('album'); msg('');
       $$('.dbj-grid button').forEach(x => x.classList.toggle('on', x === b)); cv.scrollIntoView({behavior: 'smooth', block: 'center'});
     }));
   };
@@ -667,17 +872,17 @@ function montar(el, o){
       $('[data-a=hoja]').textContent = pegatina.hoja ? 'Probar a recortarlo' : 'Usar la hoja entera';
       poner(pegatina, ''); modo('nuevo'); msg(''); $$('.dbj-grid button').forEach(x => x.classList.remove('on'));
       cv.scrollIntoView({behavior: 'smooth', block: 'center'});
-    }); };
+    }).then(() => { if(pegatina) interpretar(pegatina); }); };
   $('[data-a=hoja]').onclick = () => ocupar(async () => {
     hoja = !hoja; pegatina = recortar(original, {hoja});
     $('[data-a=hoja]').textContent = pegatina.hoja ? 'Probar a recortarlo' : 'Usar la hoja entera';
-    poner(pegatina, '');
+    poner(pegatina, '', mundo);
   });
   $('[data-a=guardar]').onclick = () => ocupar(async () => {
     if(!o.almacen) throw new Error('No se puede guardar aquí');
-    msg('Guardando…'); await o.almacen.guardar(await aBlob(pegatina, 'image/png'), $('[data-a=share]').checked);
+    msg('Guardando…'); await o.almacen.guardar(await aBlob(pegatina, 'image/png'), $('[data-a=share]').checked, mundo);
     pegatina = null; modo(''); await pintarAlbum(); sel = items[0] || null;
-    if(sel) $$('.dbj-grid button')[0].classList.add('on'), modo('album');
+    if(sel){ $$('.dbj-grid button')[0].classList.add('on'); modo('album'); }
     msg('Guardado en su álbum.'); setTimeout(() => msg(''), 2500);
   });
   $$('[data-a=video]').forEach(b => b.onclick = () => ocupar(async () => {
@@ -694,5 +899,5 @@ function montar(el, o){
   return {parar: () => esc && esc.stop()};
 }
 
-window.Dibujos = {abrir, recortar, esqueleto, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
+window.Dibujos = {abrir, recortar, esqueleto, MUNDOS, PROMPT_MUNDO, mundoValido, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
 })();

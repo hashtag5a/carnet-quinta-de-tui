@@ -476,25 +476,32 @@ const goTab = t => { closeModal(); S.tab=t; render(); scrollTo(0,0); };
 function viewDibujos(el, c){
   const almacen = {
     async listar(){
-      const {data,error}=await sb.from('dibujos').select('id,path,share_ok,created_at').eq('member_id',c.id).order('created_at',{ascending:false});
+      const {data,error}=await sb.from('dibujos').select('id,path,share_ok,mundo,created_at').eq('member_id',c.id).order('created_at',{ascending:false});
       if(error) throw new Error(cleanErr(error.message)); if(!data.length) return [];
       const {data:u}=await sb.storage.from('dibujos').createSignedUrls(data.map(d=>d.path),3600);
       return data.map((d,i)=>({...d,url:(u&&u[i]&&u[i].signedUrl)||''})).filter(d=>d.url);
     },
-    async guardar(blob, share){
+    async guardar(blob, share, mundo){
       const path=`${S.user.id}/${c.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.png`;
       const up=await sb.storage.from('dibujos').upload(path,blob,{contentType:'image/png',upsert:false});
       if(up.error) throw new Error('No se pudo guardar el dibujo: '+up.error.message);
-      const {error}=await sb.from('dibujos').insert({member_id:c.id,path,share_ok:!!share});
+      const {error}=await sb.from('dibujos').insert({member_id:c.id,path,share_ok:!!share,mundo:mundo||null});
       if(error){ await sb.storage.from('dibujos').remove([path]); throw new Error(cleanErr(error.message)); }
     },
+    async cambiarMundo(it, mundo){ await sb.from('dibujos').update({mundo}).eq('id',it.id) },
     async borrar(it){
       const {error}=await sb.from('dibujos').delete().eq('id',it.id); if(error) throw new Error(cleanErr(error.message));
       await sb.storage.from('dibujos').remove([it.path]);
     }
   };
   el.innerHTML='<div id="dbj"></div><button class="sec full" onclick="goTab(\'carnet\')">Volver al carnet</button>';
-  S.dbj = Dibujos.montar($('#dbj'), {nombre:c.first_name, numero:c.member_no, fundador:!!c.founder, activo:c.status==='activo', almacen});
+  // La IA gratuita (función dibujo-mundo) mira el dibujo y propone su mundo; si falla, se elige a mano
+  const interpretar = async blob => {
+    const b64 = await new Promise((ok,ko)=>{const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=ko; r.readAsDataURL(blob)});
+    const {data,error} = await sb.functions.invoke('dibujo-mundo',{body:{imagen:b64}});
+    if(error) throw error; return data;
+  };
+  S.dbj = Dibujos.montar($('#dbj'), {nombre:c.first_name, numero:c.member_no, fundador:!!c.founder, activo:c.status==='activo', almacen, interpretar});
 }
 function openFamilia(){
   const sh=S.cards.filter(x=>x.shareable);

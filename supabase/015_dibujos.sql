@@ -6,6 +6,7 @@ create table if not exists public.dibujos (
   owner_id uuid not null default auth.uid() references auth.users on delete cascade,
   path text not null unique,
   share_ok boolean not null default false,   -- el club puede enseñarlo en redes, sin nombre
+  mundo jsonb,                               -- fondo, movimiento y partículas elegidos (IA o a mano)
   created_at timestamptz not null default now()
 );
 create index if not exists dibujos_member_idx on public.dibujos(member_id, created_at desc);
