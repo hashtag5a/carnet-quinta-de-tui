@@ -1,0 +1,518 @@
+/* Dibujos que cobran vida · Quinta de Tui Futsal
+   - Dibujos.abrir(file)      -> canvas con el dibujo (foto, JPG, PNG, WebP, GIF, BMP, SVG, HEIC/HEIF del móvil o PDF)
+   - Dibujos.recortar(canvas) -> pegatina: el dibujo sin el papel, con borde blanco (o la hoja entera si se pide)
+   - new Dibujos.Escena(canvas, pegatina, {nombre, numero}) -> animación: sale de la nevera, salta a la pista y levanta su carnet
+   - escena.grabar() -> vídeo (MP4 donde se pueda, si no WebM) para guardar o mandar por WhatsApp
+   Sin servidor: todo se hace en el móvil. */
+(function(){
+'use strict';
+const LIB = {
+  heic: 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+  pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  pdfw: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+};
+const MAX = 1600;
+const cargados = {};
+function script(src){
+  if(cargados[src]) return cargados[src];
+  return cargados[src] = new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = ok; s.onerror = () => { delete cargados[src]; ko(new Error('Sin conexión para abrir este formato. Inténtalo de nuevo.')); };
+    document.head.appendChild(s);
+  });
+}
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const ctx = c => c.getContext('2d', {willReadFrequently: true});
+
+/* ---------- abrir cualquier formato ---------- */
+function aCanvas(src, w, h){
+  const k = Math.min(1, MAX / Math.max(w, h));
+  const c = mk(w * k, h * k), g = ctx(c);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // PNG/SVG transparentes: como si fuera papel
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+function porImg(blob){
+  return new Promise((ok, ko) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { const w = im.naturalWidth || 1200, h = im.naturalHeight || 1200; const c = aCanvas(im, w, h); URL.revokeObjectURL(u); ok(c); };
+    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('img')); };
+    im.src = u;
+  });
+}
+async function imagen(blob){
+  if(window.createImageBitmap && !/svg/.test(blob.type || '')){
+    try{ const b = await createImageBitmap(blob, {imageOrientation: 'from-image'}); const c = aCanvas(b, b.width, b.height); b.close && b.close(); return c; }catch(e){}
+  }
+  return porImg(blob);
+}
+async function cabecera(file){
+  try{ return new Uint8Array(await file.slice(0, 32).arrayBuffer()); }catch(e){ return new Uint8Array(0); }
+}
+const txt = (u, a, b) => String.fromCharCode.apply(null, Array.from(u.slice(a, b)));
+async function abrir(file){
+  if(!file) throw new Error('No has elegido ningún archivo');
+  if(file.size > 40 * 1024 * 1024) throw new Error('El archivo es demasiado grande (máximo 40 MB)');
+  const nombre = (file.name || '').toLowerCase(), tipo = (file.type || '').toLowerCase();
+  const cab = await cabecera(file);
+  const esPdf = tipo === 'application/pdf' || /\.pdf$/.test(nombre) || txt(cab, 0, 5) === '%PDF-';
+  if(esPdf) return pdf(file);
+  const marca = txt(cab, 4, 12);
+  const esHeic = /hei[cf]|avci/.test(tipo) || /\.(heic|heif)$/.test(nombre) || /^ftyp(heic|heix|hevc|hevx|mif1|msf1)/.test(marca);
+  try{ return await imagen(file); }
+  catch(e){ if(!esHeic) throw new Error('Este archivo no se puede abrir. Prueba con una foto del dibujo (JPG, PNG, HEIC) o un PDF.'); }
+  await script(LIB.heic);
+  let out = await window.heic2any({blob: file, toType: 'image/jpeg', quality: 0.92});
+  if(Array.isArray(out)) out = out[0];
+  return imagen(out);
+}
+async function pdf(file){
+  await script(LIB.pdf);
+  const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = LIB.pdfw;
+  const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const pag = await doc.getPage(1), v0 = pag.getViewport({scale: 1});
+  const k = Math.min(4, MAX / Math.max(v0.width, v0.height)), v = pag.getViewport({scale: k});
+  const c = mk(v.width, v.height), g = ctx(c);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await pag.render({canvasContext: g, viewport: v}).promise;
+  doc.destroy && doc.destroy();
+  return c;
+}
+
+/* ---------- quitar el papel ---------- */
+function recortar(src, opc){
+  opc = opc || {};
+  const T = 760, k = Math.min(1, T / Math.max(src.width, src.height));
+  const W = Math.round(src.width * k), H = Math.round(src.height * k);
+  const c = mk(W, H), g = ctx(c); g.drawImage(src, 0, 0, W, H);
+  const id = g.getImageData(0, 0, W, H), d = id.data, N = W * H;
+  const L = new Float32Array(N), Cr = new Float32Array(N);
+  for(let i = 0, p = 0; i < N; i++, p += 4){
+    const r = d[p], gg = d[p + 1], b = d[p + 2];
+    L[i] = 0.299 * r + 0.587 * gg + 0.114 * b;
+    Cr[i] = Math.max(r, gg, b) - Math.min(r, gg, b);
+  }
+  // Fondo local (el papel con sus sombras): máximo por celdas, ampliado a los vecinos y suavizado
+  const cs = Math.max(8, Math.round(Math.max(W, H) / 48)), gw = Math.ceil(W / cs), gh = Math.ceil(H / cs);
+  const cel = new Float32Array(gw * gh), celC = new Float32Array(gw * gh).fill(255);
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const i = y * W + x, j = ((y / cs) | 0) * gw + ((x / cs) | 0);
+    if(L[i] > cel[j]){ cel[j] = L[i]; }
+    if(L[i] > 0.9 * cel[j] && Cr[i] < celC[j]) celC[j] = Cr[i];
+  }
+  const R = 4, mx = new Float32Array(gw * gh), mc = new Float32Array(gw * gh);
+  for(let y = 0; y < gh; y++) for(let x = 0; x < gw; x++){
+    let m = 0, mm = 255;
+    for(let yy = Math.max(0, y - R); yy <= Math.min(gh - 1, y + R); yy++) for(let xx = Math.max(0, x - R); xx <= Math.min(gw - 1, x + R); xx++){
+      const v = cel[yy * gw + xx]; if(v > m) m = v; const w2 = celC[yy * gw + xx]; if(w2 < mm) mm = w2;
+    }
+    mx[y * gw + x] = m; mc[y * gw + x] = mm;
+  }
+  const sm = new Float32Array(gw * gh);
+  for(let y = 0; y < gh; y++) for(let x = 0; x < gw; x++){
+    let s = 0, n = 0;
+    for(let yy = Math.max(0, y - 1); yy <= Math.min(gh - 1, y + 1); yy++) for(let xx = Math.max(0, x - 1); xx <= Math.min(gw - 1, x + 1); xx++){ s += mx[yy * gw + xx]; n++; }
+    sm[y * gw + x] = s / n;
+  }
+  const fondo = (x, y) => { // bilineal
+    const fx = Math.min(gw - 1.001, Math.max(0, x / cs - 0.5)), fy = Math.min(gh - 1.001, Math.max(0, y / cs - 0.5));
+    const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1);
+    return (sm[y0 * gw + x0] * (1 - ax) + sm[y0 * gw + x1] * ax) * (1 - ay) + (sm[y1 * gw + x0] * (1 - ax) + sm[y1 * gw + x1] * ax) * ay;
+  };
+  const B = new Float32Array(N), tinta = new Uint8Array(N), papelC = mc.reduce((a, b) => a + b, 0) / mc.length;
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const i = y * W + x, b = Math.max(40, fondo(x, y)); B[i] = b;
+    const s = Math.max((b - L[i]) / Math.max(b * 0.3, 24), (Cr[i] - papelC - 14) / 55);
+    tinta[i] = s > 0.32 ? 1 : 0;
+  }
+  // Piezas sueltas: se quitan motas, la mesa y el borde de la hoja
+  const lab = new Int32Array(N).fill(-1), piezas = [], cola = new Int32Array(N), mb = Math.round(Math.min(W, H) * 0.06);
+  for(let s0 = 0; s0 < N; s0++){
+    if(!tinta[s0] || lab[s0] >= 0) continue;
+    const id2 = piezas.length; let qh = 0, qt = 0; cola[qt++] = s0; lab[s0] = id2;
+    const P = {n: 0, borde: 0, toca: false, x0: W, y0: H, x1: 0, y1: 0};
+    while(qh < qt){
+      const i = cola[qh++], x = i % W, y = (i / W) | 0; P.n++;
+      if(x < mb || y < mb || x >= W - mb || y >= H - mb) P.borde++;
+      if(x === 0 || y === 0 || x === W - 1 || y === H - 1) P.toca = true;
+      if(x < P.x0) P.x0 = x; if(x > P.x1) P.x1 = x; if(y < P.y0) P.y0 = y; if(y > P.y1) P.y1 = y;
+      const v = [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1];
+      for(let q = 0; q < 8; q++){ const j = v[q]; if(j < 0 || j >= N || lab[j] >= 0 || !tinta[j]) continue; const jx = j % W; if(Math.abs(jx - x) > 1) continue; lab[j] = id2; cola[qt++] = j; }
+    }
+    piezas.push(P);
+  }
+  const vale = piezas.map(P => {
+    const bw = P.x1 - P.x0 + 1, bh = P.y1 - P.y0 + 1;
+    if(P.toca && P.borde > P.n * 0.25) return false;                          // mesa o fondo de la foto
+    if(bw > W * 0.8 && bh > H * 0.8 && P.n < bw * bh * 0.2) return false;     // contorno de la hoja
+    return true;
+  });
+  const grande = Math.max(1, ...piezas.map((P, i) => vale[i] ? P.n : 0));
+  const minimo = Math.max(30, grande * 0.012);
+  for(let i = 0; i < N; i++){ const l = lab[i]; tinta[i] = l >= 0 && vale[l] && piezas[l].n >= minimo ? 1 : 0; }
+  // Cierra huecos pequeños del trazo y rellena lo que queda dentro (la cara, la camiseta en blanco…)
+  const r = Math.max(2, Math.round(Math.max(W, H) / 260));
+  const gordo = dilatar(tinta, W, H, r);
+  const fuera = new Uint8Array(N); let qh = 0, qt = 0;
+  const empuja = i => { if(!gordo[i] && !fuera[i]){ fuera[i] = 1; cola[qt++] = i; } };
+  for(let x = 0; x < W; x++){ empuja(x); empuja((H - 1) * W + x); }
+  for(let y = 0; y < H; y++){ empuja(y * W); empuja(y * W + W - 1); }
+  while(qh < qt){ const i = cola[qh++], x = i % W; if(x > 0) empuja(i - 1); if(x < W - 1) empuja(i + 1); if(i >= W) empuja(i - W); if(i < N - W) empuja(i + W); }
+  const dentro = new Uint8Array(N); let hay = 0;
+  for(let i = 0; i < N; i++) if(!fuera[i]){ dentro[i] = 1; hay++; }
+  const entera = opc.hoja || hay < N * 0.004;
+  // Colores limpios: el papel pasa a blanco y los colores ganan viveza
+  for(let i = 0, p = 0; i < N; i++, p += 4){
+    const f = 255 / Math.max(60, B[i]);
+    for(let q = 0; q < 3; q++) d[p + q] = Math.min(255, Math.max(0, (d[p + q] * f - 8) * 1.06));
+    d[p + 3] = entera ? 255 : (dentro[i] ? 255 : 0);
+  }
+  g.putImageData(id, 0, 0);
+  // Encuadre
+  let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1;
+  if(!entera){
+    x0 = W; y0 = H; x1 = 0; y1 = 0;
+    for(let y = 0; y < H; y++) for(let x = 0; x < W; x++) if(dentro[y * W + x]){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+  }
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, borde = Math.round(Math.max(bw, bh) * 0.028) + 2;
+  const out = mk(bw + borde * 2 + 4, bh + borde * 2 + 6), og = ctx(out);
+  const fig = mk(bw, bh); ctx(fig).drawImage(c, x0, y0, bw, bh, 0, 0, bw, bh);
+  // Borde blanco de pegatina
+  const sil = mk(out.width, out.height), sg = ctx(sil);
+  for(let a = 0; a < 24; a++){ const t = a / 24 * Math.PI * 2; sg.drawImage(fig, borde + 2 + Math.cos(t) * borde, borde + 2 + Math.sin(t) * borde); }
+  sg.drawImage(fig, borde + 2, borde + 2);
+  sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#fff'; sg.fillRect(0, 0, sil.width, sil.height);
+  og.save(); og.shadowColor = 'rgba(40,30,15,.35)'; og.shadowBlur = borde * 0.9; og.shadowOffsetY = borde * 0.35; og.drawImage(sil, 0, 0); og.restore();
+  og.drawImage(fig, borde + 2, borde + 2);
+  out.hoja = entera;
+  return out;
+}
+function dilatar(m, W, H, r){
+  const a = new Uint8Array(W * H), b = new Uint8Array(W * H);
+  for(let y = 0; y < H; y++){ let last = -1e9; for(let x = 0; x < W; x++){ if(m[y * W + x]) last = x; if(x - last <= r) a[y * W + x] = 1; } last = 1e9; for(let x = W - 1; x >= 0; x--){ if(m[y * W + x]) last = x; if(last - x <= r) a[y * W + x] = 1; } }
+  for(let x = 0; x < W; x++){ let last = -1e9; for(let y = 0; y < H; y++){ if(a[y * W + x]) last = y; if(y - last <= r) b[y * W + x] = 1; } last = 1e9; for(let y = H - 1; y >= 0; y--){ if(a[y * W + x]) last = y; if(last - y <= r) b[y * W + x] = 1; } }
+  return b;
+}
+function aBlob(canvas, tipo, q){ return new Promise((ok, ko) => canvas.toBlob(b => b ? ok(b) : ko(new Error('No se pudo guardar el dibujo')), tipo || 'image/png', q)); }
+async function desdeBlob(blob){ // una pegatina ya guardada
+  // imagen() pinta fondo blanco; la pegatina tiene transparencia, así que se carga tal cual
+  const b = window.createImageBitmap ? await createImageBitmap(blob).catch(() => null) : null;
+  if(b){ const o = mk(b.width, b.height); o.getContext('2d').drawImage(b, 0, 0); return o; }
+  return new Promise((ok, ko) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { const o = mk(im.naturalWidth, im.naturalHeight); o.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); ok(o); }; im.onerror = ko; im.src = u; });
+}
+
+/* ---------- la escena ---------- */
+const VW = 720, VH = 960, DUR = 11;
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const outBack = t => { t = Math.min(1, Math.max(0, t)); const s = 1.7; return 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); };
+const lerp = (a, b, t) => a + (b - a) * t;
+function rnd(seed){ let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+class Escena{
+  constructor(canvas, pegatina, opc){
+    this.cv = canvas; this.cv.width = VW; this.cv.height = VH; this.g = canvas.getContext('2d');
+    this.opc = opc || {}; this.t0 = 0; this.raf = 0; this.parado = true;
+    this.escudo = null;
+    if(this.opc.escudo){ const im = new Image(); im.onload = () => { this.escudo = im; if(this.parado) this.pintar(this.ult || 0); }; im.src = this.opc.escudo; }
+    const r = rnd(9);
+    this.confeti = Array.from({length: 70}, () => ({x: r() * VW, v: 140 + r() * 220, d: r() * 0.6, a: r() * 6, s: 7 + r() * 9, c: ['#161412', '#F8F3E8', '#C9B98F', '#161412', '#E4572E'][(r() * 5) | 0]}));
+    this.gente = Array.from({length: 26}, (_, i) => ({x: 18 + i * 28 + r() * 8, y: r() * 22, h: 26 + r() * 10, c: r()}));
+    this.ponerDibujo(pegatina);
+  }
+  ponerDibujo(p){
+    this.p = p;
+    const k = Math.min(360 / p.width, 450 / p.height); this.k = k;
+    this.pw = p.width * k; this.ph = p.height * k;
+    if(this.parado) this.pintar(this.ult || 0);
+  }
+  play(){ if(!this.parado) return; this.parado = false; const ini = performance.now() - (this.ult || 0) * 1000; const f = now => { if(this.parado) return; const t = ((now - ini) / 1000) % DUR; this.ult = t; this.pintar(t); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
+  stop(){ this.parado = true; cancelAnimationFrame(this.raf); }
+  reiniciar(){ this.stop(); this.ult = 0; this.play(); }
+  /* t en segundos dentro del bucle */
+  pintar(t){
+    const g = this.g;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, VW, VH);
+    if(t < 2.6) this.nevera(t); else this.pista(t);
+    // fundido entre escenas y al cerrar el bucle
+    const fl = Math.max(0, 1 - Math.abs(t - 2.6) / 0.22);
+    if(fl > 0){ g.fillStyle = `rgba(255,252,245,${fl})`; g.fillRect(0, 0, VW, VH); }
+    const fin = t > DUR - 0.35 ? (t - (DUR - 0.35)) / 0.35 : t < 0.25 ? 1 - t / 0.25 : 0;
+    if(fin > 0){ g.fillStyle = `rgba(238,231,214,${fin})`; g.fillRect(0, 0, VW, VH); }
+  }
+  nevera(t){
+    const g = this.g;
+    // puerta de la nevera
+    const gr = g.createLinearGradient(0, 0, VW, VH); gr.addColorStop(0, '#F4F2EE'); gr.addColorStop(1, '#D9D6CF'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(VW - 70, 0, 70, VH);
+    g.fillStyle = '#B9B5AC'; this.rr(VW - 52, 300, 14, 360, 7); g.fill();
+    // imanes de colores
+    this.iman(110, 150, '#E4572E'); this.iman(600, 820, '#2E86AB');
+    // la hoja con el dibujo
+    const sacude = t > 0.9 && t < 1.8 ? Math.sin(t * 60) * 4 * ease((t - 0.9) / 0.3) : 0;
+    const despega = ease((t - 1.75) / 0.6);
+    const hw = this.pw * 1.25 + 40, hh = this.ph * 1.15 + 50, cx = VW / 2 - 20, cy = VH / 2 + 10;
+    g.save(); g.translate(cx + sacude, cy); g.rotate(-0.05 + sacude * 0.004);
+    g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+    g.fillStyle = '#FFFEFA'; g.fillRect(-hw / 2, -hh / 2, hw, hh); g.shadowColor = 'transparent';
+    if(despega < 1){
+      g.globalAlpha = 1 - despega * 0.85;
+      g.drawImage(this.p, -this.pw / 2, -this.ph / 2 + 10, this.pw, this.ph);
+      g.globalAlpha = 1;
+    }
+    g.restore();
+    this.iman(cx - 10, cy - hh / 2 + 8, '#161412', true);
+    if(despega > 0){ // el muñeco sale de la hoja
+      const s = 1 + 0.35 * outBack(despega);
+      g.save(); g.translate(cx, cy + 10 - 40 * despega); g.rotate(-0.05 * (1 - despega));
+      g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 30 * despega; g.shadowOffsetY = 20 * despega;
+      g.drawImage(this.p, -this.pw * s / 2, -this.ph * s / 2, this.pw * s, this.ph * s); g.restore();
+    }
+    if(t > 0.9 && t < 2.2) this.onoma(t < 1.75 ? '¿?' : '¡HOP!', VW - 170, 190, (t - 0.9) * 3);
+  }
+  iman(x, y, c, escudo){
+    const g = this.g; g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
+    g.fillStyle = c; g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fill(); g.restore();
+    if(escudo && this.escudo){ g.save(); g.beginPath(); g.arc(x, y, 18, 0, Math.PI * 2); g.clip(); g.drawImage(this.escudo, x - 18, y - 18, 36, 36); g.restore(); }
+    else { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - 6, y - 7, 6, 0, Math.PI * 2); g.fill(); }
+  }
+  onoma(txt, x, y, a){
+    const g = this.g, s = outBack(Math.min(1, a)); if(s <= 0) return;
+    g.save(); g.translate(x, y); g.scale(s, s); g.rotate(0.12);
+    g.font = '700 54px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 10; g.strokeStyle = '#FFFCF5'; g.strokeText(txt, 0, 0); g.fillStyle = '#161412'; g.fillText(txt, 0, 0); g.restore();
+  }
+  rr(x, y, w, h, r){ const g = this.g; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  fondoPista(t){
+    const g = this.g, horiz = 420;
+    // pared y grada
+    g.fillStyle = '#EEE7D6'; g.fillRect(0, 0, VW, horiz);
+    g.fillStyle = '#E3D9C2'; g.fillRect(0, 150, VW, horiz - 150);
+    for(const p of this.gente){ const sal = Math.max(0, Math.sin(t * 9 + p.c * 20)) * (t > 8.2 ? 14 : 4);
+      g.fillStyle = p.c > 0.5 ? '#2C2926' : '#5C564B'; g.beginPath(); g.arc(p.x, 250 + p.y - sal, 11, 0, Math.PI * 2); g.fill(); this.rr(p.x - 13, 262 + p.y - sal, 26, p.h, 9); g.fill(); }
+    // pancarta
+    g.fillStyle = '#161412'; g.fillRect(0, 96, VW, 54);
+    g.fillStyle = '#F8F3E8'; g.font = '600 30px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('A QUINTA DE TUI FUTSAL', VW / 2, 124);
+    if(this.escudo){ for(const x of [38, VW - 38]){ g.save(); g.beginPath(); g.arc(x, 123, 22, 0, Math.PI * 2); g.clip(); g.drawImage(this.escudo, x - 22, 101, 44, 44); g.restore(); } }
+    // suelo de madera con líneas
+    const gr = g.createLinearGradient(0, horiz, 0, VH); gr.addColorStop(0, '#C98E58'); gr.addColorStop(1, '#E3A96D'); g.fillStyle = gr; g.fillRect(0, horiz, VW, VH - horiz);
+    g.strokeStyle = 'rgba(120,70,30,.18)'; g.lineWidth = 2;
+    for(let i = 0; i < 9; i++){ const y = horiz + Math.pow(i / 8, 1.6) * (VH - horiz); g.beginPath(); g.moveTo(0, y); g.lineTo(VW, y); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(0, horiz + 40); g.lineTo(VW, horiz + 40); g.stroke();
+    g.beginPath(); g.moveTo(VW / 2 - 40, horiz + 40); g.lineTo(VW / 2 - 140, VH); g.stroke();
+    g.beginPath(); g.ellipse(VW / 2 - 90, 720, 150, 60, 0, 0, Math.PI * 2); g.stroke();
+    // portería a la derecha
+    g.strokeStyle = '#FFFCF5'; g.lineWidth = 9; g.beginPath(); g.moveTo(VW - 30, horiz + 40); g.lineTo(VW - 30, horiz - 90); g.lineTo(VW + 40, horiz - 90); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for(let i = 0; i < 5; i++){ g.beginPath(); g.moveTo(VW - 30 + i * 14, horiz - 90); g.lineTo(VW - 30 + i * 14, horiz + 40); g.stroke(); }
+  }
+  pista(t){
+    const g = this.g; this.fondoPista(t);
+    const suelo = 840;
+    // trayectoria: cae, corre a la derecha con el balón, salto, vuelve al centro y celebra
+    let x, y = suelo, dir = 1, corre = 0, squash = 0, giro = 0;
+    if(t < 3.3){ const a = (t - 2.6) / 0.7; x = 220; y = lerp(-80, suelo, a * a); if(a > 0.92) squash = 1 - (a - 0.92) / 0.08; }
+    else if(t < 3.6){ x = 220; squash = Math.sin((t - 3.3) / 0.3 * Math.PI) * 0.9; }
+    else if(t < 6.0){ const a = (t - 3.6) / 2.4; x = lerp(220, 520, ease(a)); corre = 1; if(t > 4.9 && t < 5.55){ const b = (t - 4.9) / 0.65; y = suelo - Math.sin(b * Math.PI) * 170; giro = b * Math.PI * 2; corre = 0; } }
+    else if(t < 7.6){ const a = (t - 6.0) / 1.6; x = lerp(520, 360, ease(a)); dir = -1; corre = 1; }
+    else { x = 360; const b = (t - 7.6); y = suelo - Math.abs(Math.sin(b * 5.2)) * 46; squash = Math.max(0, Math.cos(b * 10.4)) * 0.25 * (y > suelo - 6 ? 1 : 0); }
+    // balón
+    let bx, by, br = 0;
+    if(t < 3.6){ bx = 560; by = suelo - 26; }
+    else if(t < 6.0){ const a = (t - 3.6) / 2.4; bx = Math.min(VW - 70, lerp(220, 520, ease(a)) + 95 + (t > 5.3 ? (t - 5.3) * 380 : 0)); by = suelo - 26 - Math.abs(Math.sin(t * 7)) * 24; br = t * 9; }
+    else { bx = VW - 70; by = suelo - 26 - Math.max(0, Math.sin((t - 6) * 6)) * 30 * Math.max(0, 1 - (t - 6) / 2); br = 6 * 9; }
+    if(t >= 7.6 && t > 9.7){ /* sigue quieto en la portería */ }
+    this.sombra(bx, suelo, 26); this.balon(bx, by, 26, br);
+    this.sombra(x, suelo, this.pw * 0.38 * (1 - (suelo - y) / 400));
+    this.muneco(x, y, t, {dir, corre, squash, giro});
+    if(t > 5.3 && t < 6.3) this.onoma('¡TOMA!', VW - 160, 330, (t - 5.3) * 3);
+    if(t >= 8.0) this.carnet(x, y - this.ph * (1 - squash * 0.2) - 30, t - 8.0);
+    if(t >= 8.3) this.confetis(t - 8.3);
+    // firma
+    g.font = '600 30px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(22,20,18,.85)'; g.textBaseline = 'alphabetic';
+    g.fillText('#EuSonDeAQuinta', VW / 2, VH - 34);
+  }
+  sombra(x, y, r){ const g = this.g; g.fillStyle = 'rgba(70,40,15,.25)'; g.beginPath(); g.ellipse(x, y + 4, Math.max(4, r), Math.max(2, r * 0.22), 0, 0, Math.PI * 2); g.fill(); }
+  balon(x, y, r, rot){
+    const g = this.g; g.save(); g.translate(x, y); g.rotate(rot);
+    g.fillStyle = '#FFFCF5'; g.strokeStyle = '#161412'; g.lineWidth = 3.5; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#161412'; for(let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; g.beginPath(); g.arc(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, r * 0.2, 0, Math.PI * 2); g.fill(); }
+    g.beginPath(); g.arc(0, 0, r * 0.24, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  /* El dibujo se mueve: cuerpo en tiras que se balancean, piernas que pisan por turnos, rebote y estiramiento */
+  muneco(x, y, t, m){
+    const g = this.g, p = this.p, w = this.pw, h = this.ph;
+    const fase = t * 13, paso = m.corre ? Math.sin(fase) : 0;
+    const bote = m.corre ? Math.abs(Math.sin(fase)) * 12 : 0;
+    const sy = 1 - m.squash * 0.28, sx = 1 + m.squash * 0.22;
+    g.save(); g.translate(x, y - bote); g.scale(m.dir * sx, sy);
+    if(m.giro) { g.translate(0, -h / 2); g.rotate(m.giro); g.translate(0, h / 2); }
+    g.rotate(m.corre ? 0.09 : Math.sin(t * 3) * 0.03);
+    const corte = 0.64, tiras = 14, hTop = h * corte, src = p.height * corte;
+    for(let i = 0; i < tiras; i++){
+      const fy = i / tiras, ond = Math.sin(t * 7 + fy * 4) * (1 - fy) * (m.corre ? 7 : 4);
+      g.drawImage(p, 0, src * fy, p.width, src / tiras + 1, -w / 2 + ond, -h + hTop * fy, w, hTop / tiras + 1);
+    }
+    const sh = p.height - src, hb = h - hTop;
+    const pie = (lado, lev) => { const sxp = lado ? p.width / 2 : 0, dx = lado ? 0 : -w / 2;
+      g.drawImage(p, sxp, src, p.width / 2, sh, dx + (m.corre ? (lado ? -1 : 1) * lev * 0.4 : 0), -hb - lev, w / 2, hb); };
+    pie(0, Math.max(0, paso) * 22); pie(1, Math.max(0, -paso) * 22);
+    g.restore();
+  }
+  carnet(x, top, a){
+    const g = this.g, s = outBack(a / 0.5); if(s <= 0) return;
+    const cw = 300, ch = 180, y = Math.max(ch / 2 + 10, top - ch / 2 + 30 + Math.sin(a * 5) * 6);
+    g.save(); g.translate(x, y); g.scale(s, s); g.rotate(Math.sin(a * 3) * 0.05);
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 20; g.shadowOffsetY = 10;
+    g.fillStyle = '#161412'; this.rr(-cw / 2, -ch / 2, cw, ch, 16); g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(248,243,232,.35)'; g.lineWidth = 2; this.rr(-cw / 2 + 7, -ch / 2 + 7, cw - 14, ch - 14, 11); g.stroke();
+    if(this.escudo){ g.save(); g.beginPath(); g.arc(-cw / 2 + 56, -ch / 2 + 58, 38, 0, Math.PI * 2); g.clip(); g.drawImage(this.escudo, -cw / 2 + 18, -ch / 2 + 20, 76, 76); g.restore(); }
+    g.fillStyle = '#F8F3E8'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '600 20px Oswald, "Arial Narrow", Arial, sans-serif'; g.fillText('A QUINTA DE TUI', -cw / 2 + 108, -ch / 2 + 42);
+    g.font = '600 15px Barlow, Arial, sans-serif'; g.fillStyle = 'rgba(248,243,232,.8)'; g.fillText(this.opc.fundador === false ? 'SOCIO' : 'SOCIO FUNDADOR', -cw / 2 + 108, -ch / 2 + 68); if(this.opc.numero) g.fillText('Nº ' + this.opc.numero, -cw / 2 + 108, -ch / 2 + 88);
+    g.fillStyle = '#F8F3E8'; g.font = '600 30px Oswald, "Arial Narrow", Arial, sans-serif';
+    const nom = (this.opc.nombre || '').toUpperCase().slice(0, 16);
+    g.fillText(nom || '#EUSONDEAQUINTA', -cw / 2 + 22, ch / 2 - 36);
+    g.restore();
+  }
+  confetis(a){
+    const g = this.g;
+    for(const c of this.confeti){ if(a < c.d) continue; const tt = a - c.d, y = -20 + tt * c.v, x = c.x + Math.sin(tt * 3 + c.a) * 30;
+      if(y > VH) continue; g.save(); g.translate(x, y); g.rotate(tt * 4 + c.a); g.fillStyle = c.c; g.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2); g.restore(); }
+  }
+  /* Graba una vuelta completa. Devuelve {blob, ext} o lanza error si el móvil no sabe grabar */
+  async grabar(alProgresar){
+    if(!this.cv.captureStream || !window.MediaRecorder) throw new Error('Este móvil no deja grabar el vídeo. Prueba con otro navegador (Chrome o Safari actualizados).');
+    const tipos = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const tipo = tipos.find(x => MediaRecorder.isTypeSupported(x)) || '';
+    const st = this.cv.captureStream(30), trozos = [];
+    const rec = new MediaRecorder(st, tipo ? {mimeType: tipo, videoBitsPerSecond: 4e6} : undefined);
+    rec.ondataavailable = e => { if(e.data && e.data.size) trozos.push(e.data); };
+    const fin = new Promise(ok => rec.onstop = ok);
+    this.stop(); this.ult = 0;
+    rec.start(250);
+    const ini = performance.now();
+    await new Promise(ok => { const f = now => { const t = (now - ini) / 1000; if(t >= DUR){ ok(); return; } this.ult = t; this.pintar(t); alProgresar && alProgresar(t / DUR); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    rec.stop(); await fin; st.getTracks().forEach(x => x.stop());
+    const mime = (rec.mimeType || tipo || 'video/webm').split(';')[0];
+    this.ult = 0; this.play();
+    return {blob: new Blob(trozos, {type: mime}), ext: /mp4/.test(mime) ? 'mp4' : 'webm'};
+  }
+}
+
+const ACEPTA = 'image/*,.heic,.heif,.pdf,application/pdf';
+
+/* ---------- la pantalla (la usa la app y la vista previa) ----------
+   almacen: {listar() -> [{id, url, share_ok}], guardar(blobPNG, share_ok), borrar(item)} */
+const CSS = `.dbj-st{position:relative;border-radius:18px;overflow:hidden;background:#EEE7D6;box-shadow:inset 0 2px 6px var(--sh,rgba(0,0,0,.2));margin:6px 0 12px;aspect-ratio:3/4}
+.dbj-st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dbj-tag{position:absolute;left:10px;top:10px;background:rgba(22,20,18,.82);color:#F8F3E8;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;letter-spacing:.04em}
+.dbj-msg{position:absolute;inset:auto 10px 10px 10px;background:rgba(22,20,18,.86);color:#F8F3E8;border-radius:12px;padding:10px 12px;font-size:.9rem;display:none}
+.dbj-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dbj-grid button{aspect-ratio:1;padding:6px;min-height:0;border-radius:14px;background:repeating-conic-gradient(var(--f2,#E8DEC6) 0 25%,var(--f1,#FCF8EF) 0 50%) 0 0/16px 16px;display:flex;align-items:center;justify-content:center}
+.dbj-grid button.on{outline:3px solid var(--cream,#161412);outline-offset:2px}
+.dbj-grid img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.dbj-acc{display:grid;gap:10px}.dbj-acc .row{display:flex;gap:8px}.dbj-acc .row>*{flex:1}`;
+let cssPuesto = false;
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+async function ejemplo(ruta){
+  const r = await fetch(ruta || 'dibujos/ejemplo.jpg'); if(!r.ok) throw new Error('ejemplo');
+  return recortar(await imagen(await r.blob()));
+}
+/* Animación de muestra (para la página del enlace del WhatsApp) */
+async function demo(canvas, opc){
+  opc = opc || {};
+  const p = await ejemplo(opc.ejemplo);
+  const e = new Escena(canvas, p, {escudo: opc.escudo || 'escudo.jpg'}); e.play(); return e;
+}
+async function compartirVideo(esc, nombre, msg){
+  const {blob, ext} = await esc.grabar(f => msg('Preparando el vídeo… ' + Math.round(f * 100) + ' %'));
+  const fname = 'dibujo-' + (nombre || 'aquinta').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '') + '.' + ext;
+  const file = new File([blob], fname, {type: blob.type});
+  if(navigator.canShare && navigator.canShare({files: [file]})){
+    try{ await navigator.share({files: [file], text: '#EuSonDeAQuinta'}); return 'Listo.'; }
+    catch(e){ if(e && e.name === 'AbortError') return ''; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return 'Vídeo guardado en Descargas.';
+}
+function montar(el, o){
+  if(!cssPuesto){ const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssPuesto = true; }
+  const nombre = o.nombre || '';
+  el.innerHTML = `<div class="box"><h2>${nombre ? escH(nombre) + ': su dibujo cobra vida' : 'Tu dibujo cobra vida'}</h2>
+    <p class="muted small" style="margin-top:-6px">Haz una foto al dibujo o súbelo como PDF, JPG, PNG o HEIC. Sale de la nevera, salta a la pista y levanta su carnet.</p>
+    <div class="dbj-st"><canvas></canvas><span class="dbj-tag">EJEMPLO</span><div class="dbj-msg"></div></div>
+    <div class="dbj-acc" data-r="nuevo" style="display:none">
+      <button class="full" data-a="guardar">Guardar en su álbum</button>
+      <div class="row"><button class="sec" data-a="video">Vídeo para WhatsApp</button><button class="sec" data-a="hoja">Usar la hoja entera</button></div>
+      <div class="chk" style="margin:0"><input type="checkbox" data-a="share"><span>El club puede enseñarlo en sus redes, sin nombre.</span></div>
+    </div>
+    <div class="dbj-acc" data-r="album" style="display:none">
+      <div class="row"><button class="sec" data-a="video">Vídeo para WhatsApp</button><button class="sec" data-a="borrar">Borrar</button></div>
+    </div>
+    <input type="file" accept="${ACEPTA}" style="display:none">
+    <button class="full" data-a="subir" style="margin-top:10px" ${o.activo ? '' : 'disabled'}>${o.activo ? 'Subir un dibujo' : 'Se estrena con tu carnet activo'}</button>
+    ${o.activo ? '' : '<p class="muted small center">Los fundadores lo ven primero. En cuanto tu carnet esté activo, ya puedes subir los suyos.</p>'}
+  </div>
+  <div class="box" data-r="albumbox" style="display:none"><h3>Su álbum</h3><div class="dbj-grid"></div></div>`;
+  const $ = s => el.querySelector(s), $$ = s => el.querySelectorAll(s);
+  const cv = $('canvas'), msgEl = $('.dbj-msg'), tag = $('.dbj-tag');
+  let esc = null, original = null, pegatina = null, hoja = false, sel = null, ocupado = false, items = [];
+  const msg = t => { msgEl.textContent = t || ''; msgEl.style.display = t ? 'block' : 'none'; };
+  const modo = m => { el.querySelector('[data-r=nuevo]').style.display = m === 'nuevo' ? 'grid' : 'none'; el.querySelector('[data-r=album]').style.display = m === 'album' ? 'grid' : 'none'; };
+  const poner = (p, etiqueta) => { if(esc){ esc.ponerDibujo(p); esc.reiniciar(); } else { esc = new Escena(cv, p, {nombre, numero: o.numero, fundador: o.fundador, escudo: o.escudo || 'escudo.jpg'}); esc.play(); } tag.textContent = etiqueta || ''; tag.style.display = etiqueta ? '' : 'none'; };
+  ejemplo(o.ejemplo).then(p => { if(!pegatina && !sel) poner(p, 'EJEMPLO'); }).catch(() => {});
+  const ocupar = async (fn) => { if(ocupado) return; ocupado = true; $$('button').forEach(b => b.disabled = true);
+    try{ await fn(); }catch(e){ msg(e && e.message ? e.message : 'Algo ha fallado. Inténtalo otra vez.'); setTimeout(() => msg(''), 5000); }
+    finally{ ocupado = false; $$('button').forEach(b => b.disabled = b.dataset.a === 'subir' && !o.activo); } };
+  const pintarAlbum = async () => {
+    if(!o.almacen) return;
+    items = await o.almacen.listar();
+    el.querySelector('[data-r=albumbox]').style.display = items.length ? '' : 'none';
+    $('.dbj-grid').innerHTML = items.map((it, i) => `<button class="sec${sel && sel.id === it.id ? ' on' : ''}" data-i="${i}" aria-label="Dibujo ${i + 1}"><img src="${escH(it.url)}" alt="" loading="lazy"></button>`).join('');
+    $$('.dbj-grid [data-i]').forEach(b => b.onclick = () => ocupar(async () => {
+      const it = items[+b.dataset.i]; msg('Cargando…');
+      const blob = await (await fetch(it.url)).blob(); const p = await desdeBlob(blob);
+      sel = it; pegatina = null; poner(p, ''); modo('album'); msg('');
+      $$('.dbj-grid button').forEach(x => x.classList.toggle('on', x === b)); cv.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }));
+  };
+  $('[data-a=subir]').onclick = () => $('input[type=file]').click();
+  $('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+    ocupar(async () => {
+      msg('Abriendo el dibujo…'); original = await abrir(f);
+      msg('Despegándolo del papel…'); await new Promise(r => setTimeout(r, 30));
+      hoja = false; pegatina = recortar(original); sel = null;
+      $('[data-a=hoja]').textContent = pegatina.hoja ? 'Probar a recortarlo' : 'Usar la hoja entera';
+      poner(pegatina, ''); modo('nuevo'); msg(''); $$('.dbj-grid button').forEach(x => x.classList.remove('on'));
+      cv.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }); };
+  $('[data-a=hoja]').onclick = () => ocupar(async () => {
+    hoja = !hoja; pegatina = recortar(original, {hoja});
+    $('[data-a=hoja]').textContent = pegatina.hoja ? 'Probar a recortarlo' : 'Usar la hoja entera';
+    poner(pegatina, '');
+  });
+  $('[data-a=guardar]').onclick = () => ocupar(async () => {
+    if(!o.almacen) throw new Error('No se puede guardar aquí');
+    msg('Guardando…'); await o.almacen.guardar(await aBlob(pegatina, 'image/png'), $('[data-a=share]').checked);
+    pegatina = null; modo(''); await pintarAlbum(); sel = items[0] || null;
+    if(sel) $$('.dbj-grid button')[0].classList.add('on'), modo('album');
+    msg('Guardado en su álbum.'); setTimeout(() => msg(''), 2500);
+  });
+  $$('[data-a=video]').forEach(b => b.onclick = () => ocupar(async () => {
+    if(o.verVideo){ const v = await esc.grabar(f => msg('Preparando el vídeo… ' + Math.round(f * 100) + ' %')); msg(''); o.verVideo(v.blob); return; }
+    const r = await compartirVideo(esc, nombre, msg); msg(r); setTimeout(() => msg(''), 2500); }));
+  $('[data-a=borrar]').onclick = () => {
+    if(!sel) return;
+    const b = $('[data-a=borrar]');
+    if(b.dataset.ok !== '1'){ b.dataset.ok = '1'; b.textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { b.dataset.ok = ''; b.textContent = 'Borrar'; }, 3000); return; }
+    b.dataset.ok = ''; b.textContent = 'Borrar';
+    ocupar(async () => { await o.almacen.borrar(sel); sel = null; modo(''); await pintarAlbum(); const p = await ejemplo(o.ejemplo); poner(p, 'EJEMPLO'); });
+  };
+  pintarAlbum().catch(() => {});
+  return {parar: () => esc && esc.stop()};
+}
+
+window.Dibujos = {abrir, recortar, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
+})();

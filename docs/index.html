@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('qt_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script src="config.js"></script>
+<script src="dibujos.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -255,6 +256,7 @@ const ICO = {
   regalo:'M20 12v8H4v-8M2.5 7.5h19V12h-19zM12 20V7.5M12 7.5C10.5 4 7 3.5 7 5.8 7 7.5 12 7.5 12 7.5zM12 7.5c1.5-3.5 5-4 5-1.7 0 1.7-5 1.7-5 1.7z',
   familia:'M9 4.8a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM3.5 19c.8-3.2 2.9-5 5.5-5s4.7 1.8 5.5 5M18 8v6M15 11h6',
   luna:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  dibujo:'M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20zM13.8 7l3.2 3.2M15 20h5',
   sol:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
 };
 const svg = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
@@ -277,6 +279,7 @@ async function boot(){
   const m = hash.match(/[#&]([cpv])=([0-9a-f]+)/i);
   if(m) ssSet('qt_code', m[1]+':'+m[2]);
   const st = hash.match(/^#(gol|calendario|aficionado|ruleta|navidad|loteria)$/); if(st) ssSet('qt_story', st[1]);
+  if(/^#dibujos?$/.test(hash)){ssSet('qt_story','dibujo'); ssSet('qt_tab','dibujos')}
   if(hash==='#gestion') ssSet('qt_tab','admin');
   if(hash==='#cluber'){ssSet('qt_tab','admin'); ssSet('qt_atab','socios')}
   const inv = hash.match(/^#invita-(\d+)$/); if(inv) lsSet('qt_ref', inv[1]);
@@ -297,7 +300,8 @@ async function afterLogin(){
   if(g){ssDel('qt_gift'); try{const r=await rpc('claim_gift',{p_code:g}); S.cur=r.id; S.giftOpened=r.transfer?'transfer':'gift'}catch(e){toast(e.message,true)}}
   await loadAll();
   const story = ssGet('qt_story');
-  if(story && S.cards.length){ssDel('qt_story'); modal(storyHTML(story)+'<button class="full mt" onclick="closeModal()">Ir a mi carnet</button>')}
+  if(story==='dibujo' && S.cards.length) ssDel('qt_story');
+  else if(story && S.cards.length){ssDel('qt_story'); modal(storyHTML(story)+'<button class="full mt" onclick="closeModal()">Ir a mi carnet</button>')}
   if(S.giftOpened){const c=cur(); modal(`<div class="center"><img src="escudo.jpg" style="width:110px;border-radius:50%"><h2>¡Bienvenido a la Quinta, ${esc(c.first_name)}!</h2><p>${S.giftOpened==='transfer'?'Tu carnet ya está en tu móvil.':'Este carnet es un regalo.'} Eres socio nº ${c.member_no}.</p><p class="muted small">Elige en «Partidos» los equipos que quieres seguir.</p><button class="full" onclick="closeModal()">Ver mi carnet</button></div>`); S.giftOpened=false}
 }
 
@@ -308,10 +312,15 @@ const STORIES = {
   aficionado:{t:'Gol.',p:['El señor de la gorra es socio número 31.','No tiene a nadie en la pista. Pero con su carnet ayuda a que jueguen 224 chavales en un club donde juegan todos.','Y de paso, ahorra en los comercios de Tui.'],c:'No hace falta tener un hijo en la Quinta para ser de la Quinta.'},
   ruleta:{t:'+10 puntos.',p:['No era el regalo de la semana. Esta vez no.','Pero mañana es el día siete. Y el día siete vale doble.','Ya ha puesto la alarma.'],c:'Con el carnet de socio, los niños juegan cada día, suman puntos y los cambian por premios del club.'},
   navidad:{t:'«¿A qué hora juegas el sábado?»',p:['Dentro del sobre estaba su carnet de socio de la Quinta. Con su nombre.','Y una nota con letra torcida: «Para que no te pierdas ningún gol».'],c:'Regala un carnet estas Navidades. Con el pack familiar, cada carnet más cuesta 6 €, y te damos una tarjeta regalo lista para imprimir.'},
+  dibujo:{t:'No estaba loco.',p:['El dibujo ya no está en la nevera.','Haz una foto al dibujo de tu crío, súbelo a su carnet #EuSonDeAQuinta y míralo saltar a la pista.','Se queda en su álbum. Y si quieres, se lo mandas a la abuela por WhatsApp.'],c:'Los fundadores lo estrenan primero.'},
   loteria:{t:'Esto es una historia.',p:['No sabemos si este año tocará.','Pero si te haces socio antes del 20 de diciembre, llevas 5 € del número de la Quinta.','Y la lotería de la Quinta solo la pueden comprar los socios.'],c:'Una participación por alta, para el titular adulto.'}
 };
 function storyHTML(k){const s=STORIES[k]; if(!s) return '';
+  if(k==='dibujo') return `<div class="box"><h2>${esc(s.t)}</h2><div class="dbj-st" style="position:relative;border-radius:18px;overflow:hidden;aspect-ratio:3/4;background:#EEE7D6;margin:6px 0 12px"><canvas id="dbjdemo" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>${s.p.map(x=>`<p>${esc(x)}</p>`).join('')}<p><b>${esc(s.c)}</b></p>
+    <button class="full" onclick="window.open('${CLUBER_CAMPANA}','_blank','noopener')">Quiero el carnet #EuSonDeAQuinta</button><p class="muted small center" style="margin-bottom:0">¿Ya lo tienes? Entra aquí abajo con tu email.</p></div>`;
   return `<div class="box"><h2>${esc(s.t)}</h2>${s.p.map(x=>`<p>${esc(x)}</p>`).join('')}<p><b>${esc(s.c)}</b></p></div>`}
+const CLUBER_CAMPANA='https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468';
+function storyDemo(){const c=$('#dbjdemo'); if(c&&window.Dibujos) Dibujos.demo(c).catch(()=>{})}
 async function loadAll(){
   const [teams, cards, admin, sets] = await Promise.all([
     sb.from('teams').select('id,name,category,is_flagship,sort,active').eq('active',true).order('sort').order('name'),
@@ -320,6 +329,7 @@ async function loadAll(){
   S.teams = teams.data || []; S.cards = cards || []; S.admin = !!admin;
   S.settings = Object.fromEntries((sets.data||[]).map(r=>[r.key,r.value]));
   if(!S.cards.find(c=>c.id===S.cur)) S.cur = (S.cards[0]||{}).id;
+  if(ssGet('qt_tab')==='dibujos' && S.cards.length){ssDel('qt_tab'); S.tab='dibujos'}
   if(S.admin && ssGet('qt_tab')==='admin'){ssDel('qt_tab'); S.tab='admin'; const at=ssGet('qt_atab'); if(at){ssDel('qt_atab'); S.atab=at}}
   if(!S.cards.length && !S.admin) return renderAlta();
   if(!S.cards.length && S.admin && S.tab!=='admin') S.tab='admin';
@@ -339,6 +349,7 @@ function renderLogin(){
   <div id="step2" style="display:none"><label>Código que te ha llegado</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
   <button class="full mt" id="b2">Entrar</button><p class="muted small">¿No te llega? Mira en spam o promociones.</p></div></div>
   <p class="center"><a class="muted small" href="#comercio" onclick="setTimeout(boot)">¿Tienes un comercio? Únete al carnet</a></p></div>`;
+  storyDemo();
   $('#b1').onclick = () => guard(async()=>{
     const email=$('#em').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Revisa el email');
     $('#b1').disabled=true;
@@ -379,6 +390,7 @@ async function renderAlta(extra){
   <div id="total" class="big mt"></div>
   <button class="full mt" id="go">Confirmar alta</button>
   ${hasCards?'<button class="link full" onclick="altaPeople=[];render()">Cancelar</button>':'<button class="link full" onclick="logout()">Salir</button>'}</div></div>`;
+  storyDemo();
   let protector = '';
   const draw = () => {
     $('#people').innerHTML = altaPeople.map((p,i)=>`<div class="person"><div class="row"><b>Persona ${i+1}</b>${altaPeople.length>1?`<button class="link" style="flex:0" onclick="altaPeople.splice(${i},1);renderAltaKeep()">Quitar</button>`:''}</div>
@@ -420,7 +432,8 @@ function render(){
     <nav class="nav" aria-label="Secciones">${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}><span class="pill">${svg(t[0])}</span>${t[1]}</button>`).join('')}</nav>`;
   if($('#sel')) $('#sel').onchange = e => {S.cur=e.target.value; render()};
   document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render();scrollTo(0,0)});
-  const v = {carnet:viewCarnet,partidos:viewPartidos,juegos:viewJuegos,comercios:viewComercios,puntos:viewPuntos,admin:viewAdmin}[S.tab];
+  if(S.dbj){S.dbj.parar(); S.dbj=null}
+  const v = {carnet:viewCarnet,partidos:viewPartidos,juegos:viewJuegos,comercios:viewComercios,puntos:viewPuntos,admin:viewAdmin,dibujos:viewDibujos}[S.tab];
   if(!c && S.tab!=='admin') return viewNoCard();
   guard(()=>v($('#main'), c));
 }
@@ -454,9 +467,35 @@ async function viewCarnet(el, c){
    <button class="sec hb" onclick="openAmigo()"><span class="ico">${svg('amigo')}</span>Trae a un amigo</button>
   </div>
   <button class="full hblong" onclick="openMasPuntos()"><span class="ico">${svg('mas')}</span>Consigue más puntos</button>
+  <button class="sec full hblong" onclick="goTab('dibujos')"><span class="ico">${svg('dibujo')}</span>Su dibujo cobra vida</button>
   <p class="center"><button class="link" onclick="logout()">Cerrar sesión</button> ${S.admin?'':'<button class="link" onclick="claimAdmin()">Soy administrador</button>'}</p>`;
 }
 const goTab = t => { closeModal(); S.tab=t; render(); scrollTo(0,0); };
+
+/* ---------- dibujos que cobran vida (la animación está en dibujos.js) ---------- */
+function viewDibujos(el, c){
+  const almacen = {
+    async listar(){
+      const {data,error}=await sb.from('dibujos').select('id,path,share_ok,created_at').eq('member_id',c.id).order('created_at',{ascending:false});
+      if(error) throw new Error(cleanErr(error.message)); if(!data.length) return [];
+      const {data:u}=await sb.storage.from('dibujos').createSignedUrls(data.map(d=>d.path),3600);
+      return data.map((d,i)=>({...d,url:(u&&u[i]&&u[i].signedUrl)||''})).filter(d=>d.url);
+    },
+    async guardar(blob, share){
+      const path=`${S.user.id}/${c.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.png`;
+      const up=await sb.storage.from('dibujos').upload(path,blob,{contentType:'image/png',upsert:false});
+      if(up.error) throw new Error('No se pudo guardar el dibujo: '+up.error.message);
+      const {error}=await sb.from('dibujos').insert({member_id:c.id,path,share_ok:!!share});
+      if(error){ await sb.storage.from('dibujos').remove([path]); throw new Error(cleanErr(error.message)); }
+    },
+    async borrar(it){
+      const {error}=await sb.from('dibujos').delete().eq('id',it.id); if(error) throw new Error(cleanErr(error.message));
+      await sb.storage.from('dibujos').remove([it.path]);
+    }
+  };
+  el.innerHTML='<div id="dbj"></div><button class="sec full" onclick="goTab(\'carnet\')">Volver al carnet</button>';
+  S.dbj = Dibujos.montar($('#dbj'), {nombre:c.first_name, numero:c.member_no, fundador:!!c.founder, activo:c.status==='activo', almacen});
+}
 function openFamilia(){
   const sh=S.cards.filter(x=>x.shareable);
   if(!sh.length){ altaPeople=[]; renderAlta(true); return; }

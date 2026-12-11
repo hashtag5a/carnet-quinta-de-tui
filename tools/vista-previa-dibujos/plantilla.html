@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vista previa · Dibujos que cobran vida</title>
+<meta name="claude:search" content="Vista previa de una sección de una app de carnet de club de fútbol sala: se sube la foto o el PDF de un dibujo infantil, se recorta del papel y se anima saltando a una pista. Incluye la página de llegada desde un enlace de WhatsApp y el álbum del socio.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>/*CSS*/
+body{padding-bottom:30px}
+.pv{position:sticky;top:0;z-index:20;background:#161412;color:#F8F3E8;padding:10px 16px;font-size:.85rem}
+.pv .wrap{padding:0;display:flex;flex-direction:column;gap:8px}
+.pv .chip{font-size:.82rem}
+.top{position:static}
+.vid video{width:100%;border-radius:14px;background:#000;display:block;max-height:60vh}
+</style>
+</head>
+<body>
+<div class="pv"><div class="wrap"><b>VISTA PREVIA · todavía no está publicada</b>
+<div class="chips"><button class="chip on" data-v="enlace">1 · Quien pulsa el enlace del WhatsApp</button><button class="chip" data-v="socio">2 · Dentro del carnet</button><button class="chip" data-v="pendiente">3 · Carnet sin pagar</button></div></div></div>
+<div class="top"><img src="escudo.jpg" alt=""><div class="t">QUINTA DE TUI<br><span class="muted small">Carnet de socio</span></div></div>
+<div class="wrap" id="main"></div>
+<script src="dibujos.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const album = []; // en la vista previa el álbum dura mientras la página esté abierta
+const almacen = {
+  async listar(){ return album.slice(); },
+  async guardar(blob, share){ album.unshift({id: String(Date.now()), url: URL.createObjectURL(blob), share_ok: share}); },
+  async borrar(it){ const i = album.findIndex(a => a.id === it.id); if(i >= 0) album.splice(i, 1); }
+};
+function cerrar(m){ if(m.parentNode) m.parentNode.removeChild(m); }
+function verVideo(blob){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="in vid"><h3>Así llega por WhatsApp</h3><video controls autoplay loop playsinline muted></video><p class="muted small">En el carnet, este botón abre WhatsApp (o lo guarda en el móvil) para mandarlo. En la vista previa solo se ve.</p><button class="full">Cerrar</button></div>';
+  m.querySelector('video').src = URL.createObjectURL(blob);
+  m.querySelector('button').onclick = () => cerrar(m);
+  m.onclick = e => { if(e.target === m) cerrar(m); };
+  document.body.appendChild(m);
+}
+let actual = null;
+function ver(v){
+  if(actual && actual.parar) actual.parar();
+  if(actual && actual.stop) actual.stop();
+  actual = null;
+  document.querySelectorAll('.pv .chip').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if(v === 'enlace'){
+    main.innerHTML = `<div class="box"><h2>No estaba loco.</h2><div style="position:relative;border-radius:18px;overflow:hidden;aspect-ratio:3/4;background:#EEE7D6;margin:6px 0 12px"><canvas id="demo" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+      <p>El dibujo ya no está en la nevera.</p><p>Haz una foto al dibujo de tu crío, súbelo a su carnet #EuSonDeAQuinta y míralo saltar a la pista.</p><p>Se queda en su álbum. Y si quieres, se lo mandas a la abuela por WhatsApp.</p><p><b>Los fundadores lo estrenan primero.</b></p>
+      <a href="https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468" style="text-decoration:none"><button class="full">Quiero el carnet #EuSonDeAQuinta</button></a><p class="muted small center" style="margin-bottom:0">¿Ya lo tienes? Entra aquí abajo con tu email.</p></div>
+      <div class="box"><h2>Entra o hazte socio</h2><p class="muted small">Te mandamos un código a tu email. Sin contraseñas.</p><label>Tu email</label><input type="email" placeholder="tu@email.com" disabled><button class="full mt" disabled>Enviarme el código</button><p class="muted small">En la vista previa no se entra: pulsa arriba «2 · Dentro del carnet».</p></div>`;
+    Dibujos.demo($('#demo'), {escudo: 'escudo.jpg', ejemplo: 'ejemplo.jpg'}).then(e => { actual = e; }).catch(() => {});
+  } else {
+    main.innerHTML = '<div id="dbj"></div><button class="sec full" id="volver">Volver al carnet</button>';
+    $('#volver').onclick = () => ver('enlace');
+    actual = Dibujos.montar($('#dbj'), {nombre: 'Martín', numero: 57, activo: v === 'socio', almacen, escudo: 'escudo.jpg', ejemplo: 'ejemplo.jpg', verVideo});
+  }
+  scrollTo(0, 0);
+}
+document.querySelectorAll('.pv .chip').forEach(b => b.onclick = () => ver(b.dataset.v));
+ver('enlace');
+}
+</script>
+</body>
+</html>
