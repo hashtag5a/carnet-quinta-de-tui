@@ -1,15 +1,16 @@
 /* Dibujos que cobran vida · Quinta de Tui Futsal
    - Dibujos.abrir(file)      -> canvas con el dibujo (foto, JPG, PNG, WebP, GIF, BMP, SVG, HEIC/HEIF del móvil o PDF)
-   - Dibujos.recortar(canvas) -> pegatina: el dibujo sin el papel, con borde blanco (o la hoja entera si se pide)
+   - Dibujos.recortar(canvas) -> el dibujo sin el papel, tal cual (o la hoja entera si se pide)
    - new Dibujos.Escena(canvas, pegatina, {nombre, numero}) -> animación: sale de la nevera, salta a la pista y levanta su carnet
    - escena.grabar() -> vídeo (MP4 donde se pueda, si no WebM) para guardar o mandar por WhatsApp
    Sin servidor: todo se hace en el móvil. */
 (function(){
 'use strict';
 const LIB = {
-  heic: 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
-  pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
-  pdfw: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+  // copias propias (heic2any 0.0.4 MIT, pdf.js 3.11.174 Apache-2.0): no dependen de servicios externos
+  heic: 'vendor/heic2any.min.js',
+  pdf: 'vendor/pdf.min.js',
+  pdfw: 'vendor/pdf.worker.min.js'
 };
 const MAX = 1600;
 const cargados = {};
@@ -17,7 +18,7 @@ function script(src){
   if(cargados[src]) return cargados[src];
   return cargados[src] = new Promise((ok, ko) => {
     const s = document.createElement('script'); s.src = src; s.async = true;
-    s.onload = ok; s.onerror = () => { delete cargados[src]; ko(new Error('Sin conexión para abrir este formato. Inténtalo de nuevo.')); };
+    s.onload = ok; s.onerror = () => { delete cargados[src]; ko(new Error('No se pudo preparar el lector de este formato. Inténtalo de nuevo.')); };
     document.head.appendChild(s);
   });
 }
@@ -158,14 +159,21 @@ function recortar(src, opc){
   for(let x = 0; x < W; x++){ empuja(x); empuja((H - 1) * W + x); }
   for(let y = 0; y < H; y++){ empuja(y * W); empuja(y * W + W - 1); }
   while(qh < qt){ const i = cola[qh++], x = i % W; if(x > 0) empuja(i - 1); if(x < W - 1) empuja(i + 1); if(i >= W) empuja(i - W); if(i < N - W) empuja(i + W); }
+  // Sin halo de papel: lo que no es trazo y queda pegado al exterior, fuera
+  const cerca = dilatar(fuera, W, H, r + 1);
   const dentro = new Uint8Array(N); let hay = 0;
-  for(let i = 0; i < N; i++) if(!fuera[i]){ dentro[i] = 1; hay++; }
+  for(let i = 0; i < N; i++) if(!fuera[i] && (tinta[i] || !cerca[i])){ dentro[i] = 1; hay++; }
   const entera = opc.hoja || hay < N * 0.004;
   // Colores limpios: el papel pasa a blanco y los colores ganan viveza
   for(let i = 0, p = 0; i < N; i++, p += 4){
     const f = 255 / Math.max(60, B[i]);
     for(let q = 0; q < 3; q++) d[p + q] = Math.min(255, Math.max(0, (d[p + q] * f - 8) * 1.06));
     d[p + 3] = entera ? 255 : (dentro[i] ? 255 : 0);
+  }
+  if(!entera) for(let y = 1; y < H - 1; y++) for(let x = 1; x < W - 1; x++){ // borde suave
+    const i = y * W + x; if(!dentro[i]) continue;
+    let n = 0; for(let yy = -1; yy <= 1; yy++) for(let xx = -1; xx <= 1; xx++) n += dentro[i + yy * W + xx];
+    if(n < 9) d[i * 4 + 3] = Math.round(255 * (0.35 + 0.65 * n / 9));
   }
   g.putImageData(id, 0, 0);
   // Encuadre
@@ -174,16 +182,9 @@ function recortar(src, opc){
     x0 = W; y0 = H; x1 = 0; y1 = 0;
     for(let y = 0; y < H; y++) for(let x = 0; x < W; x++) if(dentro[y * W + x]){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
   }
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, borde = Math.round(Math.max(bw, bh) * 0.028) + 2;
-  const out = mk(bw + borde * 2 + 4, bh + borde * 2 + 6), og = ctx(out);
-  const fig = mk(bw, bh); ctx(fig).drawImage(c, x0, y0, bw, bh, 0, 0, bw, bh);
-  // Borde blanco de pegatina
-  const sil = mk(out.width, out.height), sg = ctx(sil);
-  for(let a = 0; a < 24; a++){ const t = a / 24 * Math.PI * 2; sg.drawImage(fig, borde + 2 + Math.cos(t) * borde, borde + 2 + Math.sin(t) * borde); }
-  sg.drawImage(fig, borde + 2, borde + 2);
-  sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#fff'; sg.fillRect(0, 0, sil.width, sil.height);
-  og.save(); og.shadowColor = 'rgba(40,30,15,.35)'; og.shadowBlur = borde * 0.9; og.shadowOffsetY = borde * 0.35; og.drawImage(sil, 0, 0); og.restore();
-  og.drawImage(fig, borde + 2, borde + 2);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, m = 4;
+  const out = mk(bw + m * 2, bh + m * 2);
+  ctx(out).drawImage(c, x0, y0, bw, bh, m, m, bw, bh); // el dibujo tal cual, sin borde
   out.hoja = entera;
   return out;
 }
@@ -199,6 +200,172 @@ async function desdeBlob(blob){ // una pegatina ya guardada
   const b = window.createImageBitmap ? await createImageBitmap(blob).catch(() => null) : null;
   if(b){ const o = mk(b.width, b.height); o.getContext('2d').drawImage(b, 0, 0); return o; }
   return new Promise((ok, ko) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { const o = mk(im.naturalWidth, im.naturalHeight); o.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); ok(o); }; im.onerror = ko; im.src = u; });
+}
+
+/* ---------- esqueleto: busca cabeza, cuerpo, brazos y piernas en el propio dibujo ----------
+   Devuelve null si no parece una figura con dos piernas (entonces se usa el movimiento sencillo). */
+function esqueleto(p){
+  const W = p.width, H = p.height, a = ctx(p).getImageData(0, 0, W, H).data, N = W * H;
+  const on = new Uint8Array(N); for(let i = 0; i < N; i++) on[i] = a[i * 4 + 3] > 100 ? 1 : 0;
+  // pieza principal (lo demás, como un balón o el suelo pintado, se mueve con el cuerpo)
+  const lab = new Int32Array(N).fill(-1), cola = new Int32Array(N); let mejor = -1, mejorN = 0, nl = 0;
+  for(let s0 = 0; s0 < N; s0++){
+    if(!on[s0] || lab[s0] >= 0) continue; let qh = 0, qt = 0, n = 0; cola[qt++] = s0; lab[s0] = nl;
+    while(qh < qt){ const i = cola[qh++], x = i % W; n++;
+      for(const j of [i - 1, i + 1, i - W, i + W]){ if(j < 0 || j >= N || lab[j] >= 0 || !on[j]) continue; if(Math.abs((j % W) - x) > 1) continue; lab[j] = nl; cola[qt++] = j; } }
+    if(n > mejorN){ mejorN = n; mejor = nl; } nl++;
+  }
+  if(mejor < 0) return null;
+  const M = new Uint8Array(N); let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for(let i = 0; i < N; i++) if(lab[i] === mejor){ M[i] = 1; const x = i % W, y = (i / W) | 0; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+  const h = y1 - y0 + 1, w = x1 - x0 + 1;
+  if(h < 40 || w < 20) return null;
+  const tramos = y => { const r = []; let ini = -1; for(let x = x0; x <= x1 + 1; x++){ const v = x <= x1 && M[y * W + x]; if(v && ini < 0) ini = x; if(!v && ini >= 0){ if(x - ini >= 2) r.push([ini, x - 1]); ini = -1; } } return r; };
+  // Piernas: la franja más alta de la mitad de abajo donde el dibujo se parte en dos tramos
+  let cadera = -1, pies = -1;
+  { let ini = -1, hueco = 0, mejorL = 0;
+    for(let y = y1; y > y0 + h * 0.4; y--){
+      const r = tramos(y), dos = r.length >= 2 && r[r.length - 1][0] - r[0][1] > 1;
+      if(dos){ if(ini < 0) ini = y; hueco = 0; const l = ini - y; if(l > mejorL){ mejorL = l; pies = ini; cadera = y; } }
+      else if(ini >= 0 && ++hueco > Math.max(2, h * 0.01)){ ini = -1; hueco = 0; }
+    }
+  }
+  if(pies < 0 || pies - cadera < h * 0.08) return null;
+  // posición de cada pierna: mediana de los tramos de arriba (cadera) y de abajo (pies) de la franja
+  const med = v => { v = v.filter(Number.isFinite).sort((u, q) => u - q); return v.length ? v[v.length >> 1] : NaN; };
+  const lado = (ya, yb) => { const I = [], D = []; for(let y = ya; y <= yb; y++){ const r = tramos(y); if(r.length < 2) continue; I.push((r[0][0] + r[0][1]) / 2); D.push((r[r.length - 1][0] + r[r.length - 1][1]) / 2); } return [med(I), med(D)]; };
+  const zona = pies - cadera, arriba = lado(cadera, cadera + Math.round(zona * 0.3)), abajo = lado(pies - Math.round(zona * 0.3), pies);
+  if(!(arriba[1] - arriba[0] > w * 0.05)) return null;
+  const cxI = arriba[0], cxD = arriba[1], cx = (cxI + cxD) / 2;
+  let fI = abajo[0], fD = abajo[1]; if(!(fD - fI > w * 0.03)){ fI = cxI; fD = cxD; }
+  const pieI = [fI, pies], pieD = [fD, pies];
+  // Cuerpo: el tramo que pasa por el centro
+  const centro = y => { const r = tramos(y); return r.find(t => t[0] <= cx + w * 0.04 && t[1] >= cx - w * 0.04) || null; };
+  let cuello = y0 + (cadera - y0) * 0.35, ancho = 1e9;
+  for(let y = Math.round(y0 + (cadera - y0) * 0.18); y < y0 + (cadera - y0) * 0.6; y++){ const t = centro(y); if(t && t[1] - t[0] < ancho){ ancho = t[1] - t[0]; cuello = y; } }
+  const medio = centro(Math.round((cuello + cadera) / 2)) || [cx - w * 0.15, cx + w * 0.15];
+  const hombroY = cuello + (cadera - cuello) * 0.12;
+  const torsoI = medio[0], torsoD = medio[1];
+  // Brazos: los puntos más alejados a cada lado por encima de la cadera
+  let manoI = null, manoD = null;
+  for(let y = y0; y < cadera - (cadera - cuello) * 0.15; y++) for(let x = x0; x <= x1; x++){
+    if(!M[y * W + x]) continue;
+    if(!manoI || x < manoI[0]) manoI = [x, y];
+    if(!manoD || x > manoD[0]) manoD = [x, y];
+  }
+  // la mano es el centro de la zona del extremo (no su punta)
+  const centrar = P0 => { if(!P0) return P0; const r = Math.max(4, h * 0.05); let sx = 0, sy = 0, n = 0;
+    for(let y = Math.max(y0, Math.round(P0[1] - r)); y <= Math.min(y1, P0[1] + r); y++) for(let x = Math.max(x0, Math.round(P0[0] - r)); x <= Math.min(x1, P0[0] + r); x++)
+      if(M[y * W + x] && (x - P0[0]) ** 2 + (y - P0[1]) ** 2 <= r * r){ sx += x; sy += y; n++; }
+    return n ? [sx / n, sy / n] : P0; };
+  manoI = centrar(manoI); manoD = centrar(manoD);
+  const brazoI = manoI && manoI[0] < torsoI - w * 0.06, brazoD = manoD && manoD[0] > torsoD + w * 0.06;
+  const hI = [Math.max(torsoI, cx - (torsoD - torsoI) * 0.45), hombroY], hD = [Math.min(torsoD, cx + (torsoD - torsoI) * 0.45), hombroY];
+  const mid = (A, B, k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k];
+  const caderaI = [cxI, cadera], caderaD = [cxD, cadera], C = [cx, cadera];
+  const rodI = mid(caderaI, pieI, 0.5), rodD = mid(caderaD, pieD, 0.5);
+  // huesos: [inicio, fin, padre]
+  const B = [];
+  const hueso = (n, A, Bp, padre) => { B.push({n, a: A, b: Bp, p: padre}); return B.length - 1; };
+  const raiz = hueso('raiz', C, [cx, cuello], -1);
+  const cabeza = hueso('cabeza', [cx, cuello], [cx, y0], raiz);
+  const musloI = hueso('musloI', caderaI, rodI, -2), musloD = hueso('musloD', caderaD, rodD, -2);
+  hueso('pantorrillaI', rodI, pieI, musloI); hueso('pantorrillaD', rodD, pieD, musloD);
+  if(brazoI){ const c0 = hueso('brazoI', hI, mid(hI, manoI, 0.5), raiz); hueso('antebrazoI', mid(hI, manoI, 0.5), manoI, c0); }
+  if(brazoD){ const c0 = hueso('brazoD', hD, mid(hD, manoD, 0.5), raiz); hueso('antebrazoD', mid(hD, manoD, 0.5), manoD, c0); }
+  const filas = []; for(let y = y0; y <= y1; y++) filas[y] = centro(y) || (y > y0 ? filas[y - 1] : null);
+  const reales = filas.slice();
+  // la cabeza (con el pelo) es todo lo que cae dentro de su anchura, aunque esté suelto
+  let cab = 0; for(let y = y0; y < cuello; y++){ const t = filas[y]; if(t) cab = Math.max(cab, (t[1] - t[0]) / 2); }
+  for(let y = y0; y < cuello; y++) filas[y] = [cx - cab * 1.25, cx + cab * 1.25];
+  // Malla: triángulos pequeños sobre el dibujo, cada vértice atado a sus huesos más cercanos
+  const paso = Math.max(5, Math.round(Math.max(W, H) / 34)), gx = Math.ceil(W / paso), gy = Math.ceil(H / paso);
+  const verts = [], idx = new Map(), tris = [];
+  const cerca = dilatar(M, W, H, Math.round(paso * 0.6)); // trocitos pegados al cuerpo (una mano suelta) van con él
+  const dSeg = (px, py, A, Bp) => { const vx = Bp[0] - A[0], vy = Bp[1] - A[1], l = vx * vx + vy * vy || 1; let t = ((px - A[0]) * vx + (py - A[1]) * vy) / l; t = Math.max(0, Math.min(1, t)); const dx = A[0] + vx * t - px, dy = A[1] + vy * t - py; return Math.sqrt(dx * dx + dy * dy); };
+  const vert = (i, j, suelto) => {
+    const key = (j * (gx + 1) + i) * 2 + (suelto ? 1 : 0); if(idx.has(key)) return idx.get(key);
+    const x = Math.min(W, i * paso), y = Math.min(H, j * paso); let w2;
+    if(suelto) w2 = [[raiz, 1]];
+    else {
+      // las piernas no tiran de lo que está por encima de la cadera, ni los brazos de lo que está en la otra mitad
+      const yy = Math.max(y0, Math.min(y1, Math.round(y))), t = filas[yy];
+      const real = reales[yy], enCuerpo = real && x >= real[0] - paso * 0.5 && x <= real[1] + paso * 0.5;
+      const dBrazo = Math.min(1e6, ...B.filter(b => /brazo/.test(b.n) && (x < cx ? /I$/.test(b.n) : /D$/.test(b.n))).map(b => dSeg(x, y, b.a, b.b)));
+      const central = t && x >= t[0] - paso * 0.5 && x <= t[1] + paso * 0.5 && (enCuerpo || dBrazo > paso * 2.4);
+      const vale = b => y > cadera - paso ? !/brazo|cabeza/.test(b.n)
+        : central ? (b.n === 'raiz' || b.n === 'cabeza')
+        : (b.n === 'raiz' || (x < cx ? /brazoI$/.test(b.n) : /brazoD$/.test(b.n)));
+      const c2 = B.map((b, k) => { let d = dSeg(x, y, b.a, b.b); if(!vale(b)) d = 1e6;
+        if(/muslo|pantorrilla/.test(b.n) && y < cadera - paso) d *= 4;
+        if(/I$/.test(b.n) && /muslo|pantorrilla/.test(b.n) && x > cx + paso) d *= 3;
+        if(/D$/.test(b.n) && /muslo|pantorrilla/.test(b.n) && x < cx - paso) d *= 3;
+        return [k, d]; }).sort((u, v) => u[1] - v[1]).slice(0, 2);
+      const ws = c2.map(([k, d]) => [k, 1 / Math.pow(d + paso * 0.6, 4)]); const s0 = ws.reduce((q, r) => q + r[1], 0);
+      w2 = ws.map(([k, v]) => [k, v / s0]);
+    }
+    verts.push({x, y, w: w2}); idx.set(key, verts.length - 1); return verts.length - 1;
+  };
+  for(let j = 0; j < gy; j++) for(let i = 0; i < gx; i++){
+    let n = 0, prin = 0;
+    for(let yy = j * paso; yy < Math.min(H, (j + 1) * paso); yy += 2) for(let xx = i * paso; xx < Math.min(W, (i + 1) * paso); xx += 2){ const q = yy * W + xx; if(on[q]){ n++; if(cerca[q]) prin++; } }
+    if(!n) continue; const suelto = prin * 2 < n;
+    const v00 = vert(i, j, suelto), v10 = vert(i + 1, j, suelto), v01 = vert(i, j + 1, suelto), v11 = vert(i + 1, j + 1, suelto);
+    tris.push([v00, v10, v11], [v00, v11, v01]);
+  }
+  return {B, verts, tris, alto: h, pies, arriba: {I: !!(brazoI && manoI[1] < hI[1] - h * 0.05), D: !!(brazoD && manoD[1] < hD[1] - h * 0.05)}};
+}
+/* Postura de carrera, salto o celebración: ángulos de cada hueso (en radianes, respecto al dibujo) */
+function postura(modo, t){
+  const P = {}; const f = t * Math.PI * 2 * 2.1;
+  if(modo === 'corre'){
+    const s = Math.sin(f), c = Math.cos(f);
+    P.musloI = -0.55 * s; P.musloD = 0.55 * s;
+    P.pantorrillaI = 1.25 * Math.pow(Math.max(0, c), 1.4) + 0.12; P.pantorrillaD = 1.25 * Math.pow(Math.max(0, -c), 1.4) + 0.12;
+    P.brazoI = 0.55 * s; P.brazoD = -0.55 * s; P.antebrazoI = -0.35 - 0.2 * c; P.antebrazoD = -0.35 + 0.2 * c;
+    P.raiz = 0.13; P.cabeza = -0.08 + 0.04 * Math.sin(2 * f); P.bote = Math.abs(c);
+  } else if(modo === 'salto'){
+    P.musloI = -0.9; P.musloD = -0.55; P.pantorrillaI = 1.6; P.pantorrillaD = 1.3;
+    P.brazoI = -0.5; P.brazoD = 0.5; P.antebrazoI = -0.2; P.antebrazoD = 0.2; P.raiz = 0.05; P.cabeza = -0.1; P.bote = 0;
+  } else if(modo === 'fiesta'){
+    const s = Math.sin(t * 10);
+    P.brazoI = -0.35 + 0.35 * s; P.brazoD = 0.35 - 0.35 * s; P.antebrazoI = -0.3 * s; P.antebrazoD = 0.3 * s;
+    P.musloI = -0.15 * Math.max(0, s); P.musloD = 0.15 * Math.max(0, -s); P.pantorrillaI = 0.3 * Math.max(0, s); P.pantorrillaD = 0.3 * Math.max(0, -s);
+    P.raiz = 0.04 * s; P.cabeza = 0.1 * Math.sin(t * 5); P.bote = 0;
+  } else { P.raiz = 0.03 * Math.sin(t * 3); P.cabeza = 0.05 * Math.sin(t * 2.3); P.brazoI = 0.08 * Math.sin(t * 3); P.brazoD = -0.08 * Math.sin(t * 3); P.bote = 0; }
+  return P;
+}
+const mul = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+const rotEn = (x, y, ang) => { const c = Math.cos(ang), s = Math.sin(ang); return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y]; };
+function pintarMalla(g, p, R, P){
+  // transformaciones de cada hueso (girando sobre su articulación, después de su padre)
+  // brazos levantados: se mueven hacia fuera para no taparse la cara
+  P = Object.assign({}, P);
+  if(R.arriba.I){ P.brazoI = -Math.abs(P.brazoI || 0) * 0.8; P.antebrazoI = -Math.abs(P.antebrazoI || 0) * 0.4; }
+  if(R.arriba.D){ P.brazoD = Math.abs(P.brazoD || 0) * 0.8; P.antebrazoD = Math.abs(P.antebrazoD || 0) * 0.4; }
+  const G = R.B.map(() => null);
+  for(let k = 0; k < R.B.length; k++){
+    const b = R.B[k], local = rotEn(b.a[0], b.a[1], P[b.n] || 0);
+    G[k] = b.p === -1 ? local : b.p === -2 ? local : mul(G[b.p], local);
+    if(b.p === -2) G[k] = local; // piernas: cuelgan de la cadera, no se inclinan con el cuerpo
+  }
+  const V = R.verts.map(v => { let x = 0, y = 0; for(const [k, w] of v.w){ const m = G[k]; x += w * (m[0] * v.x + m[2] * v.y + m[4]); y += w * (m[1] * v.x + m[3] * v.y + m[5]); } return [x, y]; });
+  for(const [i, j, k] of R.tris){
+    const s0 = R.verts[i], s1 = R.verts[j], s2 = R.verts[k], d0 = V[i], d1 = V[j], d2 = V[k];
+    // afín de origen -> destino
+    const sx1 = s1.x - s0.x, sy1 = s1.y - s0.y, sx2 = s2.x - s0.x, sy2 = s2.y - s0.y, det = sx1 * sy2 - sx2 * sy1; if(!det) continue;
+    const dx1 = d1[0] - d0[0], dy1 = d1[1] - d0[1], dx2 = d2[0] - d0[0], dy2 = d2[1] - d0[1];
+    const A = (dx1 * sy2 - dx2 * sy1) / det, Bq = (dy1 * sy2 - dy2 * sy1) / det, Cq = (dx2 * sx1 - dx1 * sx2) / det, D = (dy2 * sx1 - dy1 * sx2) / det;
+    const E = d0[0] - A * s0.x - Cq * s0.y, F = d0[1] - Bq * s0.x - D * s0.y;
+    const cxm = (d0[0] + d1[0] + d2[0]) / 3, cym = (d0[1] + d1[1] + d2[1]) / 3, ex = q => [q[0] + (q[0] - cxm) * 0.06 + Math.sign(q[0] - cxm) * 0.6, q[1] + (q[1] - cym) * 0.06 + Math.sign(q[1] - cym) * 0.6];
+    const e0 = ex(d0), e1 = ex(d1), e2 = ex(d2);
+    g.save(); g.beginPath(); g.moveTo(e0[0], e0[1]); g.lineTo(e1[0], e1[1]); g.lineTo(e2[0], e2[1]); g.closePath(); g.clip();
+    g.transform(A, Bq, Cq, D, E, F);
+    const bx = Math.max(0, Math.min(s0.x, s1.x, s2.x) - 2), by = Math.max(0, Math.min(s0.y, s1.y, s2.y) - 2);
+    const bw = Math.min(p.width, Math.max(s0.x, s1.x, s2.x) + 2) - bx, bh = Math.min(p.height, Math.max(s0.y, s1.y, s2.y) + 2) - by;
+    if(bw > 0 && bh > 0) g.drawImage(p, bx, by, bw, bh, bx, by, bw, bh);
+    g.restore();
+  }
 }
 
 /* ---------- la escena ---------- */
@@ -221,6 +388,7 @@ class Escena{
   }
   ponerDibujo(p){
     this.p = p;
+    this.rig = null; if(!p.hoja){ try{ this.rig = esqueleto(p); }catch(e){ this.rig = null; } }
     const k = Math.min(360 / p.width, 450 / p.height); this.k = k;
     this.pw = p.width * k; this.ph = p.height * k;
     if(this.parado) this.pintar(this.ult || 0);
@@ -310,12 +478,12 @@ class Escena{
     const g = this.g; this.fondoPista(t);
     const suelo = 840;
     // trayectoria: cae, corre a la derecha con el balón, salto, vuelve al centro y celebra
-    let x, y = suelo, dir = 1, corre = 0, squash = 0, giro = 0;
+    let x, y = suelo, dir = 1, corre = 0, squash = 0, giro = 0, fiesta = 0;
     if(t < 3.3){ const a = (t - 2.6) / 0.7; x = 220; y = lerp(-80, suelo, a * a); if(a > 0.92) squash = 1 - (a - 0.92) / 0.08; }
     else if(t < 3.6){ x = 220; squash = Math.sin((t - 3.3) / 0.3 * Math.PI) * 0.9; }
     else if(t < 6.0){ const a = (t - 3.6) / 2.4; x = lerp(220, 520, ease(a)); corre = 1; if(t > 4.9 && t < 5.55){ const b = (t - 4.9) / 0.65; y = suelo - Math.sin(b * Math.PI) * 170; giro = b * Math.PI * 2; corre = 0; } }
     else if(t < 7.6){ const a = (t - 6.0) / 1.6; x = lerp(520, 360, ease(a)); dir = -1; corre = 1; }
-    else { x = 360; const b = (t - 7.6); y = suelo - Math.abs(Math.sin(b * 5.2)) * 46; squash = Math.max(0, Math.cos(b * 10.4)) * 0.25 * (y > suelo - 6 ? 1 : 0); }
+    else { x = 360; fiesta = 1; const b = (t - 7.6); y = suelo - Math.abs(Math.sin(b * 5.2)) * 46; squash = Math.max(0, Math.cos(b * 10.4)) * 0.25 * (y > suelo - 6 ? 1 : 0); }
     // balón
     let bx, by, br = 0;
     if(t < 3.6){ bx = 560; by = suelo - 26; }
@@ -324,7 +492,7 @@ class Escena{
     if(t >= 7.6 && t > 9.7){ /* sigue quieto en la portería */ }
     this.sombra(bx, suelo, 26); this.balon(bx, by, 26, br);
     this.sombra(x, suelo, this.pw * 0.38 * (1 - (suelo - y) / 400));
-    this.muneco(x, y, t, {dir, corre, squash, giro});
+    this.muneco(x, y, t, {dir, corre, squash, giro, fiesta});
     if(t > 5.3 && t < 6.3) this.onoma('¡TOMA!', VW - 160, 330, (t - 5.3) * 3);
     if(t >= 8.0) this.carnet(x, y - this.ph * (1 - squash * 0.2) - 30, t - 8.0);
     if(t >= 8.3) this.confetis(t - 8.3);
@@ -341,6 +509,7 @@ class Escena{
   }
   /* El dibujo se mueve: cuerpo en tiras que se balancean, piernas que pisan por turnos, rebote y estiramiento */
   muneco(x, y, t, m){
+    if(this.rig) return this.munecoVivo(x, y, t, m);
     const g = this.g, p = this.p, w = this.pw, h = this.ph;
     const fase = t * 13, paso = m.corre ? Math.sin(fase) : 0;
     const bote = m.corre ? Math.abs(Math.sin(fase)) * 12 : 0;
@@ -357,6 +526,17 @@ class Escena{
     const pie = (lado, lev) => { const sxp = lado ? p.width / 2 : 0, dx = lado ? 0 : -w / 2;
       g.drawImage(p, sxp, src, p.width / 2, sh, dx + (m.corre ? (lado ? -1 : 1) * lev * 0.4 : 0), -hb - lev, w / 2, hb); };
     pie(0, Math.max(0, paso) * 22); pie(1, Math.max(0, -paso) * 22);
+    g.restore();
+  }
+  /* Con esqueleto: piernas, brazos, cuerpo y cabeza se mueven por separado */
+  munecoVivo(x, y, t, m){
+    const g = this.g, R = this.rig, k = this.k;
+    const modo = m.giro ? 'salto' : m.corre ? 'corre' : m.fiesta ? 'fiesta' : 'quieto';
+    const P = postura(modo, t), bote = (P.bote || 0) * this.ph * 0.045;
+    g.save(); g.translate(x, y - bote);
+    g.scale(m.dir * k * (1 + m.squash * 0.16), k * (1 - m.squash * 0.2));
+    g.translate(-this.p.width / 2, -(R.pies + 2));
+    pintarMalla(g, this.p, R, P);
     g.restore();
   }
   carnet(x, top, a){
@@ -514,5 +694,5 @@ function montar(el, o){
   return {parar: () => esc && esc.stop()};
 }
 
-window.Dibujos = {abrir, recortar, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
+window.Dibujos = {abrir, recortar, esqueleto, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
 })();
