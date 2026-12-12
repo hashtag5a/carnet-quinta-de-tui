@@ -273,6 +273,7 @@ input[type=text],input[type=url],input[type=date],input[type=time],input[type=nu
 .conv-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}
 .conv-row input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ink)}
 .conv-n{flex:1;min-width:0}
+.conv-row input.conv-dorsal{width:64px;min-width:0;flex:none;text-align:center;font-size:16px;padding:6px 4px}
 .conv-new{border-bottom:0}
 .conv-new input[type=text]{flex:1;min-width:0}
 </style>
@@ -2730,9 +2731,13 @@ function convLista(e){
   const saved = (e.convocatoria && e.convocatoria.jugadores) || [];
   const key = j => j.lic ? "L" + j.lic : "N" + normTxt(j.nombre);
   const byKey = new Map(saved.map(j => [key(j), j]));
-  const out = (e.plantilla || []).map(j => ({nombre:j.nombre, lic:j.lic, marcado: byKey.has(key(j)) ? !!byKey.get(key(j)).marcado : false}));
+  const fut = j => { const o = {}; ["codp","dorsal","rol","portero","capitan","futgal"].forEach(k => { if (j && j[k] !== undefined) o[k] = j[k]; }); return o; };
+  const out = (e.plantilla || []).map(j => ({nombre:j.nombre, lic:j.lic, futgal:j.futgal, ...fut(byKey.get(key(j))), marcado: byKey.has(key(j)) ? !!byKey.get(key(j)).marcado : false}));
   const ya = new Set(out.map(key));
-  saved.filter(j => !ya.has(key(j))).forEach(j => out.push({nombre:j.nombre, lic:j.lic || "", marcado:!!j.marcado, manual:true, de:j.de || ""}));
+  saved.filter(j => !ya.has(key(j))).forEach(j => out.push({nombre:j.nombre, lic:j.lic || "", ...fut(j), marcado:!!j.marcado, manual:true, de:j.de || ""}));
+  // Dorsal: el de esta convocatoria o, si no, el último con el que jugó en este equipo (editable).
+  const D = e.dorsales || {};
+  out.forEach(j => { if (!j.dorsal) j.dorsal = D[j.lic] || D[String(j.nombre || "").toLowerCase()] || ""; });
   return out;
 }
 function convGuardar(e, extra){
@@ -2759,10 +2764,16 @@ function convAjustes(){
     h("div", {class:"row", style:"justify-content:space-between"},
       h("div", {class:"row"}, h("h3", {style:"margin:0"}, "Convocatorias"), h("span", {class:"pill " + (on ? "ok" : "warn")}, on ? "Activadas" : "Desactivadas")),
       h("div", {class:"row"},
-        h("button", {class:"btn" + (on ? " ghost" : ""), type:"button", onclick:() => { put("config", "convocatorias", {activo:!on, fecha:new Date().toISOString()}); toast(on ? "Convocatorias desactivadas: los entrenadores ya no entran." : "Convocatorias activadas."); setTimeout(convCargar, 800); }}, on ? "Desactivar" : "Activar"),
+        h("button", {class:"btn" + (on ? " ghost" : ""), type:"button", onclick:() => { put("config", "convocatorias", {...(S.config.convocatorias || {}), activo:!on, fecha:new Date().toISOString()}); toast(on ? "Convocatorias desactivadas: los entrenadores ya no entran." : "Convocatorias activadas."); setTimeout(convCargar, 800); }}, on ? "Desactivar" : "Activar"),
         h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convAjustes = !open; render(); }}, open ? "Cerrar ajustes" : "Ajustes"))),
     h("p", {class:"meta", style:"margin:0"}, on ? "Los entrenadores con acceso ven sus equipos. Quién entra y a qué equipos se decide en Permisos." : "Solo tú lo ves. Actívalas cuando quieras que entren los entrenadores."),
     open ? [
+      h("div", {class:"row", style:"justify-content:space-between;border-top:1px solid var(--line);padding-top:10px"},
+        h("div", null, h("strong", null, "Grabar en Futgal "), h("span", {class:"pill " + (convEscribe() ? "ok" : "warn")}, convEscribe() ? "Activado" : "Modo prueba"),
+          h("p", {class:"meta", style:"margin:4px 0 0"}, convEscribe() ? "«Enviar a Futgal» y «Confirmar» graban la alineación en Futgal. Lo que se graba lo ve el árbitro." : "Los botones enseñan lo que mandarían a Futgal, pero no graban nada.")),
+        h("button", {class:"btn" + (convEscribe() ? " ghost" : ""), type:"button", onclick:() => {
+          const v = !convEscribe(); if (v && !confirm("¿Activar la grabación en Futgal? A partir de ahora, lo que manden los entrenadores llegará al árbitro.")) return;
+          put("config", "convocatorias", {...(S.config.convocatorias || {}), futgalEscritura:v}); toast(v ? "Grabación en Futgal activada." : "Vuelve el modo prueba: no se graba nada en Futgal."); render(); }}, convEscribe() ? "Pasar a modo prueba" : "Activar")),
       h("div", {class:"row"}, h("button", {class:"btn ghost", type:"button", disabled:plBusy, onclick:actualizarPlantillas}, plBusy ? "Entrando en Futgal…" : "Actualizar plantillas de Futgal"),
         ME.super ? h("button", {class:"btn ghost", type:"button", onclick:() => go("permisos")}, "Dar acceso a entrenadores") : null),
       info ? h("p", {class:"meta", style:"margin:0"}, info.ok ? "Última copia de Futgal: " + new Date(info.fecha).toLocaleString("es-ES", {weekday:"long", day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit"}) + " · " + info.jugadores + " jugadores." : "La última copia falló: " + (info.error || "")) : h("p", {class:"meta", style:"margin:0"}, "Aún no se copió ninguna plantilla. El bot lo hace cada martes después del calendario."),
@@ -2783,7 +2794,7 @@ function viewConvocatorias(){
   const eqs = CV.data.equipos || [];
   if (!eqs.length){ main.append(h("div", {class:"empty"}, ME.super ? "No hay equipos dados de alta en Programar." : "Aún no tienes ningún equipo asignado. Pídeselo al administrador del club.")); return [clubBar("Convocatorias"), main]; }
   if (!ui.convEq || !eqs.some(e => e.id === ui.convEq)) ui.convEq = eqs[0].id;
-  if (eqs.length > 1) main.append(h("div", {class:"chips", style:"margin-bottom:12px"}, eqs.map(e => h("button", {class:"chip-btn", type:"button", "aria-pressed": e.id === ui.convEq ? "true" : "false", onclick:() => { ui.convEq = e.id; ui.convImg = null; ui.convConfirmar = false; render(); }}, shortEq(e)))));
+  if (eqs.length > 1) main.append(h("div", {class:"chips", style:"margin-bottom:12px"}, eqs.map(e => h("button", {class:"chip-btn", type:"button", "aria-pressed": e.id === ui.convEq ? "true" : "false", onclick:() => { ui.convEq = e.id; ui.convImg = null; ui.convConfirmar = false; ui.convFut = null; render(); }}, shortEq(e)))));
   const e = eqs.find(x => x.id === ui.convEq);
   main.append(convEquipo(e));
   return [clubBar("Convocatorias"), dbNotice(), main];
@@ -2823,6 +2834,8 @@ function convEquipo(e){
     h("div", {class:"conv-list"}, js.map((j, i) => h("label", {class:"conv-row"},
       h("input", {type:"checkbox", checked:j.marcado, onchange:(ev) => { j.marcado = ev.target.checked; convCambio(e); render(); }}),
       h("span", {class:"conv-n"}, j.nombre, j.manual ? h("span", {class:"meta"}, j.de ? " · " + j.de : " · añadido") : null),
+      h("input", {type:"number", class:"conv-dorsal", inputmode:"numeric", min:"0", max:"99", value:j.dorsal || "", placeholder:"Nº", "aria-label":"Dorsal de " + j.nombre, title:"Dorsal",
+        onclick:(ev) => ev.stopPropagation(), oninput:(ev) => { j.dorsal = ev.target.value.replace(/\D/g, "").slice(0, 2); convCambio(e); }}),
       j.manual ? h("button", {class:"btn ghost small", type:"button", "aria-label":"Quitar " + j.nombre, onclick:(ev) => { ev.preventDefault(); js.splice(i, 1); convCambio(e); render(); }}, "Quitar") : null))),
     h("datalist", {id:"conv-club"}, (CV.data.club || []).map(c => h("option", {value:c.nombre}, c.equipo || ""))),
     h("div", {class:"conv-row conv-new"},
@@ -2832,18 +2845,15 @@ function convEquipo(e){
   box.append(lista);
   if (ui.convConfirmar){
     box.append(h("div", {class:"row"},
-      h("button", {class:"btn", type:"button", disabled:!n, onclick: async () => {
-        await convGuardar(e, {estado:"confirmada", confirmada_at:new Date().toISOString()}); ui.convConfirmar = false;
-        window.open(FUTGAL_INTRANET, "_blank", "noopener"); toast("Alineación confirmada."); convCargar(); }}, "Confirmar"),
-      h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convConfirmar = false; render(); }}, "Cancelar")),
-      h("p", {class:"meta"}, "Al confirmar se abre Futgal para cerrar la alineación del acta."));
+      h("button", {class:"btn", type:"button", disabled:!n, onclick:() => convFutAbrir(e, "confirmada")}, "Confirmar"),
+      h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convConfirmar = false; ui.convFut = null; render(); }}, "Cancelar")));
+    if (ui.convFut && ui.convFut.eq === e.id) box.append(convFutPanel(e));
     return box;
   }
   box.append(h("div", {class:"row"},
     h("button", {class:"btn", type:"button", disabled:!n, onclick:() => convImagen(e)}, "Generar imagen"),
-    h("button", {class:"btn ghost", type:"button", disabled:!n || convBusy, onclick: async () => {
-      convBusy = true; await convGuardar(e, {estado:"futgal", futgal_at:new Date().toISOString()}); convBusy = false;
-      toast("Convocatoria guardada para Futgal: pendiente de confirmar el día del partido."); convCargar(); }}, "Enviar a Futgal")));
+    h("button", {class:"btn ghost", type:"button", disabled:!n || convBusy, onclick:() => convFutAbrir(e, "futgal")}, "Enviar a Futgal")));
+  if (ui.convFut && ui.convFut.eq === e.id) box.append(convFutPanel(e));
   if (ui.convImg && ui.convImg.eq === e.id){
     box.append(h("div", {class:"card"}, h("img", {src:ui.convImg.url, alt:"Imagen de la convocatoria", style:"width:100%;max-width:420px;border-radius:8px;align-self:center"}),
       h("div", {class:"row", style:"justify-content:center"},
@@ -2851,6 +2861,112 @@ function convEquipo(e){
         h("a", {class:"btn ghost", href:ui.convImg.url, download:ui.convImg.nombre}, "Descargar"))));
   }
   return box;
+}
+/* --- Paso Futgal: titular/suplente, dorsal, portero y capitán, y grabar con la función futgal-alineacion --- */
+const convEscribe = () => !!(S.config.convocatorias && S.config.convocatorias.futgalEscritura);
+const convPal = s => new Set(normTxt(s).split(" ").filter(w => w.length > 1 && !["de","del","la","las","los","da","do","das","dos","y","e"].includes(w)));
+function convMismo(a, b){ const A = convPal(a), B = convPal(b); if (!A.size || !B.size) return false; const [p, q] = A.size <= B.size ? [A, B] : [B, A]; return [...p].every(w => q.has(w)) && p.size >= Math.min(2, q.size); }
+async function convFut(accion, e, extra){
+  const {data, error} = await SB.functions.invoke("futgal-alineacion", {body:{accion, partidoId:e.partidoId, ...(extra || {})}});
+  if (error){ let msg = ""; try { msg = (await error.context.json()).error; } catch(_){} return {ok:false, error: msg || "No se pudo hablar con Futgal ahora. Prueba en un rato."}; }
+  return data || {ok:false, error:"Futgal no respondió."};
+}
+async function convFutAbrir(e, modo){
+  if (convBusy) return; convBusy = true;
+  await convGuardar(e);
+  ui.convFut = {eq:e.id, modo, cargando:"Entrando en Futgal…"}; render();
+  const F = ui.convFut;
+  try {
+    const r = await convFut("ver", e);
+    if (!r.ok){ F.error = r.error; F.bloqueado = r.bloqueado; return; }
+    F.info = r; const fj = r.jugadores || [];
+    F.filas = convMarcados(e.id).map(j => {
+      const f = fj.find(x => j.codp && x.codp === String(j.codp)) || fj.find(x => j.lic && x.codp === String(j.lic)) || fj.find(x => convMismo(x.nombre, j.futgal || j.nombre));
+      const base = {nombre:j.nombre, codp:f ? f.codp : (j.codp || ""), licencia:f ? f.licencia : "", tipoLic:f ? f.tipoLic : "", covid:f ? f.covid : "0"};
+      return {...base, dorsal:String(j.dorsal || (f && f.dorsal) || ""), rol:j.rol || (f && f.titular ? "T" : "S"), portero:j.portero !== undefined ? !!j.portero : !!(f && f.portero), capitan:j.capitan !== undefined ? !!j.capitan : !!(f && f.capitan), enFutgal:!!f};
+    });
+    for (const x of F.filas.filter(x => !x.enFutgal)){
+      F.cargando = "Buscando a " + x.nombre + " en Futgal…"; render();
+      const b = await convFut("buscar", e, {nombre:x.nombre});
+      const res = (b && b.resultados) || [];
+      const ok = res.filter(y => convMismo(y.nombre, x.nombre));
+      if (ok.length === 1) Object.assign(x, {codp:ok[0].codp, licencia:ok[0].licencia, tipoLic:ok[0].tipoLic, covid:ok[0].covid, enFutgal:true});
+      else x.opciones = res;
+    }
+  } finally { F.cargando = null; convBusy = false; render(); }
+}
+function convFutErrores(filas){
+  const usa = filas.filter(x => x.codp && x.rol !== "N"), T = usa.filter(x => x.rol === "T"), S = usa.filter(x => x.rol === "S"), err = [];
+  if (!T.length) err.push("Marca a los titulares.");
+  if (T.length > 5) err.push("Como mucho 5 titulares.");
+  if (S.length > 7) err.push("Como mucho 7 suplentes.");
+  if (T.filter(x => x.portero).length !== 1) err.push("Tiene que haber un portero titular, y solo uno.");
+  const ds = usa.map(x => String(x.dorsal).trim());
+  if (ds.some(d => !/^\d{1,2}$/.test(d))) err.push("Falta algún dorsal.");
+  else if (new Set(ds).size !== ds.length) err.push("Hay dorsales repetidos.");
+  if (T.length && T.length < 3) err.push("Futgal pide al menos 3 titulares.");
+  return err;
+}
+async function convFutGrabar(e){
+  const F = ui.convFut; const err = convFutErrores(F.filas); if (err.length){ toast(err[0]); return; }
+  if (convEscribe() && !confirm("Se grabará en Futgal y lo verá el árbitro. ¿Seguimos?")) return;
+  convBusy = true; F.cargando = convEscribe() ? "Grabando en Futgal…" : "Preparando (modo prueba)…"; render();
+  try {
+    const usa = F.filas.filter(x => x.codp && x.rol !== "N");
+    const r = await convFut("grabar", e, {jugadores: usa.map(x => ({codp:x.codp, nombre:x.nombre, dorsal:String(x.dorsal).trim(), rol:x.rol, portero:!!x.portero, capitan:!!x.capitan, licencia:x.licencia, tipoLic:x.tipoLic, covid:x.covid}))});
+    F.resultado = r;
+    if (r.ok){
+      const L = CV.listas[e.id]; const by = new Map(F.filas.map(x => [x.nombre, x]));
+      L.js.forEach(j => { const x = by.get(j.nombre); if (x){ Object.assign(j, {codp:x.codp, dorsal:String(x.dorsal), rol:x.rol, portero:!!x.portero, capitan:!!x.capitan}); if (x.rol === "N") j.marcado = false; } });
+      const ahora = new Date().toISOString();
+      await convGuardar(e, F.modo === "confirmada" ? {estado:"confirmada", confirmada_at:ahora} : {estado:"futgal", futgal_at:ahora});
+      toast(r.simulado ? "Modo prueba: no se ha grabado nada en Futgal." : F.modo === "confirmada" ? "Alineación confirmada en Futgal." : "Convocatoria grabada en Futgal.");
+      if (F.modo === "confirmada") ui.convConfirmar = false;
+      ui.convFut = r.simulado ? F : null; if (!r.simulado) await convCargar();
+    }
+  } finally { F.cargando = null; convBusy = false; render(); }
+}
+function convFutPanel(e){
+  const F = ui.convFut;
+  const card = h("div", {class:"card"}, h("div", {class:"row", style:"justify-content:space-between"}, h("h3", {style:"margin:0"}, "Alineación para Futgal"), h("span", {class:"pill " + (convEscribe() ? "steel" : "warn")}, convEscribe() ? "Graba en Futgal" : "Modo prueba")));
+  if (F.cargando){ card.append(h("p", {class:"meta", style:"margin:0"}, F.cargando)); return card; }
+  if (F.error){
+    card.append(h("div", {class:"banner", style:"margin:0"}, F.error),
+      h("div", {class:"row"},
+        h("button", {class:"btn", type:"button", onclick: async () => { const ahora = new Date().toISOString(); await convGuardar(e, F.modo === "confirmada" ? {estado:"confirmada", confirmada_at:ahora} : {estado:"futgal", futgal_at:ahora}); ui.convFut = null; ui.convConfirmar = false; toast("Guardado en la app. Futgal hay que hacerlo a mano."); convCargar(); }}, "Guardar solo en la app"),
+        h("a", {class:"btn ghost", href:FUTGAL_INTRANET, target:"_blank", rel:"noopener"}, "Abrir Futgal"),
+        h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convFut = null; render(); }}, "Cerrar")));
+    return card;
+  }
+  if (F.resultado && F.resultado.simulado){
+    const r = F.resultado;
+    card.append(h("div", {class:"banner", style:"margin:0"}, "Modo prueba: esto es lo que se grabaría en Futgal. No se ha enviado nada."),
+      h("p", {style:"margin:0"}, h("strong", null, "Titulares: "), (r.titulares || []).join(" · ")),
+      h("p", {style:"margin:0"}, h("strong", null, "Suplentes: "), (r.suplentes || []).join(" · ") || "ninguno"),
+      h("div", {class:"row"}, h("button", {class:"btn ghost", type:"button", onclick:() => { F.resultado = null; render(); }}, "Volver"), h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convFut = null; render(); convCargar(); }}, "Cerrar")));
+    return card;
+  }
+  const fs = F.filas || [], usa = fs.filter(x => x.codp && x.rol !== "N");
+  const nT = usa.filter(x => x.rol === "T").length, nS = usa.filter(x => x.rol === "S").length;
+  card.append(h("p", {class:"meta", style:"margin:0"}, (F.info ? (F.info.equipos || []).join(" – ") + " · " : "") + "Titulares " + nT + "/5 · Suplentes " + nS + "/7. Marca un portero titular y el capitán."));
+  const seg = (x, k, l) => h("button", {class:"chip-btn", type:"button", "aria-pressed": x.rol === k ? "true" : "false", onclick:() => { x.rol = k; if (k !== "T" && x.portero && k === "N") x.portero = false; render(); }}, l);
+  card.append(h("div", {class:"conv-list"}, fs.map(x => h("div", {class:"conv-row", style:"flex-wrap:wrap;cursor:default"},
+    h("span", {class:"conv-n"}, x.nombre, x.codp ? null : h("span", {class:"meta"}, " · no está en Futgal")),
+    x.codp ? [
+      h("div", {class:"chips", style:"gap:4px"}, seg(x, "T", "Titular"), seg(x, "S", "Suplente"), seg(x, "N", "No va")),
+      h("input", {type:"number", inputmode:"numeric", min:"0", max:"99", value:x.dorsal, placeholder:"Dorsal", "aria-label":"Dorsal de " + x.nombre, style:"width:72px", oninput:(ev) => { x.dorsal = ev.target.value.slice(0, 2); }, onchange:() => render()}),
+      h("label", {class:"row", style:"gap:4px;font-size:14px"}, h("input", {type:"checkbox", checked:!!x.portero, onchange:(ev) => { x.portero = ev.target.checked; render(); }}), "Portero"),
+      h("label", {class:"row", style:"gap:4px;font-size:14px"}, h("input", {type:"radio", name:"cv-cap", checked:!!x.capitan, onchange:() => { fs.forEach(y => y.capitan = false); x.capitan = true; render(); }}), "Capitán")
+    ] : (x.opciones && x.opciones.length ? h("select", {"aria-label":"Licencia de " + x.nombre, onchange:(ev) => { const o = x.opciones.find(y => y.codp === ev.target.value); if (o){ Object.assign(x, {codp:o.codp, licencia:o.licencia, tipoLic:o.tipoLic, covid:o.covid, enFutgal:true, rol:"S"}); render(); } }},
+        h("option", {value:""}, "¿Cuál es en Futgal?"), x.opciones.map(o => h("option", {value:o.codp}, o.nombre))) : h("span", {class:"meta"}, "No se encontró su licencia: no irá en Futgal."))))));
+  const err = convFutErrores(fs);
+  card.append(...[err.length ? h("p", {class:"meta", style:"margin:0;color:var(--warn,#b45309)"}, err.join(" ")) : null,
+    F.resultado && !F.resultado.ok ? h("div", {class:"banner", style:"margin:0"}, F.resultado.error || "Futgal no lo ha aceptado.") : null,
+    h("div", {class:"row"},
+      h("button", {class:"btn", type:"button", disabled:convBusy, onclick:() => convFutGrabar(e)}, convEscribe() ? (F.modo === "confirmada" ? "Confirmar en Futgal" : "Grabar en Futgal") : "Probar (no graba)"),
+      h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convFut = null; render(); }}, "Cancelar")),
+    h("p", {class:"meta", style:"margin:0"}, "Lo que se graba en Futgal lo ve el árbitro. El día del partido puedes cambiarlo con «Confirmar alineación» mientras el árbitro no la haya descargado.")].filter(Boolean));
+  return card;
 }
 function convAnadir(e){
   const nom = val("cv-nuevo"); if (!nom){ toast("Escribe el nombre."); return; }

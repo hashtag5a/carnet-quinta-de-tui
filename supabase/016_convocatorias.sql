@@ -55,7 +55,7 @@ $$ select jsonb_build_object('email', panel_email(), 'super', panel_super(),
 -- Lo que necesita la pantalla del entrenador, en una sola llamada.
 create or replace function conv_mis_equipos() returns jsonb language plpgsql stable security definer set search_path to 'public' as
 $$
-declare out jsonb := '[]'::jsonb; e record; pid text; pdata jsonb; wk date; fsel jsonb; fid text; fdoc jsonb; pab jsonb; conv jsonb; pl jsonb;
+declare out jsonb := '[]'::jsonb; e record; pid text; pdata jsonb; wk date; fsel jsonb; fid text; fdoc jsonb; pab jsonb; conv jsonb; pl jsonb; dors jsonb;
 begin
   if not (panel_super() or conv_activo()) then return jsonb_build_object('activo', false, 'equipos', '[]'::jsonb); end if;
   fsel := coalesce((select data from panel_docs where col = 'config' and id = 'fondo_finde'), '{}'::jsonb);
@@ -72,10 +72,17 @@ begin
       select data into pab from panel_docs where col = 'pabellones' and id = pdata->>'pabellonId';
       select to_jsonb(c) into conv from convocatorias c where c.id = pid;
     end if;
+    -- Último dorsal de cada jugador en este equipo (por licencia o, si no hay, por nombre), para proponerlo.
+    select coalesce(jsonb_object_agg(k, d), '{}'::jsonb) into dors from (
+      select distinct on (k) k, d from (
+        select coalesce(nullif(j->>'lic', ''), lower(j->>'nombre')) k, j->>'dorsal' d, c.fecha, c.updated_at
+        from convocatorias c, jsonb_array_elements(c.jugadores) j
+        where c.equipo_id = e.id and c.id is distinct from pid and coalesce(j->>'dorsal', '') <> '') x
+      order by k, fecha desc nulls last, updated_at desc) y;
     select coalesce(jsonb_agg(j order by j->>'nombre'), '[]'::jsonb) into pl
       from conv_plantillas cp, jsonb_array_elements(cp.jugadores) j where cp.equipo_id = e.id;
     out := out || jsonb_build_object('id', e.id, 'nombre', e.data->>'nombre', 'categoria', e.data->>'categoria',
-      'partidoId', pid, 'partido', pdata, 'pabellon', pab->>'nombre', 'fondo', fdoc, 'plantilla', pl, 'convocatoria', conv);
+      'partidoId', pid, 'partido', pdata, 'pabellon', pab->>'nombre', 'fondo', fdoc, 'plantilla', pl, 'convocatoria', conv, 'dorsales', dors);
   end loop;
   return jsonb_build_object('activo', conv_activo(), 'equipos', out,
     'club', (select coalesce(jsonb_agg(distinct jsonb_build_object('nombre', j->>'nombre', 'lic', j->>'lic', 'equipo', cp.categoria)), '[]'::jsonb)
