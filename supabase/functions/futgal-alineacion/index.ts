@@ -100,6 +100,24 @@ function formFutgal(h: string): [string, string][] {
   return out;
 }
 
+// Equipo técnico que ofrece Futgal para este partido: cada desplegable con su valor actual y sus opciones.
+const ROLES: Record<string, string> = { entrenador: "Entrenador", entrenador2: "2º entrenador", auxiliar2: "Auxiliar", delegados_equipo: "Delegado", delegados_campo: "Delegado de campo" };
+const bonito = (s: string) => { const t = s.includes(",") ? s.split(",").slice(1).join(" ").trim() + " " + s.split(",")[0].trim() : s; return t.toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Da|Do|Das|Dos|E|Y)\b/g, w => w.toLowerCase()).replace(/\s+/g, " ").trim(); };
+function tecnicosFutgal(h: string) {
+  const vals = new Map(formFutgal(h));
+  const i = h.search(/<form[^>]*name="NFG_Mov"/); if (i < 0) return [];
+  const f = h.slice(i, h.indexOf("</form>", i));
+  const out: any[] = [];
+  for (const m of f.matchAll(/<select[\s\S]*?<\/select>/gi)) {
+    const t = m[0]; const campo = (t.match(/name="([^"]+)"/) || [])[1]; if (!campo) continue;
+    const lab = clean((f.match(new RegExp(`<label[^>]*for="${campo}"[^>]*>([\\s\\S]*?)<\/label>`)) || [])[1] || "");
+    const opciones: { v: string; n: string }[] = [];
+    for (const o of t.matchAll(/<option[^>]*value="([^"]*)"[^>]*>([\s\S]*?)<\/option>/gi)) if (!opciones.some(x => x.v === o[1])) opciones.push({ v: o[1], n: o[1] === "0" ? "No presenta" : bonito(clean(o[2])) });
+    out.push({ campo, rol: ROLES[campo] || lab || campo, valor: vals.get(campo) || "0", opciones });
+  }
+  return out;
+}
+
 const BLOQUEOS: [RegExp, string][] = [
   [/obtenida por el\/la (?:á|&aacute;|a)rbitro/i, "El árbitro ya ha descargado la alineación: ahora solo la puede cambiar él en el acta."],
   [/No es posible realizar la alineaci(?:ó|&oacute;|o)n previa/i, "Este partido no admite alineación previa en Futgal: hay que dar las licencias al árbitro."],
@@ -144,7 +162,7 @@ Deno.serve(async (req) => {
 
     if (accion === "ver") {
       const { jug } = await leer();
-      return json({ ok: true, ...info, jugadores: jug });
+      return json({ ok: true, ...info, jugadores: jug, tecnicos: tecnicosFutgal(alin) });
     }
 
     if (accion === "buscar") {
@@ -178,6 +196,8 @@ Deno.serve(async (req) => {
       if (new Set(ds).size !== ds.length) errores.push("Hay dorsales repetidos.");
       if (sel.some(j => !/^\d+$/.test(String(j.codp || "")))) errores.push("Hay jugadores sin licencia de Futgal.");
       if (sel.filter(j => j.capitan).length > 1) errores.push("Solo puede haber un capitán.");
+      const tec: Record<string, string> = body.tecnicos && typeof body.tecnicos === "object" ? body.tecnicos : {};
+      if (tec.entrenador && tec.entrenador !== "0" && tec.entrenador2 && tec.entrenador2 === tec.entrenador) errores.push("Los dos entrenadores no pueden ser la misma persona.");
       if (errores.length) return json({ ok: false, error: errores.join(" ") });
       const { jug: antes, esquema } = await leer();
       const prev = new Map(antes.map(j => [j.codp, j]));
@@ -190,7 +210,7 @@ Deno.serve(async (req) => {
       for (const p of porteros) q.push(["porteros", p]);
       q.push(["porteros_nuevos", ""], ["capitan_nuevos", ""]);
       const cap = String((sel.find(j => j.capitan) || {}).codp || "");
-      for (const [k, val] of formFutgal(alin)) q.push([k, k === "capitan" ? cap : val]);
+      for (const [k, val] of formFutgal(alin)) q.push([k, k === "capitan" ? cap : (ROLES[k] && /^\d+$/.test(String(tec[k] ?? ""))) ? String(tec[k]) : val]);
       q.push(["cod_esquema", esquema]);
       const envio = q.map(([k, val]) => encodeURIComponent(k) + "=" + encodeURIComponent(val)).join("&");
       const resumen = { titulares: T.map(j => `${j.dorsal} ${j.nombre || prev.get(String(j.codp))?.nombre || j.codp}${j.portero ? " (portero)" : ""}${j.capitan ? " (capitán)" : ""}`), suplentes: S.map(j => `${j.dorsal} ${j.nombre || prev.get(String(j.codp))?.nombre || j.codp}${j.portero ? " (portero)" : ""}${j.capitan ? " (capitán)" : ""}`) };
