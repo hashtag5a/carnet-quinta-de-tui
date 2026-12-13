@@ -2,3 +2,7 @@
 -- pg_cron «cluber-telegram»: '5-59/20 6-23 * * *' (5 min después de cada revisión de cluber-campana), solo de 8:00 a 23:59 en Madrid.
 -- Desde el 13/12/2026 avisa al momento (antes, una vez al día a las 21:00). Solo envía si hay compradores nuevos desde el último aviso.
 -- Estado en panel_docs config/cluber_telegram (ultimo = hora del último aviso).
+-- 13/12/2026: email automático al comprador que aún no está en la app (columna cluber_pagos.email_at).
+--   Se envía con la plantilla «Invite» de Supabase Auth (SMTP del club, administracion@), personalizada en español
+--   con {{ .Data.nombre }} y {{ .Data.tipo }}; el botón lleva a la app (entra con código), no al enlace de invitación.
+--   admin_cluber_sin_alta: «cuenta» solo si ya inició sesión alguna vez (el invite crea el usuario antes).
