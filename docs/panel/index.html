@@ -2827,6 +2827,8 @@ function convEquipo(e){
   const L = CV.listas[e.id]; const js = L.js;
   const est = (e.convocatoria && e.convocatoria.estado) || "borrador";
   const hoy = e.partido && e.partido.fecha === today();
+  const FR = ui.convFut && ui.convFut.eq === e.id && ui.convFut.resultado;
+  if (FR && FR.ok && !FR.simulado){ box.append(convFutPanel(e)); return box; }
   if (est === "futgal" && !ui.convConfirmar){
     box.append(h("div", {class:"banner", style:"margin:0"}, hoy ? "Hoy es el partido: confirma la alineación definitiva." : "Convocatoria lista para Futgal. El día del partido podrás confirmar la alineación."),
       h("div", {class:"row"}, h("button", {class:"btn", type:"button", onclick:() => { ui.convConfirmar = true; render(); }}, "Confirmar alineación")));
@@ -2990,13 +2992,13 @@ async function convFutGrabar(e){
       await convGuardar(e, F.modo === "confirmada" ? {estado:"confirmada", confirmada_at:ahora} : {estado:"futgal", futgal_at:ahora});
       toast(r.simulado ? "Modo prueba: no se ha grabado nada en Futgal." : F.modo === "confirmada" ? "Alineación confirmada en Futgal." : "Convocatoria grabada en Futgal.");
       if (F.modo === "confirmada") ui.convConfirmar = false;
-      ui.convFut = r.simulado ? F : null; if (!r.simulado) await convCargar();
-    }
-  } finally { F.cargando = null; convBusy = false; render(); }
+    } else toast("No se ha grabado en Futgal.");
+  } catch(err){ F.resultado = {ok:false, error:"No se pudo hablar con Futgal: " + ((err && err.message) || "error de conexión")}; toast("No se ha grabado en Futgal."); }
+  finally { F.cargando = null; convBusy = false; render(); setTimeout(() => { const el = document.getElementById("conv-fut"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 50); }
 }
 function convFutPanel(e){
   const F = ui.convFut;
-  const card = h("div", {class:"card"}, h("div", {class:"row", style:"justify-content:space-between"}, h("h3", {style:"margin:0"}, "Alineación para Futgal"), h("span", {class:"pill " + (convEscribe() ? "steel" : "warn")}, convEscribe() ? "Graba en Futgal" : "Modo prueba")));
+  const card = h("div", {class:"card", id:"conv-fut"}, h("div", {class:"row", style:"justify-content:space-between"}, h("h3", {style:"margin:0"}, "Alineación para Futgal"), h("span", {class:"pill " + (convEscribe() ? "steel" : "warn")}, convEscribe() ? "Graba en Futgal" : "Modo prueba")));
   if (F.cargando){ card.append(h("p", {class:"meta", style:"margin:0"}, F.cargando)); return card; }
   if (F.error){
     card.append(h("div", {class:"banner", style:"margin:0"}, F.error),
@@ -3004,6 +3006,20 @@ function convFutPanel(e){
         h("button", {class:"btn", type:"button", onclick: async () => { const ahora = new Date().toISOString(); await convGuardar(e, F.modo === "confirmada" ? {estado:"confirmada", confirmada_at:ahora} : {estado:"futgal", futgal_at:ahora}); ui.convFut = null; ui.convConfirmar = false; toast("Guardado en la app. Futgal hay que hacerlo a mano."); convCargar(); }}, "Guardar solo en la app"),
         h("a", {class:"btn ghost", href:FUTGAL_INTRANET, target:"_blank", rel:"noopener"}, "Abrir Futgal"),
         h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convFut = null; render(); }}, "Cerrar")));
+    return card;
+  }
+  // Resultado de grabar de verdad: bien (comprobado en Futgal) o mal (hay que hacerlo a mano).
+  if (F.resultado && !F.resultado.simulado){
+    const r = F.resultado, ok = !!r.ok;
+    card.append(...[h("div", {style:"border-radius:12px;padding:14px 16px;color:#fff;background:" + (ok ? "#1f7a3a" : "#b42318")},
+        h("div", {style:"font-size:22px;font-weight:700"}, ok ? "✓ Grabado en Futgal" : "✗ No se ha grabado en Futgal"),
+        h("div", {style:"margin-top:4px"}, ok ? "Lo he comprobado en Futgal: la alineación está guardada y es la que verá el árbitro." : (r.error || "Futgal no lo ha aceptado.") + " Entra en Futgal y hazlo a mano.")),
+      r.titulares ? h("p", {style:"margin:0"}, h("strong", null, "Titulares: "), (r.titulares || []).join(" · ")) : null,
+      r.suplentes ? h("p", {style:"margin:0"}, h("strong", null, "Suplentes: "), (r.suplentes || []).join(" · ") || "ninguno") : null,
+      h("div", {class:"row"},
+        ok ? null : h("button", {class:"btn", type:"button", onclick:() => { F.resultado = null; convFutGrabar(e); }}, "Reintentar"),
+        h("a", {class:"btn" + (ok ? " ghost" : ""), href:FUTGAL_INTRANET, target:"_blank", rel:"noopener"}, ok ? "Ver en Futgal" : "Hacerlo a mano en Futgal"),
+        h("button", {class:"btn ghost", type:"button", onclick:() => { if (ok){ ui.convFut = null; convCargar(); } else F.resultado = null; render(); }}, ok ? "Cerrar" : "Volver"))].filter(Boolean));
     return card;
   }
   if (F.resultado && F.resultado.simulado){
@@ -3029,7 +3045,7 @@ function convFutPanel(e){
         h("option", {value:""}, "¿Cuál es en Futgal?"), x.opciones.map(o => h("option", {value:o.codp}, o.nombre))) : h("span", {class:"meta"}, "No se encontró su licencia: no irá en Futgal."))))));
   const err = convFutErrores(fs);
   card.append(...[err.length ? h("p", {class:"meta", style:"margin:0;color:var(--warn,#b45309)"}, err.join(" ")) : null,
-    F.resultado && !F.resultado.ok ? h("div", {class:"banner", style:"margin:0"}, F.resultado.error || "Futgal no lo ha aceptado.") : null,
+
     h("div", {class:"row"},
       h("button", {class:"btn", type:"button", disabled:convBusy, onclick:() => convFutGrabar(e)}, convEscribe() ? (F.modo === "confirmada" ? "Confirmar en Futgal" : "Grabar en Futgal") : "Probar (no graba)"),
       h("button", {class:"btn ghost", type:"button", onclick:() => { ui.convFut = null; render(); }}, "Cancelar")),
