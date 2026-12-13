@@ -2412,7 +2412,33 @@ const MARCA_V = "1";
 async function fondoDe(f, url){
   if (!f) return null;
   const [img, ms, mp, mc] = await Promise.all([fondoImg(url)].concat(f.marca ? ["story","post","cuadrado"].map(n => fondoImg("fondos/marca-" + n + ".png?v=" + MARCA_V)) : []));
-  return {img, dim: f.dim, vineta: f.vineta !== false, marca: f.marca ? {story:ms, post:mp, cuadrado:mc} : null};
+  return {img, dim: f.dim, vineta: f.vineta !== false, video: f.video || null, marca: f.marca ? {story:ms, post:mp, cuadrado:mc} : null};
+}
+// Vídeo con el fondo en movimiento: el cartel se pinta una vez como capa transparente y encima de cada
+// fotograma del vídeo de fondo. Se graba en tiempo real con MediaRecorder (MP4 si el navegador puede).
+function tipoVideo(){
+  for (const t of ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"]) if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  return null;
+}
+function cargarVideo(url){
+  return new Promise((ok, ko) => { const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.playsInline = true; v.loop = true; v.preload = "auto";
+    v.oncanplaythrough = () => ok(v); v.onerror = () => ko(new Error("video")); v.src = url; v.load(); });
+}
+async function grabarVideo(pintar, W, H, segundos, onPct){
+  const tipo = tipoVideo(); if (!tipo) throw new Error("Este navegador no puede grabar vídeo.");
+  const v = await cargarVideo(fondoActual.video);
+  const capa = document.createElement("canvas"); soloCapa = true; try { pintar(capa); } finally { soloCapa = false; }
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+  const paint = () => { bgDraw(c, W, H, v); c.drawImage(capa, 0, 0, W, H); };
+  paint();
+  const stream = cv.captureStream(30), rec = new MediaRecorder(stream, {mimeType: tipo, videoBitsPerSecond: 8000000}), trozos = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
+  const fin = new Promise(ok => rec.onstop = ok);
+  await v.play(); v.currentTime = 0;
+  rec.start(500); const t0 = performance.now(); let raf;
+  await new Promise(ok => { const loop = () => { paint(); const el = (performance.now() - t0) / 1000; if (onPct) onPct(Math.min(1, el / segundos)); if (el >= segundos) return ok(); raf = requestAnimationFrame(loop); }; loop(); });
+  cancelAnimationFrame(raf); rec.stop(); await fin; v.pause(); stream.getTracks().forEach(t => t.stop());
+  return {blob: new Blob(trozos, {type: tipo.split(";")[0]}), ext: tipo.startsWith("video/mp4") ? "mp4" : "webm"};
 }
 async function cargarEscudos(data){
   await Promise.all(data.matches.flatMap(m => [m.home, m.away]).map(async t => { t.img = await crestImg(t.logo); }));
@@ -2455,6 +2481,7 @@ function viewAuto(){
   if (ui.fondo && !(S.fondos || {})[ui.fondo]) ui.fondo = "";
   if (ui.dlKey !== ui.weekend + ui.formato){ ui.dlKey = ui.weekend + ui.formato; ui.dlNext = 0; }
   const hk = ui.weekend;
+  const fondoSel = ui.fondo ? (S.fondos || {})[ui.fondo] : null;
   const header = ui.header[hk] ?? data.defHeader;
   const canvas = h("canvas", {id:"poster", width:"1080", height: esPost ? String(altoPost) : "1920", role:"img", "aria-label":"Cartel del calendario " + header});
   main.append(
@@ -2487,6 +2514,8 @@ function viewAuto(){
             esPost && pages.length > 1 ? (movil ? h("button", {class:"btn", type:"button", onclick:() => guardarSiguiente()}, (ui.dlNext || 0) < pages.length ? "Guardar imagen " + ((ui.dlNext || 0) + 1) + " de " + pages.length : "✓ Guardadas las " + pages.length + " · otra vez")
                    : h("button", {class:"btn", type:"button", onclick:() => downloadAll()}, "Descargar las " + pages.length + " (ZIP)")) : null,
             h("button", {class:"btn ghost", type:"button", onclick:() => go("manual")}, "Hacerlo a mano")),
+          fondoSel && fondoSel.video ? h("div", {class:"row"}, h("button", {class:"btn", type:"button", id:"vid-btn", onclick:() => guardarVideo()}, esPost && pages.length > 1 ? "Guardar vídeo de esta imagen" : "Guardar vídeo (fondo en movimiento)"),
+            h("span", {class:"meta"}, "Este fondo se mueve: el vídeo dura " + SEG_VIDEO + " s y tarda eso en crearse. La imagen fija sigue disponible arriba.")) : null,
           null)),
       h("div", {class:"poster"}, canvas)));
   setTimeout(draw, 0);
@@ -2524,6 +2553,20 @@ function viewAuto(){
     await Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]);
     const cv = document.createElement("canvas"); drawPost(cv, pageHeader(pages[i]), {matches: pages[i].matches}, altoPost);
     if (await guardar(await blobDe(cv), nombre(i))){ ui.dlNext = i + 1; ui.pagina = i; toast("Imagen " + (i + 1) + " de " + pages.length + " guardada."); render(); }
+  }
+  async function guardarVideo(){
+    if (!dl){ toast("Las descargas no están disponibles en esta vista."); return; }
+    const b = document.getElementById("vid-btn"); if (b && b.disabled) return;
+    await Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]);
+    if (!fondoActual || !fondoActual.video) return;
+    const hd = ui.header[hk] ?? data.defHeader, pg = pages[ui.pagina];
+    const pintar = cv => esPost ? drawPost(cv, pageHeader(pg), {matches: pg.matches}, altoPost) : drawStory(cv, hd, data);
+    const txt = b ? b.textContent : ""; if (b) b.disabled = true;
+    try {
+      const r = await grabarVideo(pintar, 1080, esPost ? altoPost : 1920, SEG_VIDEO, p => { if (b) b.textContent = "Creando vídeo… " + Math.round(p * 100) + " %"; });
+      if (await guardar(r.blob, nombre(ui.pagina).replace(/\.png$/, "." + r.ext))) toast("Vídeo guardado" + (r.ext === "webm" ? " (WebM: si Instagram no lo acepta, créalo desde un iPhone o un Chrome actualizado)." : "."));
+    } catch (e){ toast(e && e.message && !/video/.test(e.message) ? e.message : "No se pudo crear el vídeo."); }
+    finally { if (b){ b.disabled = false; b.textContent = txt; } }
   }
   // Ordenador: un ZIP con todas.
   async function downloadAll(){
@@ -2572,10 +2615,14 @@ const rad = d => d * Math.PI / 180;
 function setLS(c, v){ try { c.letterSpacing = v + "px"; } catch {} }
 // Fondo temático elegido en Generar (debajo del diseño, sin tocar los colores de A Quinta).
 let fondoActual = null; // {img, dim}
-function bgDraw(c, W, H){
+const SEG_VIDEO = 10;
+let soloCapa = false; // true: el cartel se pinta sin fondo (capa transparente para el vídeo)
+function bgDraw(c, W, H, frame){
+  if (soloCapa){ c.clearRect(0,0,W,H); return; }
   c.fillStyle = "#0c0c0c"; c.fillRect(0,0,W,H);
-  if (fondoActual && fondoActual.img){
-    const im = fondoActual.img, k = Math.max(W / im.width, H / im.height);
+  if (fondoActual && (frame || fondoActual.img)){
+    const im = frame || fondoActual.img, iw = im.videoWidth || im.width, ih = im.videoHeight || im.height, k = Math.max(W / iw, H / ih);
+    c.drawImage(im, (W - iw*k)/2, (H - ih*k)/2, iw*k, ih*k);
     c.drawImage(im, (W - im.width*k)/2, (H - im.height*k)/2, im.width*k, im.height*k);
     c.fillStyle = "rgba(12,12,12," + (fondoActual.dim ?? 0.35) + ")"; c.fillRect(0,0,W,H);
     if (fondoActual.vineta){
