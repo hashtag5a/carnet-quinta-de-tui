@@ -1,4 +1,4 @@
-// Aviso diario (21:00, hora de Madrid) en el grupo de Telegram del club si hay nuevos compradores del carnet en Cluber
+// Aviso al momento (5 min después de cada revisión de Cluber) en el grupo de Telegram del club si hay nuevos compradores del carnet en Cluber
 // desde el último aviso. Un mensaje por persona con su enlace de WhatsApp ya escrito (no hace falta entrar en la app) (sin enlace a la app: desde Telegram no hay sesión iniciada).
 // Usa el mismo bot y grupo que telegram-aviso (panel_docs mails/_telegram). Guarda la hora del último aviso en panel_docs config/cluber_telegram.
 import { createClient } from "jsr:@supabase/supabase-js@2";
