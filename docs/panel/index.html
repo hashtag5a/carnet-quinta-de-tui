@@ -2424,6 +2424,19 @@ function cargarVideo(url){
   return new Promise((ok, ko) => { const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.playsInline = true; v.loop = true; v.preload = "auto";
     v.oncanplaythrough = () => ok(v); v.onerror = () => ko(new Error("video")); v.src = url; v.load(); });
 }
+// Vista previa en movimiento: mientras el lienzo siga en pantalla, se repinta con cada fotograma del vídeo de fondo.
+let vistaId = 0;
+async function animarVista(cv, pintar){
+  const id = ++vistaId; let v;
+  try { v = await cargarVideo(fondoActual.video); } catch { return; }
+  if (id !== vistaId || !cv.isConnected) return;
+  const capa = document.createElement("canvas"); soloCapa = true; try { pintar(capa); } finally { soloCapa = false; }
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height, f = fondoActual;
+  try { await v.play(); } catch { return; }
+  const loop = () => { if (id !== vistaId || !cv.isConnected){ v.pause(); v.removeAttribute("src"); v.load(); return; }
+    const prev = fondoActual; fondoActual = f; bgDraw(c, W, H, v); fondoActual = prev; c.drawImage(capa, 0, 0, W, H); requestAnimationFrame(loop); };
+  loop();
+}
 async function grabarVideo(pintar, W, H, segundos, onPct){
   const tipo = tipoVideo(); if (!tipo) throw new Error("Este navegador no puede grabar vídeo.");
   const v = await cargarVideo(fondoActual.video);
@@ -2514,8 +2527,9 @@ function viewAuto(){
             esPost && pages.length > 1 ? (movil ? h("button", {class:"btn", type:"button", onclick:() => guardarSiguiente()}, (ui.dlNext || 0) < pages.length ? "Guardar imagen " + ((ui.dlNext || 0) + 1) + " de " + pages.length : "✓ Guardadas las " + pages.length + " · otra vez")
                    : h("button", {class:"btn", type:"button", onclick:() => downloadAll()}, "Descargar las " + pages.length + " (ZIP)")) : null,
             h("button", {class:"btn ghost", type:"button", onclick:() => go("manual")}, "Hacerlo a mano")),
-          fondoSel && fondoSel.video ? h("div", {class:"row"}, h("button", {class:"btn", type:"button", id:"vid-btn", onclick:() => guardarVideo()}, esPost && pages.length > 1 ? "Guardar vídeo de esta imagen" : "Guardar vídeo (fondo en movimiento)"),
-            h("span", {class:"meta"}, "Este fondo se mueve: el vídeo dura " + SEG_VIDEO + " s y tarda eso en crearse. La imagen fija sigue disponible arriba.")) : null,
+          fondoSel && fondoSel.video ? h("div", {class:"banner", style:"margin:12px 0 0"},
+            h("div", null, h("b", null, "Este fondo se mueve. "), "Guarda el cartel como vídeo de " + SEG_VIDEO + " s (tarda eso en crearse)."),
+            h("button", {class:"btn", type:"button", id:"vid-btn", style:"margin-top:8px", onclick:() => guardarVideo()}, esPost && pages.length > 1 ? "Guardar vídeo de esta imagen" : "Guardar vídeo")) : null,
           null)),
       h("div", {class:"poster"}, canvas)));
   setTimeout(draw, 0);
@@ -2525,8 +2539,9 @@ function viewAuto(){
     const cv = document.getElementById("poster"); if (!cv) return;
     const hd = ui.header[hk] ?? data.defHeader;
     Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]).then(() => {
-      if (esPost){ const pg = pages[ui.pagina]; if (pg) drawPost(cv, pageHeader(pg), {matches: pg.matches}, altoPost); }
-      else drawStory(cv, hd, data);
+      const pintar = c2 => { if (esPost){ const pg = pages[ui.pagina]; if (pg) drawPost(c2, pageHeader(pg), {matches: pg.matches}, altoPost); } else drawStory(c2, hd, data); };
+      pintar(cv);
+      if (fondoActual && fondoActual.video) animarVista(cv, pintar);
     });
   }
   function nombre(i){ return "a-quinta-" + ui.weekend + "-" + (esPost ? (ui.formato === "cuadrado" ? "1x1-" : "4x5-") + (i + 1) + "-de-" + pages.length : "story") + ".png"; }
