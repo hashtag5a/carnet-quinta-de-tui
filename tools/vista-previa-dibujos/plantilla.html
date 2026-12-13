@@ -39,7 +39,7 @@ async function interpretar(blob){
   if(!ia) throw new Error('sin IA');
   const lim = ia.limits ? await ia.limits() : {images: true};
   if(!lim || !lim.images) throw new Error('sin imágenes');
-  const r = await ia.json(Dibujos.PROMPT_MUNDO, {images: [blob], modelTier: 'quick'});
+  const r = await ia.json(Dibujos.PROMPT_MUNDO, {images: [blob]});
   return r;
 }
 function cerrar(m){ if(m.parentNode) m.parentNode.removeChild(m); }

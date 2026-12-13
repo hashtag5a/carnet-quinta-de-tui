@@ -186,6 +186,7 @@ function recortar(src, opc){
   const out = mk(bw + m * 2, bh + m * 2);
   ctx(out).drawImage(c, x0, y0, bw, bh, m, m, bw, bh); // el dibujo tal cual, sin borde
   out.hoja = entera;
+  out.rel = {x: (x0 - m) / W, y: (y0 - m) / H, w: (bw + m * 2) / W, h: (bh + m * 2) / H}; // dónde estaba en la hoja (0..1)
   return out;
 }
 function dilatar(m, W, H, r){
@@ -393,12 +394,20 @@ function mundoValido(m){
   m.rotulo = String(m.rotulo || '').slice(0, 12).toUpperCase();
   m.balon = !!m.balon && m.fondo === 'pista';
   m.que = String(m.que || '').slice(0, 60);
+  const caja = b => Array.isArray(b) && b.length === 4 && b.every(v => typeof v === 'number' && isFinite(v)) ? b.map(v => Math.round(Math.max(0, Math.min(1000, v)))) : null;
+  m.tipo = m.tipo === 'paisaje' ? 'paisaje' : 'figura'; m.contexto = m.contexto === true; m.caja = caja(m.caja); m.papel = caja(m.papel);
+  m.hoja = m.hoja === true; m.fondoNuevo = m.fondoNuevo === true;
   return m;
 }
-const PROMPT_MUNDO = `Eres el motor de una app que anima dibujos de niños de un club de fútbol sala. Mira el dibujo y decide en qué mundo y con qué movimiento debe cobrar vida lo que hay dibujado.
+const PROMPT_MUNDO = `Eres el motor de una app que da vida a dibujos de niños de un club de fútbol sala. Mira la imagen (puede ser una foto del papel encima de una mesa) y decide qué hay dibujado y cómo debe cobrar vida.
 Responde SOLO con un objeto JSON, sin texto alrededor:
-{"que":"frase corta en español de lo que ves, máximo 6 palabras","fondo":"uno de ${FONDOS.join('|')}","mov":"uno de ${MOVS.join('|')}","part":"uno de ${PARTS.join('|')}","rotulo":"onomatopeya corta en mayúsculas con signos de exclamación, máximo 10 letras"}
-Guía: fútbol o jugador -> pista+corre; esquí o trineo -> nieve+desliza; nadar, barco, pez -> agua+nada; avión, pájaro, superhéroe, cohete -> cielo o espacio + vuela; coche, bici, moto, tren, patinete -> ciudad o campo + rueda; perro, gato, caballo u otro animal de patas -> campo + galopa; baile, música, cumpleaños -> fiesta + baila; astronauta, planeta -> espacio + flota; playa, castillo de arena -> playa + salta. Si no está claro, campo + salta.`;
+{"que":"frase corta en español de lo que ves, máximo 6 palabras","tipo":"figura|paisaje","caja":[ymin,xmin,ymax,xmax],"contexto":true|false,"papel":[ymin,xmin,ymax,xmax],"fondo":"uno de ${FONDOS.join('|')}","mov":"uno de ${MOVS.join('|')}","part":"uno de ${PARTS.join('|')}","rotulo":"onomatopeya corta en mayúsculas con signos de exclamación, máximo 10 letras"}
+Coordenadas: enteros de 0 a 1000 sobre la imagen entera (0,0 arriba a la izquierda).
+- tipo: "figura" si hay un protagonista que se pueda mover (persona, animal, vehículo, pelota, monstruo…); "paisaje" si solo hay casas, paisaje, flores, objetos quietos o letras.
+- caja: rectángulo ajustado SOLO al protagonista (con lo que lleva: esquís, balón, bici…). Si hay varios personajes juntos, el principal o el grupo si se tocan. Si es paisaje, [0,0,0,0].
+- contexto: true si alrededor del protagonista el niño dibujó un fondo o escena (cielo, suelo, hierba, mar, montañas, sol, casa, árboles, portería…); false si el protagonista está solo en el papel en blanco (una raya de suelo no cuenta).
+- papel: rectángulo de la hoja de papel dentro de la foto; si es un escaneo o la hoja ocupa toda la imagen, [0,0,1000,1000].
+Guía del mundo: fútbol o jugador -> pista+corre; esquí o trineo -> nieve+desliza; nadar, barco, pez -> agua+nada; avión, pájaro, superhéroe, cohete -> cielo o espacio + vuela; coche, bici, moto, tren, patinete -> ciudad o campo + rueda; perro, gato, caballo u otro animal de patas -> campo + galopa; baile, música, cumpleaños -> fiesta + baila; astronauta, planeta -> espacio + flota; playa, castillo de arena -> playa + salta; paisaje de nieve -> part nieve; noche o estrellas -> part estrellas; otoño o árboles -> part hojas. Si no está claro, campo + salta.`;
 function postura2(modo, t){
   if(modo === 'desliza') return {musloI: -0.45, musloD: -0.35, pantorrillaI: 0.8, pantorrillaD: 0.7, brazoI: -0.5 + 0.1 * Math.sin(t * 3), brazoD: -0.4 + 0.1 * Math.sin(t * 3), antebrazoI: -0.3, antebrazoD: -0.3, raiz: 0.22, cabeza: -0.12, bote: 0};
   if(modo === 'nada'){ const f = t * 5; return {brazoI: -1.6 * Math.sin(f), brazoD: 1.6 * Math.sin(f), antebrazoI: -0.3, antebrazoD: 0.3, musloI: 0.3 * Math.sin(f * 2), musloD: -0.3 * Math.sin(f * 2), pantorrillaI: 0.2, pantorrillaD: 0.2, raiz: 0, cabeza: 0.15 * Math.sin(f), bote: 0}; }
@@ -406,6 +415,227 @@ function postura2(modo, t){
   if(modo === 'baila'){ const s = Math.sin(t * 7), c = Math.cos(t * 7); return {brazoI: -0.7 * Math.max(0, s), brazoD: 0.7 * Math.max(0, -s), antebrazoI: -0.5 * c, antebrazoD: 0.5 * c, musloI: -0.35 * Math.max(0, s), musloD: 0.35 * Math.max(0, -s), pantorrillaI: 0.6 * Math.max(0, s), pantorrillaD: 0.6 * Math.max(0, -s), raiz: 0.12 * s, cabeza: -0.15 * s, bote: Math.abs(c) * 0.6}; }
   if(modo === 'rigido') return {bote: 0};
   return null;
+}
+
+/* ---------- el protagonista y su contexto ----------
+   La IA dice dónde está el protagonista (caja) y si el crío dibujó un fondo (contexto).
+   - figura sin fondo  -> se recorta y vive en un mundo nuevo
+   - figura con fondo  -> el fondo del crío se redibuja más bonito y la figura se anima encima
+   - sin figura        -> el dibujo entero se redibuja y se colorea */
+const caja1000 = (b, W, H) => { // [ymin, xmin, ymax, xmax] de 0 a 1000 -> píxeles
+  if(!Array.isArray(b) || b.length !== 4 || b.some(v => typeof v !== 'number' || !isFinite(v))) return null;
+  const [y0, x0, y1, x1] = b.map(v => Math.max(0, Math.min(1000, v)) / 1000);
+  if(x1 - x0 < 0.03 || y1 - y0 < 0.03) return null;
+  return {x: x0 * W, y: y0 * H, w: (x1 - x0) * W, h: (y1 - y0) * H};
+};
+function zona(src, r, mg){
+  const ex = r.w * (mg || 0), ey = r.h * (mg || 0);
+  const x = Math.max(0, r.x - ex), y = Math.max(0, r.y - ey), x1 = Math.min(src.width, r.x + r.w + ex), y1 = Math.min(src.height, r.y + r.h + ey);
+  const c = mk(x1 - x, y1 - y); ctx(c).drawImage(src, x, y, x1 - x, y1 - y, 0, 0, c.width, c.height);
+  c.zona = {x, y, w: x1 - x, h: y1 - y}; return c;
+}
+/* ia: {tipo, caja, papel, contexto} · opc: {hoja: dibujo entero, fondoNuevo: ignorar su fondo} */
+function preparar(original, ia, opc){
+  ia = ia || {}; opc = opc || {};
+  const pz = caja1000(ia.papel, original.width, original.height);
+  const conPapel = pz && pz.w * pz.h > original.width * original.height * 0.2 && pz.w * pz.h < original.width * original.height * 0.97;
+  const hoja = conPapel ? zona(original, pz, 0) : original;
+  const off = conPapel ? hoja.zona : {x: 0, y: 0};
+  let fig = null, rel = null, blanca = null;
+  if(!opc.hoja && ia.tipo !== 'paisaje'){
+    const fz = caja1000(ia.caja, original.width, original.height);
+    if(fz && ia.contexto === true){
+      blanca = blanquear(hoja); const kb = blanca.width / hoja.width;
+      const p = separarFigura(blanca, {x: (fz.x - off.x) * kb, y: (fz.y - off.y) * kb, w: fz.w * kb, h: fz.h * kb});
+      if(p){ fig = p; rel = p.rel; }
+    }
+    if(fz && !fig){
+      const c = zona(hoja, {x: fz.x - off.x, y: fz.y - off.y, w: fz.w, h: fz.h}, 0.06), p = recortar(c);
+      if(!p.hoja) { fig = p; const z = c.zona; rel = {x: (z.x + p.rel.x * z.w) / hoja.width, y: (z.y + p.rel.y * z.h) / hoja.height, w: p.rel.w * z.w / hoja.width, h: p.rel.h * z.h / hoja.height}; }
+    }
+    if(!fig){ const p = recortar(hoja); if(!p.hoja){ fig = p; rel = p.rel; } }
+  }
+  const estilo = !fig ? 'paisaje' : (ia.contexto === true && !opc.fondoNuevo) ? 'contexto' : 'mundo';
+  // la caja, ya respecto a la hoja, para guardarla con el dibujo
+  let caja = null;
+  if(rel) caja = [rel.y, rel.x, rel.y + rel.h, rel.x + rel.w].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000));
+  return {fig, rel, hoja, estilo, caja, blanca};
+}
+/* Rellena los huecos (máscara = 1) con los colores de alrededor (empujar y tirar) */
+function rellenar(d, hueco, W, H){
+  const lv = []; let w = W, h = H;
+  let c = new Float32Array(W * H * 3), a = new Float32Array(W * H);
+  for(let i = 0; i < W * H; i++){ const k = hueco[i] ? 0 : 1; a[i] = k; c[i * 3] = d[i * 4] * k; c[i * 3 + 1] = d[i * 4 + 1] * k; c[i * 3 + 2] = d[i * 4 + 2] * k; }
+  lv.push({w, h, c, a});
+  while(w > 1 || h > 1){
+    const w2 = Math.max(1, Math.ceil(w / 2)), h2 = Math.max(1, Math.ceil(h / 2)), c2 = new Float32Array(w2 * h2 * 3), a2 = new Float32Array(w2 * h2);
+    for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const i = y * w + x, j = (y >> 1) * w2 + (x >> 1); a2[j] += a[i] / 4; c2[j * 3] += c[i * 3] / 4; c2[j * 3 + 1] += c[i * 3 + 1] / 4; c2[j * 3 + 2] += c[i * 3 + 2] / 4; }
+    lv.push({w: w2, h: h2, c: c2, a: a2}); w = w2; h = h2; c = c2; a = a2;
+  }
+  for(let l = lv.length - 2; l >= 0; l--){
+    const F = lv[l], G = lv[l + 1];
+    for(let y = 0; y < F.h; y++) for(let x = 0; x < F.w; x++){
+      const i = y * F.w + x; if(F.a[i] >= 0.999) continue;
+      const gx = Math.min(G.w - 1, Math.max(0, (x - 0.5) / 2)), gy = Math.min(G.h - 1, Math.max(0, (y - 0.5) / 2));
+      const x0 = gx | 0, y0 = gy | 0, x1 = Math.min(G.w - 1, x0 + 1), y1 = Math.min(G.h - 1, y0 + 1), ax = gx - x0, ay = gy - y0;
+      let cr = 0, cg = 0, cb = 0, ca = 0;
+      for(const [xx, yy, ww] of [[x0, y0, (1 - ax) * (1 - ay)], [x1, y0, ax * (1 - ay)], [x0, y1, (1 - ax) * ay], [x1, y1, ax * ay]]){
+        const j = yy * G.w + xx; cr += G.c[j * 3] * ww; cg += G.c[j * 3 + 1] * ww; cb += G.c[j * 3 + 2] * ww; ca += G.a[j] * ww; }
+      const f = (1 - F.a[i]) / Math.max(1e-4, ca);
+      F.c[i * 3] += cr * f; F.c[i * 3 + 1] += cg * f; F.c[i * 3 + 2] += cb * f; F.a[i] = 1;
+    }
+  }
+  const F = lv[0];
+  for(let i = 0; i < W * H; i++) if(hueco[i]){ d[i * 4] = F.c[i * 3]; d[i * 4 + 1] = F.c[i * 3 + 1]; d[i * 4 + 2] = F.c[i * 3 + 2]; d[i * 4 + 3] = 255; }
+}
+function reducir(src, w, h){ let c = src; while(c.width / 2 >= w && c.height / 2 >= h){ const t = mk(c.width / 2, c.height / 2); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); c = t; } const t = mk(w, h); t.getContext('2d').drawImage(c, 0, 0, w, h); return t; }
+/* Papel a blanco sin comerse las zonas grandes pintadas (para redibujar la hoja entera) */
+function blanquear(src){
+  const k = Math.min(1, 760 / Math.max(src.width, src.height)), W = Math.round(src.width * k), H = Math.round(src.height * k), N = W * H;
+  const c = mk(W, H), g = ctx(c); g.drawImage(reducir(src, W, H), 0, 0);
+  const id = g.getImageData(0, 0, W, H), d = id.data, L = new Float32Array(N), hist = new Uint32Array(256); let n = 0;
+  for(let i = 0, p = 0; i < N; i++, p += 4){ L[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]; if(Math.max(d[p], d[p + 1], d[p + 2]) - Math.min(d[p], d[p + 1], d[p + 2]) < 30){ hist[L[i] | 0]++; n++; } }
+  let papel = 235; for(let v = 255, acc = 0; v >= 0; v--){ acc += hist[v]; if(acc > Math.max(1, n) * 0.15){ papel = Math.max(150, v); break; } }
+  const cs = Math.max(16, Math.round(Math.max(W, H) / 20)), gw = Math.ceil(W / cs), gh = Math.ceil(H / cs), cel = new Float32Array(gw * gh);
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const j = ((y / cs) | 0) * gw + ((x / cs) | 0); if(L[y * W + x] > cel[j]) cel[j] = L[y * W + x]; }
+  const mx = new Float32Array(gw * gh);
+  for(let y = 0; y < gh; y++) for(let x = 0; x < gw; x++){ let m = 0; for(let yy = Math.max(0, y - 2); yy <= Math.min(gh - 1, y + 2); yy++) for(let xx = Math.max(0, x - 2); xx <= Math.min(gw - 1, x + 2); xx++) m = Math.max(m, cel[yy * gw + xx]); mx[y * gw + x] = Math.max(papel * 0.85, Math.min(255, m)); }
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const fx = Math.min(gw - 1.001, Math.max(0, x / cs - 0.5)), fy = Math.min(gh - 1.001, Math.max(0, y / cs - 0.5)), x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1);
+    const b = (mx[y0 * gw + x0] * (1 - ax) + mx[y0 * gw + x1] * ax) * (1 - ay) + (mx[y1 * gw + x0] * (1 - ax) + mx[y1 * gw + x1] * ax) * ay;
+    const f = 255 / Math.max(120, b), p = (y * W + x) * 4;
+    for(let q = 0; q < 3; q++) d[p + q] = Math.min(255, Math.max(0, (d[p + q] * f - 6) * 1.04));
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+/* El protagonista dentro de una escena dibujada: lo que tiene los colores de alrededor de su caja es fondo */
+function separarFigura(bl, z){
+  const W0 = bl.width, H0 = bl.height, g0 = ctx(bl), D = g0.getImageData(0, 0, W0, H0).data;
+  const Q = v => Math.min(11, (v / 23.3) | 0), bin = (r, g, b) => (Q(r) * 12 + Q(g)) * 12 + Q(b);
+  const cuenta = new Uint32Array(1728); let n = 0;
+  const e1 = Math.max(z.w, z.h) * 0.14, e0 = Math.max(z.w, z.h) * 0.03;
+  for(let y = Math.max(0, z.y - e1) | 0; y < Math.min(H0, z.y + z.h + e1); y += 2) for(let x = Math.max(0, z.x - e1) | 0; x < Math.min(W0, z.x + z.w + e1); x += 2){
+    if(x > z.x - e0 && x < z.x + z.w + e0 && y > z.y - e0 && y < z.y + z.h + e0) continue;
+    const p = (y * W0 + x) * 4; cuenta[bin(D[p], D[p + 1], D[p + 2])]++; n++;
+  }
+  if(n < 50) return null;
+  const fondo = new Uint8Array(1728);
+  for(let i = 0; i < 1728; i++) if(cuenta[i] >= Math.max(3, n * 0.002)) fondo[i] = 1;
+  const x0 = Math.max(0, Math.floor(z.x - e0)), y0 = Math.max(0, Math.floor(z.y - e0)), x1 = Math.min(W0, Math.ceil(z.x + z.w + e0)), y1 = Math.min(H0, Math.ceil(z.y + z.h + e0));
+  const W = x1 - x0, H = y1 - y0, N = W * H; if(W < 8 || H < 8) return null;
+  const sv = ctx(suave(zona(bl, {x: x0, y: y0, w: W, h: H}, 0), 2)).getImageData(0, 0, W, H).data;
+  let fg = new Uint8Array(N);
+  for(let i = 0; i < N; i++){
+    const p = i * 4, r = sv[p], g = sv[p + 1], b = sv[p + 2], L = 0.299 * r + 0.587 * g + 0.114 * b, cr = Math.max(r, g, b) - Math.min(r, g, b);
+    if(L < 110 && cr < 50){ fg[i] = 1; continue; }
+    const qr = Q(r), qg = Q(g), qb = Q(b); let es = 0;
+    for(let a = -1; a <= 1 && !es; a++) for(let bb = -1; bb <= 1 && !es; bb++) for(let cc = -1; cc <= 1 && !es; cc++){ const R = qr + a, G = qg + bb, B = qb + cc; if(R < 0 || G < 0 || B < 0 || R > 11 || G > 11 || B > 11) continue; if(fondo[(R * 12 + G) * 12 + B]) es = 1; }
+    fg[i] = es ? 0 : 1;
+  }
+  // limpiar motas
+  const r1 = Math.max(1, Math.round(Math.max(W, H) / 200));
+  const inv = new Uint8Array(N); for(let i = 0; i < N; i++) inv[i] = fg[i] ? 0 : 1;
+  const er = dilatar(inv, W, H, r1); for(let i = 0; i < N; i++) fg[i] = er[i] ? 0 : 1; fg = dilatar(fg, W, H, r1);
+  // piezas: la mayor y las que están cerca; fuera lo que llega a los bordes como una banda
+  const lab = new Int32Array(N).fill(-1), P = [], cola = new Int32Array(N), mb = Math.max(2, Math.round(Math.min(W, H) * 0.04));
+  for(let s0 = 0; s0 < N; s0++){
+    if(!fg[s0] || lab[s0] >= 0) continue;
+    const id = P.length, q = {n: 0, borde: 0, x0: W, y0: H, x1: 0, y1: 0}; let qh = 0, qt = 0; cola[qt++] = s0; lab[s0] = id;
+    while(qh < qt){ const i = cola[qh++], x = i % W, y = (i / W) | 0; q.n++;
+      if(x < mb || y < mb || x >= W - mb || y >= H - mb) q.borde++;
+      if(x < q.x0) q.x0 = x; if(x > q.x1) q.x1 = x; if(y < q.y0) q.y0 = y; if(y > q.y1) q.y1 = y;
+      for(const j of [i - 1, i + 1, i - W, i + W]){ if(j < 0 || j >= N || lab[j] >= 0 || !fg[j]) continue; if(Math.abs((j % W) - x) > 1) continue; lab[j] = id; cola[qt++] = j; } }
+    P.push(q);
+  }
+  const ok = P.map(q => q.borde < q.n * 0.3);
+  let mayor = -1; P.forEach((q, i) => { if(ok[i] && (mayor < 0 || q.n > P[mayor].n)) mayor = i; });
+  if(mayor < 0 || P[mayor].n < N * 0.02) return null;
+  const M = P[mayor], ex = (M.x1 - M.x0) * 0.15, ey = (M.y1 - M.y0) * 0.15;
+  const vale = P.map((q, i) => i === mayor || (ok[i] && q.n > M.n * 0.03 && q.x1 > M.x0 - ex && q.x0 < M.x1 + ex && q.y1 > M.y0 - ey && q.y0 < M.y1 + ey));
+  const m = new Uint8Array(N); for(let i = 0; i < N; i++) m[i] = lab[i] >= 0 && vale[lab[i]] ? 1 : 0;
+  // rellenar por dentro (la cara en blanco, huecos entre líneas)
+  const r = Math.max(2, Math.round(Math.max(W, H) / 120)), gordo = dilatar(m, W, H, r), fuera = new Uint8Array(N); let qh = 0, qt = 0;
+  const empuja = i => { if(!gordo[i] && !fuera[i]){ fuera[i] = 1; cola[qt++] = i; } };
+  for(let x = 0; x < W; x++){ empuja(x); empuja((H - 1) * W + x); } for(let y = 0; y < H; y++){ empuja(y * W); empuja(y * W + W - 1); }
+  while(qh < qt){ const i = cola[qh++], x = i % W; if(x > 0) empuja(i - 1); if(x < W - 1) empuja(i + 1); if(i >= W) empuja(i - W); if(i < N - W) empuja(i + W); }
+  const cerca = dilatar(fuera, W, H, r + 1);
+  const c = mk(W, H), g = ctx(c); g.drawImage(bl, x0, y0, W, H, 0, 0, W, H);
+  const id = g.getImageData(0, 0, W, H), d = id.data; let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+  for(let i = 0; i < N; i++){ const dentro = !fuera[i] && (m[i] || !cerca[i]); d[i * 4 + 3] = dentro ? 255 : 0; if(dentro){ const x = i % W, y = (i / W) | 0; if(x < bx0) bx0 = x; if(x > bx1) bx1 = x; if(y < by0) by0 = y; if(y > by1) by1 = y; } }
+  g.putImageData(id, 0, 0);
+  if(bx1 <= bx0 || by1 <= by0) return null;
+  const mg = 4, out = mk(bx1 - bx0 + 1 + mg * 2, by1 - by0 + 1 + mg * 2); ctx(out).drawImage(c, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1, mg, mg, bx1 - bx0 + 1, by1 - by0 + 1);
+  out.hoja = false;
+  out.rel = {x: (x0 + bx0 - mg) / W0, y: (y0 + by0 - mg) / H0, w: out.width / W0, h: out.height / H0};
+  return out;
+}
+function suave(src, f){ const t = reducir(src, Math.max(1, Math.round(src.width / f)), Math.max(1, Math.round(src.height / f))); const o = mk(src.width, src.height), g = ctx(o); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, o.width, o.height); return o; }
+/* Capas para redibujar: el trazo (perfilado), el color (más vivo y sin huecos de cera) y el resultado */
+function hacerContexto(prep){
+  const blanca = prep.blanca || blanquear(prep.hoja), W = blanca.width, H = blanca.height;
+  const base = mk(W, H), gb = ctx(base); gb.drawImage(blanca, 0, 0);
+  if(prep.fig && prep.estilo === 'contexto'){ // se quita la figura del fondo y se rellena el hueco
+    const R = prep.rel, mc = mk(W, H), gm = ctx(mc);
+    gm.drawImage(prep.fig, R.x * W, R.y * H, R.w * W, R.h * H);
+    const md = gm.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H);
+    for(let i = 0; i < W * H; i++) m[i] = md[i * 4 + 3] > 20 ? 1 : 0;
+    const hueco = dilatar(m, W, H, Math.max(3, Math.round(W / 110)));
+    const id = gb.getImageData(0, 0, W, H); rellenar(id.data, hueco, W, H); gb.putImageData(id, 0, 0);
+  }
+  const d = gb.getImageData(0, 0, W, H).data, N = W * H;
+  const sv = ctx(suave(base, 6)).getImageData(0, 0, W, H).data, sv2 = ctx(suave(base, 4)).getImageData(0, 0, W, H).data;
+  const col = mk(W, H), lin = mk(W, H), gc = ctx(col), gl = ctx(lin);
+  const ic = gc.createImageData(W, H), il = gl.createImageData(W, H), C = ic.data, Ld = il.data;
+  const viva = (r, g, b, k) => { const m = (r + g + b) / 3; return [m + (r - m) * k, m + (g - m) * k, m + (b - m) * k]; };
+  const lum = (a, i) => 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+  const lineaA = new Float32Array(N);
+  for(let i = 0; i < N; i++){
+    const p = i * 4, r = d[p], g = d[p + 1], b = d[p + 2];
+    const cr = Math.max(r, g, b) - Math.min(r, g, b), crs = Math.max(sv[p], sv[p + 1], sv[p + 2]) - Math.min(sv[p], sv[p + 1], sv[p + 2]);
+    const L = 0.299 * r + 0.587 * g + 0.114 * b;
+    // color: lo suyo con más viveza y las zonas pintadas con cera, rellenas
+    const w2 = Math.max(0, Math.min(1, (crs - 18) / 50)) * 0.5;
+    const o1 = viva(r, g, b, 1.35), o2 = viva(sv[p], sv[p + 1], sv[p + 2], 1.55);
+    for(let q = 0; q < 3; q++) C[p + q] = Math.max(0, Math.min(255, o1[q] * (1 - w2) + o2[q] * w2));
+    C[p + 3] = 255;
+    // trazo: lo oscuro y los bordes entre colores
+    const x = i % W, y = (i / W) | 0;
+    let e = 0;
+    if(x > 2 && x < W - 3 && y > 2 && y < H - 3) e = Math.abs(lum(sv2, p + 12) - lum(sv2, p - 12)) + Math.abs(lum(sv2, p + W * 12) - lum(sv2, p - W * 12));
+    const oscuro = Math.max(0, Math.min(1, (145 - L) / 75)) * (cr < 55 ? 1 : 0.12);
+    const borde = Math.max(0, Math.min(1, (e - 40) / 60)) * 0.5;
+    const a = Math.max(oscuro, borde); lineaA[i] = a;
+    Ld[p] = 34; Ld[p + 1] = 28; Ld[p + 2] = 24; Ld[p + 3] = Math.round(a * 255);
+  }
+  gc.putImageData(ic, 0, 0); gl.putImageData(il, 0, 0);
+  const fin = mk(W, H), gf = ctx(fin); gf.drawImage(col, 0, 0); gf.drawImage(lin, 0, 0);
+  // pinceladas: el trazo se dibuja siguiendo cada línea; el color, a pasadas
+  const s = Math.max(4, Math.round(W / 150)), gx = Math.ceil(W / s), gy = Math.ceil(H / s), on = new Uint8Array(gx * gy);
+  for(let j = 0; j < gy; j++) for(let i = 0; i < gx; i++){ let mx = 0; for(let y = j * s; y < Math.min(H, j * s + s); y++) for(let x = i * s; x < Math.min(W, i * s + s); x++) if(lineaA[y * W + x] > mx) mx = lineaA[y * W + x]; if(mx > 0.3) on[j * gx + i] = 1; }
+  const dL = [], visto = new Uint8Array(gx * gy);
+  for(let k0 = 0; k0 < gx * gy; k0++){
+    if(!on[k0] || visto[k0]) continue;
+    const cola = [k0]; visto[k0] = 1;
+    for(let q = 0; q < cola.length; q++){
+      const k = cola[q], i = k % gx, j = (k / gx) | 0; dL.push({x: (i + 0.5) * s, y: (j + 0.5) * s, r: s * 1.7});
+      for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const ii = i + dx, jj = j + dy; if(ii < 0 || jj < 0 || ii >= gx || jj >= gy) continue; const kk = jj * gx + ii; if(on[kk] && !visto[kk]){ visto[kk] = 1; cola.push(kk); } }
+    }
+  }
+  const s2 = Math.max(14, Math.round(W / 24)), dC = [];
+  for(let j = 0, fila = 0; j * s2 < H; j++, fila++){
+    const xs = []; for(let i = 0; i * s2 < W; i++) xs.push(i); if(fila % 2) xs.reverse();
+    for(const i of xs){
+      let pint = false, cs = [0, 0, 0], n = 0;
+      for(let y = j * s2; y < Math.min(H, j * s2 + s2) && !pint; y += 3) for(let x = i * s2; x < Math.min(W, i * s2 + s2); x += 3){ const p = (y * W + x) * 4; const L = (C[p] + C[p + 1] + C[p + 2]) / 3, cr = Math.max(C[p], C[p + 1], C[p + 2]) - Math.min(C[p], C[p + 1], C[p + 2]); if(L < 236 || cr > 22){ pint = true; cs = [C[p], C[p + 1], C[p + 2]]; break; } }
+      if(pint) dC.push({x: (i + 0.5) * s2, y: (j + 0.5) * s2, r: s2 * 0.95, c: `rgb(${cs.map(v => v | 0).join(',')})`});
+    }
+  }
+  // encuadre dentro del vídeo y marco difuminado
+  const aw = VW - 40, ah = VH - 130, k = Math.min(aw / W, ah / H), F = {w: W * k, h: H * k}; F.x = (VW - F.w) / 2; F.y = 28 + (ah - F.h) / 2;
+  const marco = mk(VW, VH), gk = marco.getContext('2d'); gk.fillStyle = '#EEE7D6'; gk.fillRect(0, 0, VW, VH);
+  const tiny = reducir(fin, Math.max(1, Math.round(W / 14)), Math.max(1, Math.round(H / 14)));
+  const kc = Math.max(VW / W, VH / H); gk.globalAlpha = 0.55; gk.imageSmoothingQuality = 'high'; gk.drawImage(tiny, (VW - W * kc) / 2, (VH - H * kc) / 2, W * kc, H * kc); gk.globalAlpha = 1;
+  return {W, H, blanca, base, color: col, lineas: lin, final: fin, dL, dC, mL: mk(W, H), mC: mk(W, H), tmp: mk(W, H), nL: 0, nC: 0, fit: F, marco, estilo: prep.estilo};
 }
 
 /* ---------- la escena ---------- */
@@ -425,13 +655,19 @@ class Escena{
     this.confeti = Array.from({length: 70}, () => ({x: r() * VW, v: 140 + r() * 220, d: r() * 0.6, a: r() * 6, s: 7 + r() * 9, c: ['#161412', '#F8F3E8', '#C9B98F', '#161412', '#E4572E'][(r() * 5) | 0]}));
     this.gente = Array.from({length: 26}, (_, i) => ({x: 18 + i * 28 + r() * 8, y: r() * 22, h: 26 + r() * 10, c: r()}));
     this.mundo = mundoValido(this.opc.mundo);
-    this.ponerDibujo(pegatina);
+    this.ponerDibujo(pegatina, this.opc.prep);
   }
-  ponerDibujo(p){
-    this.p = p;
-    this.rig = null; if(!p.hoja){ try{ this.rig = esqueleto(p); }catch(e){ this.rig = null; } }
-    const k = Math.min(360 / p.width, 450 / p.height); this.k = k;
-    this.pw = p.width * k; this.ph = p.height * k;
+  /* prep (de preparar): si trae fondo propio o no hay figura, se redibuja el dibujo del crío */
+  ponerDibujo(p, prep){
+    this.cx = null; this.rel = null;
+    if(prep && prep.estilo !== 'mundo'){ this.cx = hacerContexto(prep); this.rel = prep.rel; p = prep.fig; }
+    else if(prep) p = prep.fig || p;
+    this.p = p || null; this.rig = null;
+    if(p && !p.hoja){ try{ this.rig = esqueleto(p); }catch(e){ this.rig = null; } }
+    if(p && this.cx){
+      const F = this.cx.fit, R = this.rel; this.pw = R.w * F.w; this.k = this.pw / p.width; this.ph = p.height * this.k;
+      this.casa = {x: F.x + (R.x + R.w / 2) * F.w, y: F.y + (R.y + R.h) * F.h};
+    } else if(p){ const k = Math.min(360 / p.width, 450 / p.height); this.k = k; this.pw = p.width * k; this.ph = p.height * k; }
     if(this.parado) this.pintar(this.ult || 0);
   }
   play(){ if(!this.parado) return; this.parado = false; const ini = performance.now() - (this.ult || 0) * 1000; const f = now => { if(this.parado) return; const t = ((now - ini) / 1000) % DUR; this.ult = t; this.pintar(t); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
@@ -441,21 +677,24 @@ class Escena{
   pintar(t){
     const g = this.g;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, VW, VH);
-    if(t < 2.6) this.nevera(t); else this.escena(t);
+    if(t < 2.6){ if(this.cx) this.neveraCtx(t); else this.nevera(t); }
+    else if(this.cx) this.escenaCtx(t); else this.escena(t);
     // fundido entre escenas y al cerrar el bucle
     const fl = Math.max(0, 1 - Math.abs(t - 2.6) / 0.22);
     if(fl > 0){ g.fillStyle = `rgba(255,252,245,${fl})`; g.fillRect(0, 0, VW, VH); }
     const fin = t > DUR - 0.35 ? (t - (DUR - 0.35)) / 0.35 : t < 0.25 ? 1 - t / 0.25 : 0;
     if(fin > 0){ g.fillStyle = `rgba(238,231,214,${fin})`; g.fillRect(0, 0, VW, VH); }
   }
-  nevera(t){
+  puerta(){
     const g = this.g;
-    // puerta de la nevera
     const gr = g.createLinearGradient(0, 0, VW, VH); gr.addColorStop(0, '#F4F2EE'); gr.addColorStop(1, '#D9D6CF'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
     g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(VW - 70, 0, 70, VH);
     g.fillStyle = '#B9B5AC'; this.rr(VW - 52, 300, 14, 360, 7); g.fill();
     // imanes de colores
     this.iman(110, 150, '#E4572E'); this.iman(600, 820, '#2E86AB');
+  }
+  nevera(t){
+    const g = this.g; this.puerta();
     // la hoja con el dibujo
     const sacude = t > 0.9 && t < 1.8 ? Math.sin(t * 60) * 4 * ease((t - 0.9) / 0.3) : 0;
     const despega = ease((t - 1.75) / 0.6);
@@ -478,6 +717,101 @@ class Escena{
     }
     if(t > 0.9 && t < 2.2) this.onoma(t < 1.75 ? '¿?' : '¡HOP!', VW - 170, 190, (t - 0.9) * 3);
   }
+  /* La hoja entera en la nevera; si hay protagonista, se despega; si no, la hoja se acerca */
+  neveraCtx(t){
+    const g = this.g, X = this.cx; this.puerta();
+    const sacude = t > 0.9 && t < 1.8 ? Math.sin(t * 60) * 4 * ease((t - 0.9) / 0.3) : 0, despega = this.p ? ease((t - 1.75) / 0.6) : 0;
+    const k2 = Math.min(430 / X.W, 560 / X.H), sw = X.W * k2, sh = X.H * k2, cx = VW / 2 - 20, cy = VH / 2 + 10;
+    const z = this.p ? 0 : ease((t - 1.9) / 0.7), F = X.fit;
+    const w = lerp(sw, F.w, z), h = lerp(sh, F.h, z), x = lerp(cx - sw / 2, F.x, z) + sacude, y = lerp(cy - sh / 2, F.y, z);
+    g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(-0.05 * (1 - z) + sacude * 0.004);
+    g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+    g.fillStyle = '#FFFEFA'; g.fillRect(-w / 2 - 18, -h / 2 - 18, w + 36, h + 36); g.shadowColor = 'transparent';
+    g.drawImage(despega > 0 ? X.base : X.blanca, -w / 2, -h / 2, w, h); g.restore();
+    if(z < 0.2) this.iman(cx - 10, y - 10, '#161412', true);
+    if(despega > 0){
+      const R = this.rel, fx = x + (R.x + R.w / 2) * w, fy = y + (R.y + R.h / 2) * h, fw = R.w * w, fh = R.h * h, s = 1 + 0.35 * outBack(despega);
+      g.save(); g.translate(fx, fy - 40 * despega); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 30 * despega; g.shadowOffsetY = 20 * despega;
+      g.drawImage(this.p, -fw * s / 2, -fh * s / 2, fw * s, fh * s); g.restore();
+    }
+    if(t > 0.9 && t < 2.2) this.onoma(t < 1.75 ? '¿?' : this.p ? '¡HOP!' : '¡ZAS!', VW - 170, 190, (t - 0.9) * 3);
+  }
+  /* El dibujo del crío se vuelve a dibujar: primero el trazo, luego el color, y al final queda perfilado */
+  redibujo(t){
+    const g = this.g, X = this.cx, F = X.fit;
+    g.drawImage(X.marco, 0, 0);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.2)'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillStyle = '#FFFEFA'; g.fillRect(F.x, F.y, F.w, F.h); g.restore();
+    const pl = (t - 2.7) / 1.9, pc = (t - 4.0) / 2.3, af = ease((t - 6.3) / 0.35);
+    if(af < 1){
+      const fan = t < 4.0 ? 0.32 : 0.32 * (1 - Math.min(1, (t - 4.0) / 1.5));
+      if(fan > 0){ g.globalAlpha = fan; g.drawImage(X.base, F.x, F.y, F.w, F.h); g.globalAlpha = 1; }
+      this.capa(X.color, X.mC, X.dC, pc, 'nC');
+      this.capa(X.lineas, X.mL, X.dL, pl, 'nL');
+      const sx = F.w / X.W;
+      if(pl > 0 && pl < 1 && X.dL.length){ const d = X.dL[Math.min(X.dL.length - 1, Math.floor(X.dL.length * pl))]; this.lapiz(F.x + d.x * sx, F.y + d.y * sx, '#F2C14E'); }
+      else if(pc > 0 && pc < 1 && X.dC.length){ const d = X.dC[Math.min(X.dC.length - 1, Math.floor(X.dC.length * pc))]; this.lapiz(F.x + d.x * sx, F.y + d.y * sx, d.c, true); }
+    }
+    if(af > 0){ g.globalAlpha = af; g.drawImage(X.final, F.x, F.y, F.w, F.h); g.globalAlpha = 1; }
+    if(t > 6.3 && t < 7.2){ // brillo que lo recorre
+      const b = (t - 6.3) / 0.9, bx = F.x - 200 + (F.w + 400) * b;
+      g.save(); g.beginPath(); g.rect(F.x, F.y, F.w, F.h); g.clip();
+      const gr = g.createLinearGradient(bx - 120, F.y, bx + 120, F.y + 120); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(F.x, F.y, F.w, F.h); g.restore();
+    }
+    if(t > 6.4 && t < 8.2){ const r = rnd(5); for(let i = 0; i < 9; i++){ const x = F.x + r() * F.w, y = F.y + r() * F.h, f = Math.sin((t - 6.4 - r() * 0.8) * 4); if(f > 0) this.chispa(x, y, 6 + 10 * f); } }
+  }
+  capa(img, mask, dabs, p, key){
+    const X = this.cx, F = X.fit, n = Math.floor(dabs.length * Math.max(0, Math.min(1, p)));
+    if(n <= 0){ if(X[key]){ mask.getContext('2d').clearRect(0, 0, mask.width, mask.height); X[key] = 0; } return; }
+    const mg = mask.getContext('2d');
+    if(n < X[key]){ mg.clearRect(0, 0, mask.width, mask.height); X[key] = 0; }
+    mg.fillStyle = '#000';
+    for(let i = X[key]; i < n; i++){ const d = dabs[i]; mg.beginPath(); mg.arc(d.x, d.y, d.r, 0, Math.PI * 2); mg.fill(); }
+    X[key] = n;
+    const tg = X.tmp.getContext('2d'); tg.globalCompositeOperation = 'copy'; tg.drawImage(img, 0, 0);
+    tg.globalCompositeOperation = 'destination-in'; tg.drawImage(mask, 0, 0); tg.globalCompositeOperation = 'source-over';
+    this.g.drawImage(X.tmp, F.x, F.y, F.w, F.h);
+  }
+  lapiz(x, y, c, pincel){
+    const g = this.g; g.save(); g.translate(x, y); g.rotate(-0.7);
+    g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
+    if(pincel){ g.fillStyle = '#8B5A2B'; g.fillRect(-5, -150, 10, 110); g.fillStyle = '#C9C9C9'; g.fillRect(-7, -44, 14, 18); g.fillStyle = c; g.beginPath(); g.moveTo(-8, -26); g.quadraticCurveTo(-9, -6, 0, 0); g.quadraticCurveTo(9, -6, 8, -26); g.fill(); }
+    else { g.fillStyle = c; g.fillRect(-9, -150, 18, 118); g.fillStyle = '#F1D7B0'; g.beginPath(); g.moveTo(-9, -32); g.lineTo(9, -32); g.lineTo(0, 0); g.fill(); g.fillStyle = '#2A221C'; g.beginPath(); g.moveTo(-3, -9); g.lineTo(3, -9); g.lineTo(0, 0); g.fill(); g.fillStyle = '#E98A8A'; g.fillRect(-9, -162, 18, 14); }
+    g.restore();
+  }
+  chispa(x, y, s){ const g = this.g; g.save(); g.translate(x, y); g.fillStyle = 'rgba(255,250,220,.95)'; g.beginPath(); for(let k = 0; k < 8; k++){ const r = k % 2 ? s * 0.22 : s, a = k * Math.PI / 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }
+  /* Encima de su propio fondo, el protagonista se mueve alrededor de donde lo dibujó */
+  trayCtx(t){
+    const m = this.mundo, hx = this.casa.x, hy = this.casa.y, A = Math.min(150, VW * 0.2);
+    const r = {x: hx, y: hy, dir: 1, modo: 'quieto', squash: 0, rot: 0, giro: 0};
+    if(t < 3.2) return r;
+    if(t >= 7.6){ const b = t - 7.6; r.modo = 'fiesta'; r.y = hy - Math.abs(Math.sin(b * 5.2)) * 36; return r; }
+    const tt = t - 3.2, env = Math.sin(Math.PI * Math.min(1, tt / 4.4)), lado = w => Math.cos(tt * w) >= 0 ? 1 : -1;
+    switch(m.mov){
+      case 'corre': r.x = hx + Math.sin(tt * 1.4) * A * env; r.dir = lado(1.4); r.modo = 'corre'; break;
+      case 'desliza': { const dd = Math.sin(tt * 1.1) * A * env; r.x = hx + dd; r.y = hy + dd * 0.3; r.dir = lado(1.1); r.rot = 0.2 * r.dir; r.modo = 'desliza'; break; }
+      case 'nada': r.x = hx + Math.sin(tt * 1.2) * A * env; r.y = hy + Math.sin(tt * 4) * 8; r.dir = lado(1.2); r.modo = 'nada'; break;
+      case 'vuela': case 'flota': r.x = hx + Math.sin(tt * 1.3) * A * env; r.y = hy - (70 + Math.sin(tt * 2.6) * 30) * env; r.rot = Math.cos(tt * 1.3) * 0.15; r.dir = lado(1.3); r.modo = m.mov === 'vuela' ? 'vuela' : 'quieto'; break;
+      case 'rueda': r.x = hx + Math.sin(tt * 1.2) * A * env; r.y = hy - Math.abs(Math.sin(tt * 9)) * 5; r.dir = lado(1.2); r.modo = 'rigido'; break;
+      case 'baila': r.x = hx + Math.sin(tt * 2.2) * 40 * env; r.y = hy - Math.abs(Math.sin(tt * 7)) * 18; r.modo = 'baila'; break;
+      default: { const ga = m.mov === 'galopa', f = (tt * (ga ? 2.4 : 1.6)) % 1; r.x = hx + Math.sin(tt * 0.9) * A * env; r.y = hy - Math.sin(f * Math.PI) * (ga ? 40 : 90) * env; r.dir = lado(0.9); r.modo = ga ? 'rigido' : 'salto'; }
+    }
+    r.x = Math.max(this.pw / 2, Math.min(VW - this.pw / 2, r.x));
+    return r;
+  }
+  escenaCtx(t){
+    const g = this.g, m = this.mundo;
+    this.redibujo(t);
+    this.particulas(t);
+    let r = null;
+    if(this.p){ r = this.trayCtx(t); this.muneco(r.x, r.y, t, {dir: r.dir, modo: r.modo, squash: r.squash, giro: r.giro, rot: r.rot}); }
+    if(t > 5.3 && t < 6.3 && m.rotulo) this.onoma(m.rotulo, VW - 170, 300, (t - 5.3) * 3);
+    if(t >= 8.0){ if(r) this.carnet(r.x, r.y - this.ph - 30, t - 8.0); else this.carnet(VW / 2, 700, t - 8.0); }
+    if(t >= 8.3) this.confetis(t - 8.3);
+    g.font = '600 30px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.lineWidth = 6; g.strokeStyle = 'rgba(255,252,245,.9)'; g.strokeText('#EuSonDeAQuinta', VW / 2, VH - 34);
+    g.fillStyle = 'rgba(22,20,18,.9)'; g.fillText('#EuSonDeAQuinta', VW / 2, VH - 34);
+  }
   iman(x, y, c, escudo){
     const g = this.g; g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
     g.fillStyle = c; g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fill(); g.restore();
@@ -486,6 +820,7 @@ class Escena{
   }
   onoma(txt, x, y, a){
     const g = this.g, s = outBack(Math.min(1, a)); if(s <= 0) return;
+    g.font = '700 54px Oswald, "Arial Narrow", Arial, sans-serif'; const tw = g.measureText(txt).width; x = Math.min(x, VW - 24 - tw * 0.55); x = Math.max(x, 24 + tw * 0.55);
     g.save(); g.translate(x, y); g.scale(s, s); g.rotate(0.12);
     g.font = '700 54px Oswald, "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 10; g.strokeStyle = '#FFFCF5'; g.strokeText(txt, 0, 0); g.fillStyle = '#161412'; g.fillText(txt, 0, 0); g.restore();
@@ -597,7 +932,7 @@ class Escena{
     if(f === 'pista') return this.fondoPista(t);
     if(f === 'nieve'){
       this.cieloGrad('#9FD3F0', '#E8F5FB', 600); this.sol(600, 120, 46, '#FFF3C4');
-      g.fillStyle = '#C9D8E4'; g.beginPath(); g.moveTo(0, 420); g.lineTo(150, 220); g.lineTo(300, 400); g.lineTo(470, 180); g.lineTo(720, 430); g.lineTo(720, 600); g.lineTo(0, 600); g.fill();
+      g.fillStyle = '#C9D8E4'; g.beginPath(); g.moveTo(0, 420); g.lineTo(150, 220); g.lineTo(300, 400); g.lineTo(470, 180); g.lineTo(720, 430); g.lineTo(720, 820); g.lineTo(0, 820); g.fill();
       g.fillStyle = '#fff'; for(const [x, y] of [[150, 220], [470, 180]]){ g.beginPath(); g.moveTo(x, y); g.lineTo(x - 45, y + 60); g.lineTo(x + 45, y + 60); g.fill(); }
       g.fillStyle = '#F7FBFF'; g.beginPath(); g.moveTo(0, this.ladera(0)); g.lineTo(VW, this.ladera(VW)); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
       g.fillStyle = '#DCE9F2'; g.beginPath(); g.moveTo(0, this.ladera(0) + 40); g.lineTo(VW, this.ladera(VW) + 60); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
@@ -811,9 +1146,10 @@ function montar(el, o){
       <div class="chips">${Object.entries(MUNDOS).map(([k, m]) => `<button class="chip" data-m="${k}">${escH(m.t)}</button>`).join('')}</div></div>
     <div class="dbj-acc" data-r="nuevo" style="display:none">
       <button class="full" data-a="guardar">Guardar en su álbum</button>
-      <div class="row"><button class="sec" data-a="video">Vídeo para WhatsApp</button><button class="sec" data-a="hoja">Usar la hoja entera</button></div>
+      <button class="sec" data-a="video">Vídeo para WhatsApp</button>
       <div class="chk" style="margin:0"><input type="checkbox" data-a="share"><span>El club puede enseñarlo en sus redes, sin nombre.</span></div>
     </div>
+    <div class="dbj-acc" data-r="ajustes" style="display:none;margin-bottom:10px"><div class="row"><button class="sec" data-a="hoja">Usar la hoja entera</button><button class="sec" data-a="fondo" style="display:none">Ponerle un fondo nuevo</button></div></div>
     <div class="dbj-acc" data-r="album" style="display:none">
       <div class="row"><button class="sec" data-a="video">Vídeo para WhatsApp</button><button class="sec" data-a="borrar">Borrar</button></div>
     </div>
@@ -824,30 +1160,43 @@ function montar(el, o){
   <div class="box" data-r="albumbox" style="display:none"><h3>Su álbum</h3><div class="dbj-grid"></div></div>`;
   const $ = s => el.querySelector(s), $$ = s => el.querySelectorAll(s);
   const cv = $('canvas'), msgEl = $('.dbj-msg'), tag = $('.dbj-tag');
-  let esc = null, original = null, pegatina = null, hoja = false, sel = null, ocupado = false, items = [], mundo = mundoValido(MUNDOS.futbol), pedida = 0;
+  let esc = null, original = null, prep = null, sel = null, ocupado = false, items = [], mundo = mundoValido(MUNDOS.futbol), pedida = 0;
   const marcarMundo = () => { const k = Object.keys(MUNDOS).find(k => ['fondo', 'mov', 'part'].every(c => MUNDOS[k][c] === mundo[c]));
     $$('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === k)); $('[data-r=que]').textContent = mundo.que ? '· ' + mundo.que : ''; };
-  const ponerMundo = m => { mundo = mundoValido(m); if(esc){ esc.ponerMundo(mundo); esc.reiniciar(2.3); } marcarMundo(); };
+  const ponerMundo = m => { mundo = mundoValido(Object.assign({}, mundo, m)); if(esc){ esc.ponerMundo(mundo); esc.reiniciar(2.3); } marcarMundo(); };
+  const ajustes = () => {
+    const h = $('[data-a=hoja]'), f = $('[data-a=fondo]');
+    h.textContent = prep && prep.estilo === 'paisaje' && (mundo.hoja || mundo.tipo === 'paisaje') ? 'Separar el protagonista' : 'Usar la hoja entera';
+    f.style.display = prep && prep.fig && mundo.contexto ? '' : 'none';
+    f.textContent = prep && prep.estilo === 'contexto' ? 'Ponerle un fondo nuevo' : 'Usar su propio fondo'; };
+  const rehacer = (etiqueta, desde) => { prep = preparar(original, mundo, {hoja: mundo.hoja, fondoNuevo: mundo.fondoNuevo}); poner(prep, etiqueta, mundo, desde); ajustes(); };
   const msg = t => { msgEl.textContent = t || ''; msgEl.style.display = t ? 'block' : 'none'; };
-  const modo = m => { el.querySelector('[data-r=nuevo]').style.display = m === 'nuevo' ? 'grid' : 'none'; el.querySelector('[data-r=album]').style.display = m === 'album' ? 'grid' : 'none'; el.querySelector('[data-r=mundo]').style.display = m ? '' : 'none'; };
-  const poner = (p, etiqueta, mu) => { mundo = mundoValido(mu || MUNDOS.futbol);
-    if(esc){ esc.ponerDibujo(p); esc.ponerMundo(mundo); esc.reiniciar(); } else { esc = new Escena(cv, p, {nombre, numero: o.numero, fundador: o.fundador, escudo: o.escudo || 'escudo.jpg', mundo}); esc.play(); }
+  const modo = m => { el.querySelector('[data-r=nuevo]').style.display = m === 'nuevo' ? 'grid' : 'none'; el.querySelector('[data-r=album]').style.display = m === 'album' ? 'grid' : 'none'; el.querySelector('[data-r=mundo]').style.display = m ? '' : 'none'; el.querySelector('[data-r=ajustes]').style.display = m ? 'grid' : 'none'; };
+  // fuente: un recorte (canvas) o lo que devuelve preparar()
+  const poner = (fuente, etiqueta, mu, desde) => { mundo = mundoValido(mu || MUNDOS.futbol);
+    const pr = fuente && fuente.estilo ? fuente : null, p = pr ? null : fuente;
+    if(esc){ esc.ponerMundo(mundo); esc.ponerDibujo(p, pr); esc.reiniciar(desde || 0); } else { esc = new Escena(cv, p, {nombre, numero: o.numero, fundador: o.fundador, escudo: o.escudo || 'escudo.jpg', mundo, prep: pr}); esc.play(); }
     tag.textContent = etiqueta || ''; tag.style.display = etiqueta ? '' : 'none'; marcarMundo(); };
   // La IA mira el dibujo y propone su mundo (si no hay IA o falla, se queda el de fútbol y se puede cambiar a mano)
   const interpretar = async p => {
     if(!o.interpretar) return; const yo = ++pedida;
-    const k = Math.min(1, 512 / Math.max(p.width, p.height)), c = mk(p.width * k, p.height * k), g2 = c.getContext('2d');
+    const k = Math.min(1, 768 / Math.max(p.width, p.height)), c = mk(p.width * k, p.height * k), g2 = c.getContext('2d');
     g2.fillStyle = '#fff'; g2.fillRect(0, 0, c.width, c.height); g2.drawImage(p, 0, 0, c.width, c.height);
-    msg('Mirando qué está haciendo…');
+    msg('Mirando qué ha dibujado…');
     try{
       const r = await Promise.race([o.interpretar(await aBlob(c, 'image/jpeg', 0.85)), new Promise((_, ko) => setTimeout(() => ko(new Error('tiempo')), 25000))]);
-      if(yo === pedida && r && r.fondo){ ponerMundo(r); msg(''); }
+      if(yo === pedida && r && r.fondo){ mundo = mundoValido(r); msg('Preparándolo…'); await new Promise(z => setTimeout(z, 30)); rehacer(''); msg(''); }
       else if(yo === pedida) msg('');
     }catch(e){ if(yo === pedida){ msg('No he podido adivinarlo: elige abajo qué hace.'); setTimeout(() => msg(''), 3500); } }
   };
-  $$('[data-m]').forEach(b => b.onclick = () => { pedida++; msg(''); ponerMundo(MUNDOS[b.dataset.m]);
-    if(sel && o.almacen && o.almacen.cambiarMundo) o.almacen.cambiarMundo(sel, mundo).then(() => { sel.mundo = mundo; }).catch(() => {}); });
-  ejemplo(o.ejemplo).then(p => { if(!pegatina && !sel) poner(p, 'EJEMPLO'); }).catch(() => {});
+  const persistir = () => { if(sel && o.almacen && o.almacen.cambiarMundo){ const m2 = Object.assign({}, mundo, {caja: prep && prep.caja, papel: null}); o.almacen.cambiarMundo(sel, m2).then(() => { sel.mundo = m2; }).catch(() => {}); } };
+  $('[data-a=hoja]').onclick = () => ocupar(async () => { if(!original) return;
+    if(prep && prep.estilo === 'paisaje' && (mundo.hoja || mundo.tipo === 'paisaje')){ mundo.hoja = false; mundo.tipo = 'figura'; } else mundo.hoja = true;
+    rehacer('', 0); persistir(); });
+  $('[data-a=fondo]').onclick = () => ocupar(async () => { if(!original) return; mundo.fondoNuevo = !(prep && prep.estilo === 'mundo'); rehacer('', 0); persistir(); });
+  $$('[data-m]').forEach(b => b.onclick = () => { pedida++; msg(''); const k = b.dataset.m; ponerMundo({fondo: MUNDOS[k].fondo, mov: MUNDOS[k].mov, part: MUNDOS[k].part, rotulo: MUNDOS[k].rotulo, balon: MUNDOS[k].balon, que: ''});
+    persistir(); });
+  ejemplo(o.ejemplo).then(p => { if(!original && !sel) poner(p, 'EJEMPLO'); }).catch(() => {});
   const ocupar = async (fn) => { if(ocupado) return; ocupado = true; $$('button').forEach(b => b.disabled = true);
     try{ await fn(); }catch(e){ msg(e && e.message ? e.message : 'Algo ha fallado. Inténtalo otra vez.'); setTimeout(() => msg(''), 5000); }
     finally{ ocupado = false; $$('button').forEach(b => b.disabled = b.dataset.a === 'subir' && !o.activo); } };
@@ -858,8 +1207,8 @@ function montar(el, o){
     $('.dbj-grid').innerHTML = items.map((it, i) => `<button class="sec${sel && sel.id === it.id ? ' on' : ''}" data-i="${i}" aria-label="Dibujo ${i + 1}"><img src="${escH(it.url)}" alt="" loading="lazy"></button>`).join('');
     $$('.dbj-grid [data-i]').forEach(b => b.onclick = () => ocupar(async () => {
       const it = items[+b.dataset.i]; msg('Cargando…');
-      const blob = await (await fetch(it.url)).blob(); const p = await desdeBlob(blob);
-      sel = it; pegatina = null; poner(p, '', it.mundo); modo('album'); msg('');
+      const blob = await (await fetch(it.url)).blob(); original = await abrir(blob);
+      sel = it; mundo = mundoValido(it.mundo); rehacer(''); modo('album'); msg('');
       $$('.dbj-grid button').forEach(x => x.classList.toggle('on', x === b)); cv.scrollIntoView({behavior: 'smooth', block: 'center'});
     }));
   };
@@ -868,20 +1217,16 @@ function montar(el, o){
     ocupar(async () => {
       msg('Abriendo el dibujo…'); original = await abrir(f);
       msg('Despegándolo del papel…'); await new Promise(r => setTimeout(r, 30));
-      hoja = false; pegatina = recortar(original); sel = null;
-      $('[data-a=hoja]').textContent = pegatina.hoja ? 'Probar a recortarlo' : 'Usar la hoja entera';
-      poner(pegatina, ''); modo('nuevo'); msg(''); $$('.dbj-grid button').forEach(x => x.classList.remove('on'));
+      sel = null; mundo = mundoValido(MUNDOS.futbol); rehacer(''); modo('nuevo'); msg(''); $$('.dbj-grid button').forEach(x => x.classList.toggle('on', false));
       cv.scrollIntoView({behavior: 'smooth', block: 'center'});
-    }).then(() => { if(pegatina) interpretar(pegatina); }); };
-  $('[data-a=hoja]').onclick = () => ocupar(async () => {
-    hoja = !hoja; pegatina = recortar(original, {hoja});
-    $('[data-a=hoja]').textContent = pegatina.hoja ? 'Probar a recortarlo' : 'Usar la hoja entera';
-    poner(pegatina, '', mundo);
-  });
+    }).then(() => { if(original && !sel) interpretar(original); }); };
   $('[data-a=guardar]').onclick = () => ocupar(async () => {
     if(!o.almacen) throw new Error('No se puede guardar aquí');
-    msg('Guardando…'); await o.almacen.guardar(await aBlob(pegatina, 'image/png'), $('[data-a=share]').checked, mundo);
-    pegatina = null; modo(''); await pintarAlbum(); sel = items[0] || null;
+    msg('Guardando…');
+    const h = prep.hoja, kk = Math.min(1, 1400 / Math.max(h.width, h.height)), c = mk(h.width * kk, h.height * kk), gg = c.getContext('2d');
+    gg.fillStyle = '#fff'; gg.fillRect(0, 0, c.width, c.height); gg.drawImage(h, 0, 0, c.width, c.height);
+    await o.almacen.guardar(await aBlob(c, 'image/jpeg', 0.88), $('[data-a=share]').checked, Object.assign({}, mundo, {caja: prep.caja, papel: null}));
+    modo(''); await pintarAlbum(); sel = items[0] || null;
     if(sel){ $$('.dbj-grid button')[0].classList.add('on'); modo('album'); }
     msg('Guardado en su álbum.'); setTimeout(() => msg(''), 2500);
   });
@@ -893,11 +1238,11 @@ function montar(el, o){
     const b = $('[data-a=borrar]');
     if(b.dataset.ok !== '1'){ b.dataset.ok = '1'; b.textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { b.dataset.ok = ''; b.textContent = 'Borrar'; }, 3000); return; }
     b.dataset.ok = ''; b.textContent = 'Borrar';
-    ocupar(async () => { await o.almacen.borrar(sel); sel = null; modo(''); await pintarAlbum(); const p = await ejemplo(o.ejemplo); poner(p, 'EJEMPLO'); });
+    ocupar(async () => { await o.almacen.borrar(sel); sel = null; original = null; prep = null; modo(''); await pintarAlbum(); const p = await ejemplo(o.ejemplo); poner(p, 'EJEMPLO'); });
   };
   pintarAlbum().catch(() => {});
   return {parar: () => esc && esc.stop()};
 }
 
-window.Dibujos = {abrir, recortar, esqueleto, MUNDOS, PROMPT_MUNDO, mundoValido, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
+window.Dibujos = {abrir, recortar, preparar, esqueleto, MUNDOS, PROMPT_MUNDO, mundoValido, desdeBlob, aBlob, Escena, DUR, ACEPTA, montar, demo};
 })();

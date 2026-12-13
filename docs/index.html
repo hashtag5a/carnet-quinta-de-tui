@@ -482,8 +482,8 @@ function viewDibujos(el, c){
       return data.map((d,i)=>({...d,url:(u&&u[i]&&u[i].signedUrl)||''})).filter(d=>d.url);
     },
     async guardar(blob, share, mundo){
-      const path=`${S.user.id}/${c.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.png`;
-      const up=await sb.storage.from('dibujos').upload(path,blob,{contentType:'image/png',upsert:false});
+      const ext=blob.type==='image/png'?'png':'jpg', path=`${S.user.id}/${c.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+      const up=await sb.storage.from('dibujos').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:false});
       if(up.error) throw new Error('No se pudo guardar el dibujo: '+up.error.message);
       const {error}=await sb.from('dibujos').insert({member_id:c.id,path,share_ok:!!share,mundo:mundo||null});
       if(error){ await sb.storage.from('dibujos').remove([path]); throw new Error(cleanErr(error.message)); }
