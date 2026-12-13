@@ -2870,7 +2870,7 @@ async function convTecCargar(e){
   CV.tec[pid] = {cargando:true}; render();
   const r = await convFut("ver", e);
   CV.tec[pid] = r.ok ? {opciones:r.tecnicos || []} : {error:r.error || "Futgal no respondió."};
-  if (r.ok) convTecAplicar(e, r.tecnicos || []);
+  if (r.ok){ convTecAplicar(e, r.tecnicos || []); if (convDorsalesFutgal(e, r.jugadores || [])) convCambio(e); }
   render();
 }
 // Rellena lo que aún no se eligió con lo que tiene Futgal (o con lo de la última convocatoria, si existe en Futgal).
@@ -2881,6 +2881,14 @@ function convTecAplicar(e, ops){
     if (x && !t.opciones.some(o => o.v === String(x.valor))){ const o = t.opciones.find(o => normTxt(o.n) === normTxt(x.nombre)); if (o) x.valor = o.v; }
     if (!x && t.valor && t.valor !== "0"){ const o = t.opciones.find(o => o.v === t.valor); L.tec.push({campo:t.campo, rol:t.rol, valor:t.valor, nombre:o ? o.n : "", visible:true}); }
   });
+}
+// Dorsales de Futgal (los de la última alineación que tiene guardada) para los que aún no tienen: se pueden cambiar.
+function convDorsalesFutgal(e, fj){
+  const L = CV.listas[e.id]; if (!L) return false; let n = 0;
+  L.js.forEach(j => { if (j.dorsal) return;
+    const f = fj.find(x => j.codp && x.codp === String(j.codp)) || fj.find(x => j.lic && x.codp === String(j.lic)) || fj.find(x => convMismo(x.nombre, j.futgal || j.nombre));
+    if (f && f.dorsal){ j.dorsal = String(f.dorsal); n++; } });
+  return n > 0;
 }
 function convTecnicos(e){
   const L = CV.listas[e.id], C = CV.tec[e.partidoId];
@@ -2928,6 +2936,7 @@ async function convFutAbrir(e, modo){
     if (!r.ok){ F.error = r.error; F.bloqueado = r.bloqueado; return; }
     F.info = r; const fj = r.jugadores || [];
     if (r.tecnicos){ CV.tec[e.partidoId] = {opciones:r.tecnicos}; convTecAplicar(e, r.tecnicos); }
+    convDorsalesFutgal(e, fj);
     F.filas = convMarcados(e.id).map(j => {
       const f = fj.find(x => j.codp && x.codp === String(j.codp)) || fj.find(x => j.lic && x.codp === String(j.lic)) || fj.find(x => convMismo(x.nombre, j.futgal || j.nombre));
       const base = {nombre:j.nombre, codp:f ? f.codp : (j.codp || ""), licencia:f ? f.licencia : "", tipoLic:f ? f.tipoLic : "", covid:f ? f.covid : "0"};
