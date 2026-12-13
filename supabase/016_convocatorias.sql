@@ -62,7 +62,7 @@ begin
   if not (panel_super() or conv_activo()) then return jsonb_build_object('activo', false, 'equipos', '[]'::jsonb); end if;
   fsel := coalesce((select data from panel_docs where col = 'config' and id = 'fondo_finde'), '{}'::jsonb);
   for e in select d.id, d.data from panel_docs d where d.col = 'equipos' and conv_puede(d.id)
-           order by coalesce((d.data->>'orden')::int, 0), d.data->>'categoria' loop
+           order by coalesce(nullif(d.data->>'orden', '')::numeric, 0), d.data->>'categoria' loop
     select d.id, d.data into pid, pdata from panel_docs d where d.col = 'partidos' and d.data->>'equipoId' = e.id
       and (d.data->>'fecha') ~ '^\d{4}-\d\d-\d\d$' and (d.data->>'fecha')::date >= current_date
       order by d.data->>'fecha' limit 1;
