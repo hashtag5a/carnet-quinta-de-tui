@@ -2720,7 +2720,7 @@ async function convCargar(){
 }
 async function convCargar2(){
   const {data, error} = await SB.rpc("conv_mis_equipos");
-  if (error){ CV.data = {error:true, equipos:[]}; render(); return; }
+  if (error){ console.error(error); CV.data = {error:true, equipos:[]}; render(); return; }
   CV.data = data || {equipos:[]};
   (CV.data.equipos || []).forEach(e => { if (!CV.listas[e.id] || CV.listas[e.id].partidoId !== e.partidoId) CV.listas[e.id] = {partidoId:e.partidoId, js:convLista(e), tec:((e.convocatoria && e.convocatoria.tecnicos) || e.tecnicosPrev || []).map(t => ({...t}))}; });
   if (ME.super){ const {data:pl} = await SB.from("conv_plantillas").select("cod,nombre,categoria,equipo_id,jugadores,updated_at").order("categoria"); CV.plantillas = pl || []; }
@@ -2792,6 +2792,7 @@ function viewConvocatorias(){
   if (!CV.data){ main.append(h("div", {class:"empty"}, "Cargando…")); return [clubBar("Convocatorias"), main]; }
   if (!CV.data.activo && !ME.super){ main.append(h("div", {class:"empty"}, "Las convocatorias están desactivadas ahora mismo.")); return [clubBar("Convocatorias"), main]; }
   const eqs = CV.data.equipos || [];
+  if (CV.data.error){ main.append(h("div", {class:"empty"}, "No se pudieron cargar los equipos. Recarga la página en un momento; si sigue igual, avisa al administrador.")); return [clubBar("Convocatorias"), main]; }
   if (!eqs.length){ main.append(h("div", {class:"empty"}, ME.super ? "No hay equipos dados de alta en Programar." : "Aún no tienes ningún equipo asignado. Pídeselo al administrador del club.")); return [clubBar("Convocatorias"), main]; }
   if (!ui.convEq || !eqs.some(e => e.id === ui.convEq)) ui.convEq = eqs[0].id;
   if (eqs.length > 1) main.append(h("div", {class:"chips", style:"margin-bottom:12px"}, eqs.map(e => h("button", {class:"chip-btn", type:"button", "aria-pressed": e.id === ui.convEq ? "true" : "false", onclick:() => { ui.convEq = e.id; ui.convImg = null; ui.convConfirmar = false; ui.convFut = null; render(); }}, shortEq(e)))));
