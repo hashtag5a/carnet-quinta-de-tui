@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sigue la historia · #EuSonDeAQuinta</title>
+<meta name="theme-color" content="#000000">
+<meta name="description" content="¿Qué le preguntó el abuelo? Mira el final.">
+<meta property="og:title" content="¿Qué le preguntó el abuelo?">
+<meta property="og:description" content="Mira el final. #EuSonDeAQuinta">
+<meta property="og:image" content="https://hashtag5a.github.io/carnet-quinta-de-tui/navidad/poster.jpg">
+<meta property="og:type" content="video.other">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:500 17px/1.4 Barlow,system-ui,sans-serif}
+main{position:fixed;inset:0;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.stage{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;background:#000}
+video{width:100%;height:100%;object-fit:cover;display:block}
+button,.cta{font:600 18px Oswald,sans-serif;letter-spacing:.02em;border:0;border-radius:999px;min-height:48px;padding:0 22px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,.cta:focus-visible{outline:3px solid #F2B544;outline-offset:3px}
+#sound{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;min-height:40px;padding:0 14px}
+#end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;background:rgba(0,0,0,.82)}
+#end.on{display:flex}
+#end img{width:96px;height:96px;border-radius:50%}
+#end h1{font:600 clamp(30px,8vw,44px)/1.05 Oswald,sans-serif;margin:0}
+#end p{margin:0;color:#ddd}
+.cta{background:#F2B544;color:#111;font-size:22px;min-height:60px;padding:0 30px;width:100%;max-width:340px}
+#again{background:transparent;color:#fff;border:1.5px solid #fff}
+#count{font-size:14px;color:#aaa}
+.tag{font:600 16px Oswald;color:#F2B544}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main><div class="stage">
+ <video id="v" src="final.mp4" poster="poster.jpg" playsinline muted autoplay preload="auto"></video>
+ <button id="sound" hidden>🔊 Activar sonido</button>
+ <section id="end" aria-live="polite">
+  <img src="../escudo.jpg" alt="Escudo de la Quinta de Tui Futsal">
+  <h1>Regálale el carnet</h1>
+  <p>Para que no se pierda ningún gol.</p>
+  <a class="cta" id="buy" href="https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468">Lo quiero 👉</a>
+  <span id="count"></span>
+  <button id="again">↺ Volver a verlo</button>
+  <span class="tag">#EuSonDeAQuinta</span>
+ </section>
+</div></main>
+<script>
+{
+const BUY=document.getElementById('buy').href, WAIT=4;
+const v=document.getElementById('v'),end=document.getElementById('end'),cnt=document.getElementById('count'),snd=document.getElementById('sound');
+let t=null,left=0;
+function stopCount(){clearInterval(t);t=null;cnt.textContent=''}
+function showEnd(auto){
+ end.classList.add('on');snd.hidden=true;
+ if(!auto)return;
+ left=WAIT;cnt.textContent=`Te llevamos en ${left}…`;
+ t=setInterval(()=>{left--;if(left<=0){stopCount();location.href=BUY}else cnt.textContent=`Te llevamos en ${left}…`},1000);
+}
+v.addEventListener('ended',()=>showEnd(true));
+v.addEventListener('error',()=>showEnd(false));
+if(v.error||v.networkState===3)showEnd(false);
+v.addEventListener('playing',()=>{if(v.muted)snd.hidden=false});
+snd.onclick=()=>{v.muted=false;v.currentTime=0;v.play();snd.hidden=true};
+document.getElementById('again').onclick=()=>{stopCount();end.classList.remove('on');v.currentTime=0;v.muted=false;v.play().catch(()=>{v.muted=true;v.play()})};
+v.addEventListener('click',()=>{if(v.paused)v.play();});
+// si el navegador bloquea la reproducción automática, que se vea el botón de play
+v.play().catch(()=>{v.controls=true});
+// al volver atrás desde Cluber, no relanzar la cuenta atrás
+addEventListener('pageshow',e=>{if(e.persisted){stopCount()}});
+}
+</script>
+</body>
+</html>
