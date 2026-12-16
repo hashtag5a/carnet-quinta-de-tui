@@ -1,0 +1,4 @@
+-- Tienda solo en efectivo (aplicada en Supabase como migración «tienda_solo_efectivo», 14/12/2026):
+-- shop_order redondea los puntos usados para que lo que queda por pagar vaya en múltiplos de 0,50 €.
+-- admin_order_collect(p_id): marca un pedido como cobrado en efectivo y entregado de una vez.
+-- Ver el SQL completo en el historial de migraciones de Supabase.
