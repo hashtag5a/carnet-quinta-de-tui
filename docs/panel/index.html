@@ -2424,19 +2424,34 @@ function cargarVideo(url){
   return new Promise((ok, ko) => { const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.playsInline = true; v.loop = true; v.preload = "auto";
     v.oncanplaythrough = () => ok(v); v.onerror = () => ko(new Error("video")); v.src = url; v.load(); });
 }
+// Vista previa en movimiento: mientras el lienzo siga en pantalla, se repinta con cada fotograma del vídeo de fondo.
+let vistaId = 0;
+async function animarVista(cv, pintar){
+  const id = ++vistaId; let v;
+  try { v = await cargarVideo(fondoActual.video); } catch { return; }
+  if (id !== vistaId || !cv.isConnected) return;
+  const capa = document.createElement("canvas"); soloCapa = true; try { pintar(capa); } finally { soloCapa = false; }
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height, f = fondoActual;
+  try { await v.play(); } catch { return; }
+  const t0 = performance.now();
+  const loop = () => { if (id !== vistaId || !cv.isConnected){ v.pause(); v.removeAttribute("src"); v.load(); return; }
+    const ph = ((performance.now() - t0) / 1000 / SEG_VIDEO) % 2, t = ph < 1 ? ph : 2 - ph; // va y vuelve
+    const prev = fondoActual; fondoActual = f; bgDraw(c, W, H, v, t); fondoActual = prev; c.drawImage(capa, 0, 0, W, H); requestAnimationFrame(loop); };
+  loop();
+}
 async function grabarVideo(pintar, W, H, segundos, onPct){
   const tipo = tipoVideo(); if (!tipo) throw new Error("Este navegador no puede grabar vídeo.");
   const v = await cargarVideo(fondoActual.video);
   const capa = document.createElement("canvas"); soloCapa = true; try { pintar(capa); } finally { soloCapa = false; }
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
-  const paint = () => { bgDraw(c, W, H, v); c.drawImage(capa, 0, 0, W, H); };
+  let tt = 0; const paint = () => { bgDraw(c, W, H, v, tt); c.drawImage(capa, 0, 0, W, H); };
   paint();
   const stream = cv.captureStream(30), rec = new MediaRecorder(stream, {mimeType: tipo, videoBitsPerSecond: 8000000}), trozos = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
   const fin = new Promise(ok => rec.onstop = ok);
   await v.play(); v.currentTime = 0;
   rec.start(500); const t0 = performance.now(); let raf;
-  await new Promise(ok => { const loop = () => { paint(); const el = (performance.now() - t0) / 1000; if (onPct) onPct(Math.min(1, el / segundos)); if (el >= segundos) return ok(); raf = requestAnimationFrame(loop); }; loop(); });
+  await new Promise(ok => { const loop = () => { const el = (performance.now() - t0) / 1000; tt = Math.min(1, el / segundos); paint(); if (onPct) onPct(Math.min(1, el / segundos)); if (el >= segundos) return ok(); raf = requestAnimationFrame(loop); }; loop(); });
   cancelAnimationFrame(raf); rec.stop(); await fin; v.pause(); stream.getTracks().forEach(t => t.stop());
   return {blob: new Blob(trozos, {type: tipo.split(";")[0]}), ext: tipo.startsWith("video/mp4") ? "mp4" : "webm"};
 }
@@ -2514,8 +2529,9 @@ function viewAuto(){
             esPost && pages.length > 1 ? (movil ? h("button", {class:"btn", type:"button", onclick:() => guardarSiguiente()}, (ui.dlNext || 0) < pages.length ? "Guardar imagen " + ((ui.dlNext || 0) + 1) + " de " + pages.length : "✓ Guardadas las " + pages.length + " · otra vez")
                    : h("button", {class:"btn", type:"button", onclick:() => downloadAll()}, "Descargar las " + pages.length + " (ZIP)")) : null,
             h("button", {class:"btn ghost", type:"button", onclick:() => go("manual")}, "Hacerlo a mano")),
-          fondoSel && fondoSel.video ? h("div", {class:"row"}, h("button", {class:"btn", type:"button", id:"vid-btn", onclick:() => guardarVideo()}, esPost && pages.length > 1 ? "Guardar vídeo de esta imagen" : "Guardar vídeo (fondo en movimiento)"),
-            h("span", {class:"meta"}, "Este fondo se mueve: el vídeo dura " + SEG_VIDEO + " s y tarda eso en crearse. La imagen fija sigue disponible arriba.")) : null,
+          fondoSel && fondoSel.video ? h("div", {class:"banner", style:"margin:12px 0 0"},
+            h("div", null, h("b", null, "Este fondo se mueve. "), "Guarda el cartel como vídeo de " + SEG_VIDEO + " s (tarda eso en crearse)."),
+            h("button", {class:"btn", type:"button", id:"vid-btn", style:"margin-top:8px", onclick:() => guardarVideo()}, esPost && pages.length > 1 ? "Guardar vídeo de esta imagen" : "Guardar vídeo")) : null,
           null)),
       h("div", {class:"poster"}, canvas)));
   setTimeout(draw, 0);
@@ -2525,8 +2541,9 @@ function viewAuto(){
     const cv = document.getElementById("poster"); if (!cv) return;
     const hd = ui.header[hk] ?? data.defHeader;
     Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]).then(() => {
-      if (esPost){ const pg = pages[ui.pagina]; if (pg) drawPost(cv, pageHeader(pg), {matches: pg.matches}, altoPost); }
-      else drawStory(cv, hd, data);
+      const pintar = c2 => { if (esPost){ const pg = pages[ui.pagina]; if (pg) drawPost(c2, pageHeader(pg), {matches: pg.matches}, altoPost); } else drawStory(c2, hd, data); };
+      pintar(cv);
+      if (fondoActual && fondoActual.video) animarVista(cv, pintar);
     });
   }
   function nombre(i){ return "a-quinta-" + ui.weekend + "-" + (esPost ? (ui.formato === "cuadrado" ? "1x1-" : "4x5-") + (i + 1) + "-de-" + pages.length : "story") + ".png"; }
@@ -2617,12 +2634,15 @@ function setLS(c, v){ try { c.letterSpacing = v + "px"; } catch {} }
 let fondoActual = null; // {img, dim}
 const SEG_VIDEO = 10;
 let soloCapa = false; // true: el cartel se pinta sin fondo (capa transparente para el vídeo)
-function bgDraw(c, W, H, frame){
+// t (0..1) solo en los vídeos: acercamiento lento de cámara (de 1 a 1,18) con un leve desplazamiento, para que se note el movimiento.
+function bgDraw(c, W, H, frame, t){
   if (soloCapa){ c.clearRect(0,0,W,H); return; }
   c.fillStyle = "#0c0c0c"; c.fillRect(0,0,W,H);
   if (fondoActual && (frame || fondoActual.img)){
-    const im = frame || fondoActual.img, iw = im.videoWidth || im.width, ih = im.videoHeight || im.height, k = Math.max(W / iw, H / ih);
-    c.drawImage(im, (W - iw*k)/2, (H - ih*k)/2, iw*k, ih*k);
+    const im = frame || fondoActual.img, iw = im.videoWidth || im.width, ih = im.videoHeight || im.height;
+    const e = t == null ? 0 : 0.5 - Math.cos(Math.PI * t) / 2, z = 1 + 0.18 * e, k = Math.max(W / iw, H / ih) * z;
+    const dx = (W - iw*k)/2 + W * 0.03 * e, dy = (H - ih*k)/2 - H * 0.02 * e;
+    c.drawImage(im, dx, dy, iw*k, ih*k);
     c.drawImage(im, (W - im.width*k)/2, (H - im.height*k)/2, im.width*k, im.height*k);
     c.fillStyle = "rgba(12,12,12," + (fondoActual.dim ?? 0.35) + ")"; c.fillRect(0,0,W,H);
     if (fondoActual.vineta){
