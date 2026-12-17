@@ -78,7 +78,7 @@ h3{font-family:var(--display);font-weight:600;font-size:18px;margin:0;letter-spa
 .row.end{justify-content:flex-end}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);min-width:0}
-input[type=text],input[type=url],input[type=date],input[type=time],input[type=number],select{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;font-size:15px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)}
+input[type=text],input[type=tel],input[type=url],input[type=date],input[type=time],input[type=number],select{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;font-size:15px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)}
 input:disabled,select:disabled{opacity:.6}
 .checks{display:flex;flex-wrap:wrap;gap:6px}
 .check{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px;cursor:pointer}
@@ -237,7 +237,7 @@ body{background:var(--bg)}
 .opt:active{transform:translateY(3px)}
 .chip-btn{background:linear-gradient(180deg,var(--f1),var(--f2));box-shadow:inset 0 1px 0 var(--hi),0 2px 0 var(--edge)}
 .chip-btn[aria-pressed="true"]{background:linear-gradient(180deg,var(--p1),var(--p2));color:var(--pink);border-color:var(--pedge);box-shadow:inset 0 1px 0 var(--phi),0 2px 0 var(--pedge)}
-input[type=text],input[type=url],input[type=date],input[type=time],input[type=number],select{box-shadow:inset 0 1px 3px var(--sh)}
+input[type=text],input[type=tel],input[type=url],input[type=date],input[type=time],input[type=number],select{box-shadow:inset 0 1px 3px var(--sh)}
 @media (max-width:380px){.bigbtns{gap:12px}.bigbtn{min-height:150px;padding:14px}.bigbtn b{font-size:18px}}
 .cnt{position:relative;width:100%;max-width:560px;aspect-ratio:856/540;border-radius:24px;background:#0B0B0B;border:1px solid #34312C;overflow:hidden;color:#F4F1EA}
 .cnt-mark{position:absolute;width:75%;right:-27%;top:-9%;opacity:.18}
@@ -407,12 +407,15 @@ function viewPermisos(){
       h("div", {class:"fields", style:"align-items:end"},
         h("label", {class:"f"}, "Email", h("input", {type:"text", id:"pm-em", "data-draft":"", inputmode:"email", placeholder:"persona@email.com"})),
         h("label", {class:"f"}, "Nombre", h("input", {type:"text", id:"pm-no", "data-draft":"", placeholder:"Ej.: Marta (tesorera)"})),
+        h("label", {class:"f"}, "Teléfono (para WhatsApp)", h("input", {type:"tel", id:"pm-tel", "data-draft":"", inputmode:"tel", placeholder:"600 123 456"})),
         h("div", {class:"grid", style:"gap:6px;grid-column:1/-1"}, lab("Puede ver"), h("div", {class:"checks"}, MODS.map(([k,l]) => h("label", {class:"check"}, h("input", {type:"checkbox", class:"pm-mod", value:k}), l)))),
         h("button", {class:"btn", type:"button", onclick:() => {
           const em = val("pm-em").toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)){ toast("Revisa el email."); return; }
           const mods = [...document.querySelectorAll(".pm-mod")].filter(x => x.checked).map(x => x.value);
           if (!mods.length){ toast("Marca al menos una parte."); return; }
-          save({email:em, nombre:val("pm-no"), modulos:mods}); document.getElementById("pm-em").value = ""; document.getElementById("pm-no").value = "";
+          const tel = val("pm-tel").replace(/[^\d+]/g, "");
+          if (mods.includes("convocatorias") && !tel){ toast("Para Convocatorias pon su teléfono: así le mandas el enlace por WhatsApp."); return; }
+          save({email:em, nombre:val("pm-no"), telefono:tel || null, modulos:mods}); ["pm-em","pm-no","pm-tel"].forEach(id => document.getElementById(id).value = "");
           document.querySelectorAll(".pm-mod").forEach(x => x.checked = false); toast("Acceso dado a " + em + ".");
         }}, "Dar acceso"))),
     PERMS.length ? h("div", {class:"scroll card", style:"padding:0"}, h("table", {class:"plan", style:"min-width:860px"},
@@ -427,9 +430,30 @@ function viewPermisos(){
       h("h3", null, "Convocatorias: equipos de cada persona"),
       h("p", {class:"meta", style:"margin:0"}, "Cada persona solo ve y convoca los equipos que le marques aquí. Se puede quitar en cualquier momento."),
       PERMS.filter(p => (p.modulos || []).includes("convocatorias")).map(p => h("div", {class:"grid", style:"gap:6px;border-top:1px solid var(--line);padding-top:10px"},
-        h("b", null, p.nombre || p.email),
+        h("div", {class:"row", style:"justify-content:space-between;flex-wrap:wrap"},
+          h("b", null, p.nombre || p.email),
+          h("div", {class:"row", style:"gap:6px"},
+            h("input", {type:"tel", inputmode:"tel", value:p.telefono || "", placeholder:"Teléfono", "aria-label":"Teléfono de " + (p.nombre || p.email), style:"width:140px",
+              onchange:(ev) => save({...p, telefono:ev.target.value.replace(/[^\d+]/g, "") || null})}),
+            h("button", {class:"btn small", type:"button", disabled:!p.telefono, title:p.telefono ? "" : "Pon antes su teléfono", onclick:() => convInvitarWA(p)}, "Enviar por WhatsApp"))),
         h("div", {class:"checks"}, equiposOk().map(([id, e]) => h("label", {class:"check"}, h("input", {type:"checkbox", checked:(p.equipos || []).includes(id), onchange:(ev) => {
           const s = new Set(p.equipos || []); ev.target.checked ? s.add(id) : s.delete(id); save({...p, equipos:[...s]}); }}), shortEq(e))))))) : null)];
+}
+
+// WhatsApp con el enlace de Convocatorias para un entrenador o entrenadora (se abre WhatsApp con el texto listo; lo envías tú).
+function convInvitarWA(p){
+  let tel = String(p.telefono || "").replace(/[^\d+]/g, "").replace(/^00/, "+");
+  if (!tel){ toast("Pon antes su teléfono."); return; }
+  tel = tel.startsWith("+") ? tel.slice(1) : (tel.length === 9 ? "34" + tel : tel);
+  const nombre = String(p.nombre || "").split(/[\s(]/)[0];
+  const eqs = (p.equipos || []).map(id => S.equipos[id] ? shortEq(S.equipos[id]) : "").filter(Boolean);
+  const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "#convocatorias";
+  const txt = "Hola" + (nombre ? " " + nombre : "") + ". Ya puedes hacer las convocatorias" + (eqs.length ? " de " + eqs.join(", ") : "") + " desde el móvil.\n\n"
+    + "Entra aquí: " + url + "\n"
+    + "Pon tu email (" + p.email + ") y te llegará un código al correo. Sin contraseñas.\n\n"
+    + "Marcas a los que van, dorsales y cuerpo técnico, sacas la imagen para el grupo y la mandas a Futgal.\n"
+    + "Cualquier cosa, me dices.";
+  window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(txt), "_blank", "noopener");
 }
 
 /* ---------- consultas ---------- */
@@ -3148,6 +3172,24 @@ async function convCompartir(e){
   toast("Imagen descargada: adjúntala en WhatsApp.");
   window.open("https://wa.me/", "_blank", "noopener");
 }
+// Para la imagen: nombre (o nombres) y primer apellido. Con la ficha de Futgal («APELLIDOS, NOMBRE») se sabe
+// cuántas palabras son nombre y cuántas el primer apellido (incluye partículas: «da Silva», «de la Fuente»).
+const CONV_PART = new Set(["DE","DEL","LA","LAS","LOS","DA","DO","DAS","DOS","Y","E","SAN","SANTA"]);
+function convNombreCorto(j){
+  const nom = String(j.nombre || "").trim().replace(/\s+/g, " ");
+  let f = j.futgal;
+  if (!f && j.lic) { const c = ((CV.data && CV.data.club) || []).find(x => String(x.lic) === String(j.lic)); f = c && c.futgal; }
+  const w = nom.split(" ");
+  if (f && f.includes(",")){
+    const ap = f.split(",")[0].trim().split(/\s+/), nm = f.split(",").slice(1).join(" ").trim().split(/\s+/).filter(Boolean);
+    let k = 0; while (k < ap.length - 1 && CONV_PART.has(normTxt(ap[k]).toUpperCase())) k++;
+    const n = nm.length + k + 1;
+    if (n < w.length) return w.slice(0, n).join(" ");
+    return nom;
+  }
+  // Sin ficha (añadido a mano): si hay 3 o más palabras, se quita la última (segundo apellido).
+  return w.length >= 3 ? w.slice(0, -1).join(" ") : nom;
+}
 function drawConvocatoria(cv, e){
   const W = 1080, H = 1350; cv.width = W; cv.height = H; const c = cv.getContext("2d");
   bgDraw(c, W, H); let y = headerDraw(c, W, 34, "CONVOCATORIA", 96, 22);
@@ -3169,7 +3211,7 @@ function drawConvocatoria(cv, e){
     text(c, label, sx + 40 + 16, iy, {font:OS, weight:"600", size:34, align:"left", maxW:maxT});
   });
   y += 80; rule(c, 48, y, 984); y += 26;
-  const names = convMarcados(e.id).map(j => j.nombre.toUpperCase());
+  const names = convMarcados(e.id).map(j => convNombreCorto(j).toUpperCase());
   const staff = convTecVisibles(e.id);
   const foot = H - 26 - 46 - 40 - (staff.length ? staff.length * 44 + 30 : 0); const cols2 = names.length > 9 ? 2 : 1;
   const perCol = Math.ceil(names.length / cols2); const lh = Math.min(64, (foot - y) / Math.max(1, perCol));
@@ -3184,7 +3226,7 @@ function drawConvocatoria(cv, e){
   });
   if (staff.length){
     let sy = foot + 10; rule(c, 248, sy, 584); sy += 34;
-    staff.forEach(t => { text(c, t.rol.toUpperCase() + ":  " + t.nombre.toUpperCase(), W/2, sy, {font:OS, weight:"600", size:30, maxW:960}); sy += 44; });
+    staff.forEach(t => { text(c, t.rol.toUpperCase() + ":  " + convNombreCorto({nombre:t.nombre}).toUpperCase(), W/2, sy, {font:OS, weight:"600", size:30, maxW:960}); sy += 44; });
   }
   footerDraw(c, W, H - 26 - 46, 56);
 }
