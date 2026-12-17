@@ -6,6 +6,7 @@
 -- conv_mis_equipos(): lo que ve el entrenador (equipos, próximo partido, plantilla, fondo del cartel de ese fin de semana).
 
 alter table panel_permisos add column if not exists equipos text[] not null default '{}';
+alter table panel_permisos add column if not exists telefono text;  -- para mandarle el enlace por WhatsApp
 
 create table if not exists conv_plantillas (
   cod text primary key,
