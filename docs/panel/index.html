@@ -3148,6 +3148,24 @@ async function convCompartir(e){
   toast("Imagen descargada: adjúntala en WhatsApp.");
   window.open("https://wa.me/", "_blank", "noopener");
 }
+// Para la imagen: nombre (o nombres) y primer apellido. Con la ficha de Futgal («APELLIDOS, NOMBRE») se sabe
+// cuántas palabras son nombre y cuántas el primer apellido (incluye partículas: «da Silva», «de la Fuente»).
+const CONV_PART = new Set(["DE","DEL","LA","LAS","LOS","DA","DO","DAS","DOS","Y","E","SAN","SANTA"]);
+function convNombreCorto(j){
+  const nom = String(j.nombre || "").trim().replace(/\s+/g, " ");
+  let f = j.futgal;
+  if (!f && j.lic) { const c = ((CV.data && CV.data.club) || []).find(x => String(x.lic) === String(j.lic)); f = c && c.futgal; }
+  const w = nom.split(" ");
+  if (f && f.includes(",")){
+    const ap = f.split(",")[0].trim().split(/\s+/), nm = f.split(",").slice(1).join(" ").trim().split(/\s+/).filter(Boolean);
+    let k = 0; while (k < ap.length - 1 && CONV_PART.has(normTxt(ap[k]).toUpperCase())) k++;
+    const n = nm.length + k + 1;
+    if (n < w.length) return w.slice(0, n).join(" ");
+    return nom;
+  }
+  // Sin ficha (añadido a mano): si hay 3 o más palabras, se quita la última (segundo apellido).
+  return w.length >= 3 ? w.slice(0, -1).join(" ") : nom;
+}
 function drawConvocatoria(cv, e){
   const W = 1080, H = 1350; cv.width = W; cv.height = H; const c = cv.getContext("2d");
   bgDraw(c, W, H); let y = headerDraw(c, W, 34, "CONVOCATORIA", 96, 22);
@@ -3169,7 +3187,7 @@ function drawConvocatoria(cv, e){
     text(c, label, sx + 40 + 16, iy, {font:OS, weight:"600", size:34, align:"left", maxW:maxT});
   });
   y += 80; rule(c, 48, y, 984); y += 26;
-  const names = convMarcados(e.id).map(j => j.nombre.toUpperCase());
+  const names = convMarcados(e.id).map(j => convNombreCorto(j).toUpperCase());
   const staff = convTecVisibles(e.id);
   const foot = H - 26 - 46 - 40 - (staff.length ? staff.length * 44 + 30 : 0); const cols2 = names.length > 9 ? 2 : 1;
   const perCol = Math.ceil(names.length / cols2); const lh = Math.min(64, (foot - y) / Math.max(1, perCol));
@@ -3184,7 +3202,7 @@ function drawConvocatoria(cv, e){
   });
   if (staff.length){
     let sy = foot + 10; rule(c, 248, sy, 584); sy += 34;
-    staff.forEach(t => { text(c, t.rol.toUpperCase() + ":  " + t.nombre.toUpperCase(), W/2, sy, {font:OS, weight:"600", size:30, maxW:960}); sy += 44; });
+    staff.forEach(t => { text(c, t.rol.toUpperCase() + ":  " + convNombreCorto({nombre:t.nombre}).toUpperCase(), W/2, sy, {font:OS, weight:"600", size:30, maxW:960}); sy += 44; });
   }
   footerDraw(c, W, H - 26 - 46, 56);
 }

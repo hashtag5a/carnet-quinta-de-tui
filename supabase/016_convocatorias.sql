@@ -89,7 +89,7 @@ begin
       'partidoId', pid, 'partido', pdata, 'pabellon', pab->>'nombre', 'fondo', fdoc, 'plantilla', pl, 'convocatoria', conv, 'dorsales', dors, 'tecnicosPrev', tecp);
   end loop;
   return jsonb_build_object('activo', conv_activo(), 'equipos', out,
-    'club', (select coalesce(jsonb_agg(distinct jsonb_build_object('nombre', j->>'nombre', 'lic', j->>'lic', 'equipo', cp.categoria)), '[]'::jsonb)
+    'club', (select coalesce(jsonb_agg(distinct jsonb_build_object('nombre', j->>'nombre', 'lic', j->>'lic', 'futgal', j->>'futgal', 'equipo', cp.categoria)), '[]'::jsonb)
              from conv_plantillas cp, jsonb_array_elements(cp.jugadores) j),
     'plantillasAt', (select max(updated_at) from conv_plantillas));
 end $$;
