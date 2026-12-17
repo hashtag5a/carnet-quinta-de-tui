@@ -3217,12 +3217,20 @@ function drawConvocatoria(cv, e){
   const perCol = Math.ceil(names.length / cols2); const lh = Math.min(64, (foot - y) / Math.max(1, perCol));
   const fs = Math.max(22, Math.min(40, Math.round(lh * 0.62)));
   y += Math.max(0, ((foot - y) - perCol * lh) / 2 - 10);
-  const colW = (984 - (cols2 - 1) * 40) / cols2;
+  // Lista numerada: número en gris a la izquierda, nombres alineados a la izquierda y todo el bloque centrado.
+  // Con más de 9, dos columnas (1-n arriba a abajo en la primera, el resto en la segunda).
+  c.save(); setLS(c, 0);
+  c.font = "700 " + fs + "px " + OS; const numW = c.measureText("00").width, gap = Math.round(fs * 0.45), colGap = 50;
+  const maxName = (984 - (cols2 - 1) * colGap) / cols2 - numW - gap;
+  c.font = "600 " + fs + "px " + OS;
+  const colsW = Array.from({length:cols2}, (_, k) => numW + gap + Math.min(maxName, Math.max(0, ...names.slice(k * perCol, (k + 1) * perCol).map(n => c.measureText(n).width))));
+  c.restore();
+  let bx = (W - (colsW.reduce((a, b) => a + b, 0) + (cols2 - 1) * colGap)) / 2;
+  const colX = colsW.map(w => { const x = bx; bx += w + colGap; return x; });
   names.forEach((nm, i) => {
-    const col = Math.floor(i / perCol), row = i % perCol;
-    const x = cols2 === 1 ? W/2 : 48 + col * (colW + 40), cy = y + row * lh + lh/2;
-    if (cols2 === 1) text(c, nm, x, cy, {font:OS, weight:"600", size:fs, maxW:900});
-    else { text(c, String(i + 1).padStart(2, "0"), x + 30, cy, {font:OS, weight:"700", size:fs, color:"#8C98A8"}); text(c, nm, x + 70, cy, {font:OS, weight:"600", size:fs, align:"left", maxW:colW - 80}); }
+    const col = Math.floor(i / perCol), row = i % perCol, x = colX[col], cy = y + row * lh + lh/2;
+    text(c, String(i + 1).padStart(2, "0"), x + numW, cy, {font:OS, weight:"700", size:fs, color:"#8C98A8", align:"right"});
+    text(c, nm, x + numW + gap, cy, {font:OS, weight:"600", size:fs, align:"left", maxW:maxName});
   });
   if (staff.length){
     let sy = foot + 10; rule(c, 248, sy, 584); sy += 34;
