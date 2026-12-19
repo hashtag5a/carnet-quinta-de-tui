@@ -1289,7 +1289,7 @@ async function viewPuntos(el, c){
    <div class="box"><h3>Tienda</h3><p class="muted small">Precio especial por tener el carnet. Paga con tarjeta o en efectivo; con puntos te sale más barato (en efectivo) o gratis. Se recoge en el pabellón cualquier día de entrenamiento.</p>
    ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li>${p.image_url?`<div class="shimg" onclick="orderModal(${p.id})"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>`:''}<div class="grow"><b>${esc(p.name)}</b>${p.sponsor?` <span class="muted small">· ${esc(p.sponsor)}</span>`:''}
      ${p.description?`<div class="muted small">${esc(p.description)}</div>`:''}
-     <div class="small">${p.price_eur!=null?`${p.price_public>p.price_eur?`<s class="muted">${eur(p.price_public)} sin carnet</s> `:''}<b>${eur(p.price_eur)} con tu carnet</b> · o ${fmtPts(p.cost_points)} pts`:`${fmtPts(p.cost_points)} pts · solo con puntos`}</div>
+     <div class="small">${p.price_eur!=null?`${p.price_public>p.price_eur?`<div>No socio: <s>${eur(p.price_public)}</s></div><div style="font-size:1.1rem">Socio: <b>${eur(p.price_eur)}</b> <span class="tag activo">AHORRAS ${eur(p.price_public-p.price_eur)}</span></div><div class="muted">o ${fmtPts(p.cost_points)} pts</div>`:`<b>${eur(p.price_eur)}</b> · o ${fmtPts(p.cost_points)} pts`}`:`${fmtPts(p.cost_points)} pts · solo con puntos`}</div>
      ${c.status==='activo'?`<div class="small"><b>${p.price_eur!=null?(c.points>=p.cost_points?'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ${eur(Math.ceil((p.cost_points-c.points)/50)/2)} en efectivo`):(c.points>=p.cost_points?'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}
      ${p.stock!=null?`<div class="muted small">Quedan ${p.stock}</div>`:''}</div>
      <button style="flex:0;white-space:nowrap" ${c.status!=='activo'||p.stock===0||(p.price_eur==null&&c.points<p.cost_points)?'disabled':''} onclick="orderModal(${p.id})">Lo quiero</button></li>`).join('')}</ul>`:'<p class="muted small">Pronto habrá productos.</p>'}</div>
@@ -1302,7 +1302,7 @@ function orderModal(id){
   const onlyPts=p.price_eur==null, card=!onlyPts&&!!p.card_url, mn=p.cost_points%50;
   // efectivo en múltiplos de 0,50 €: los puntos van de 50 en 50
   const max=c.points>=p.cost_points?p.cost_points:Math.max(0,p.cost_points-Math.ceil((p.cost_points-c.points)/50)*50);
-  const precio=onlyPts?'':`<p class="small">${p.price_public>p.price_eur?`<s class="muted">${eur(p.price_public)} sin carnet</s> · `:''}<b>${eur(p.price_eur)} con tu carnet</b></p>`;
+  const precio=onlyPts?'':`<div class="small">${p.price_public>p.price_eur?`<div>Precio no socio: <s>${eur(p.price_public)}</s></div><div style="font-size:1.15rem">Precio socio: <b>${eur(p.price_eur)}</b> <span class="tag activo">AHORRAS ${eur(p.price_public-p.price_eur)}</span></div>`:`<b>${eur(p.price_eur)}</b>`}</div>`;
   modal(`${p.image_url?`<div class="big-img"><img src="${esc(p.image_url)}" alt=""></div>`:''}<h2>${esc(p.name)}</h2>${p.description?`<p class="muted small">${esc(p.description)}</p>`:''}
    ${onlyPts?`<p>Por <b>${fmtPts(p.cost_points)} puntos</b>.</p>`:`${precio}
    <div class="row mt" id="opm">${card?`<button class="sec" data-m="tarjeta">💳 Con tarjeta</button>`:''}<button class="sec" data-m="efectivo">💶 En efectivo</button></div>
@@ -1317,7 +1317,7 @@ function orderModal(id){
     if(!met){$('#ope').textContent='';$('#opn').textContent='';return}
     if(met==='tarjeta'){$('#ope').textContent='Pagas '+eur(p.price_eur);$('#opn').textContent='Te llevamos a Cluber para pagar con tarjeta. Se entrega en el pabellón cualquier día de entrenamiento.';$('#ook').textContent='Pagar con tarjeta';$('#ook').disabled=false;return}
     const v=+$('#op').value, e=(p.cost_points-v)/100;
-    $('#opv').textContent=fmtPts(v)+' puntos'; $('#ope').textContent=e>0?'Pagas '+eur(e):'¡Gratis!';
+    $('#opv').textContent=fmtPts(v)+' puntos'+(v?' = −'+eur(v/100)+' del precio socio':''); $('#ope').textContent=e>0?'Pagas '+eur(e):'¡Gratis!';
     $('#opn').textContent=e>0?'Se paga al entrenador en el pabellón, cualquier día de entrenamiento, y te la da en el momento.':'Se recoge en el pabellón cualquier día de entrenamiento.';
     $('#ook').textContent=e>0?'Pedir (pago en efectivo)':'Canjear'; $('#ook').disabled=false};
   if(!onlyPts){$('#op').oninput=upd; document.querySelectorAll('#opm button').forEach(b=>b.onclick=()=>{met=b.dataset.m;upd()}); upd()}
@@ -1475,8 +1475,9 @@ function prizeFields(k,p){
        <button type="button" class="sec" id="${k}fsw" style="display:none;margin-top:6px;min-height:36px;padding:6px 12px;font-size:.9rem">Ver la original</button></div></div>
    <label>Nombre</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda del club"><label>Descripción</label><input id="${k}dsc" value="${esc(p.description||'')}">
    <div class="grid2"><div><label>Coste para el club (€)</label><input id="${k}c" type="number" step="0.01" inputmode="decimal" value="${p.cost_eur??''}" placeholder="Opcional"></div>
-     <div><label>Precio de venta (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
-   <div class="grid2"><div><label>Precio sin carnet (€)</label><input id="${k}pp" type="number" step="0.01" inputmode="decimal" value="${p.price_public??''}" placeholder="Opcional, para comparar"></div>
+     <div><label>Precio socio (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
+   <p class="muted small" style="margin:4px 0 0">El precio propuesto (coste + margen) es solo una guía: pon el que quieras. Los puntos descuentan del precio socio; el precio sin carnet no cambia nunca.</p>
+   <div class="grid2"><div><label>Precio no socio (€)</label><input id="${k}pp" type="number" step="0.01" inputmode="decimal" value="${p.price_public??''}" placeholder="Para que vean el descuento"></div>
      <div><label>Enlace de Cluber (tarjeta)</label><input id="${k}cu" type="url" value="${esc(p.card_url||'')}" placeholder="https://app.cluber.es/…"></div></div>
    <div class="grid2"><div><label>Puntos</label><input id="${k}p" type="number" inputmode="numeric" value="${p.cost_points??''}"></div>
      <div><label>Unidades</label><input id="${k}s" type="number" inputmode="numeric" value="${p.stock??''}" placeholder="Sin límite"></div></div>
@@ -1502,10 +1503,11 @@ function prizeBind(k,p){
     const v=+$('#'+k+'v').value, pi=$('#'+k+'p');
     if(v>0){pi.value=Math.round(v*100); pi.readOnly=true}else pi.readOnly=false;
     const prop=sug&&Math.abs(sug-v)>0.001?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="grow">Precio propuesto (coste + ${mg} %): <b>${eur(sug)}</b></span><button type="button" class="sec" style="flex:0;white-space:nowrap" id="${k}use">Usar</button></div>`:'';
-    $('#'+k+'prev').innerHTML=prop+(v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Diferencia para el club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
+    const pp=+$('#'+k+'pp').value;
+    $('#'+k+'prev').innerHTML=prop+(v>0&&pp>v?`El socio verá <b>${eur(pp)} no socio</b> tachado y <b>${eur(v)} socio</b>: ahorra ${eur(pp-v)}. `:'')+(v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Diferencia para el club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
       :`Sin precio de venta: solo se consigue con puntos.`);
     const u=$('#'+k+'use'); if(u) u.onclick=()=>{$('#'+k+'v').value=sug; upd()}};
-  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; upd();
+  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; $('#'+k+'pp').oninput=upd; upd();
   return {row:async()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
     if(!n) throw new Error('Pon el nombre'); if(!(v>0)&&!(pts>0)) throw new Error('Pon el precio de venta o los puntos');
     const pp=+$('#'+k+'pp').value, cu=$('#'+k+'cu').value.trim();
