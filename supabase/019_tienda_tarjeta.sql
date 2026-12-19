@@ -230,5 +230,7 @@ drop trigger if exists redemption_aviso on redemptions;
 create trigger redemption_aviso after insert or update of pay_method, paid on redemptions for each row execute function trg_redemption_aviso();
 
 -- ---------- Bufanda: 10 € con carnet, 15 € sin carnet ----------
-update prizes set price_eur = 10, price_public = 15 where id = 6;           -- cost_points pasa a 1000 (trigger prize_price)
+update prizes set price_eur = 10, price_public = 15,                        -- cost_points pasa a 1000 (trigger prize_price)
+  card_url = 'https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b26450fdb176594396706'  -- campaña «BUFANDA A QUINTA · precio socio» (10 €), creada el 19/12
+  where id = 6;
 update redemptions set euros = 10 where id = 9 and prize_id = 6 and not paid and points_used = 0 and euros = 15;  -- Lucas, comprada a 15 por error
