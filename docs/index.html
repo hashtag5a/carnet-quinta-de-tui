@@ -278,6 +278,7 @@ async function boot(){
   if(m) ssSet('qt_code', m[1]+':'+m[2]);
   const st = hash.match(/^#(gol|calendario|aficionado|ruleta|navidad|loteria)$/); if(st) ssSet('qt_story', st[1]);
   if(hash==='#gestion') ssSet('qt_tab','admin');
+  if(hash==='#juegos') ssSet('qt_tab','juegos');
   if(hash==='#cluber'){ssSet('qt_tab','admin'); ssSet('qt_atab','socios')}
   if(hash==='#tienda'){ssSet('qt_tab','admin'); ssSet('qt_atab','premios')}
   const inv = hash.match(/^#invita-(\d+)$/); if(inv) lsSet('qt_ref', inv[1]);
@@ -322,6 +323,7 @@ async function loadAll(){
   S.settings = Object.fromEntries((sets.data||[]).map(r=>[r.key,r.value]));
   if(!S.cards.find(c=>c.id===S.cur)) S.cur = (S.cards[0]||{}).id;
   if(S.admin && ssGet('qt_tab')==='admin'){ssDel('qt_tab'); S.tab='admin'; const at=ssGet('qt_atab'); if(at){ssDel('qt_atab'); S.atab=at}}
+  if(ssGet('qt_tab')==='juegos' && S.cards.length){ssDel('qt_tab'); S.tab='juegos'}
   if(!S.cards.length && !S.admin) return renderAlta();
   if(!S.cards.length && S.admin && S.tab!=='admin') S.tab='admin';
   render();
@@ -430,6 +432,19 @@ async function logout(){await sb.auth.signOut(); location.reload()}
 async function refreshCards(){S.cards = await rpc('my_cards')}
 
 /* ---------- Carnet ---------- */
+// Botón para guardar el WhatsApp del club en la agenda: sin él no llegan los avisos de la lista de difusión.
+function waClubBanner(c){
+  const t = ((S.settings.whatsapp_club||{}).telefono||'').replace(/\D/g,'');
+  if(c.status!=='activo' || t.length!==9 || lsGet('qt_wa_ok')===t) return '';
+  return `<div class="banner ok"><b>Guarda el WhatsApp del club.</b> Por ahí te avisamos de juegos nuevos, sorteos y la tienda. Si no lo tienes en la agenda, no te llega.
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="waSave('${t}')">Guardar contacto</button><button class="sec" onclick="lsSet('qt_wa_ok','${t}');render()">Ya lo tengo</button></div></div>`;
+}
+function waSave(t){
+  const vcf = 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;A Quinta de Tui Futsal;;;\r\nFN:A Quinta de Tui Futsal\r\nTEL;TYPE=CELL:+34'+t+'\r\nEND:VCARD\r\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([vcf],{type:'text/vcard'})); a.download = 'A-Quinta.vcf';
+  document.body.appendChild(a); a.click(); a.remove(); lsSet('qt_wa_ok',t); setTimeout(render,800);
+
+}
 async function viewCarnet(el, c){
   const pago = (S.settings.pago||{}).texto || 'El club te indicará cómo hacer el pago. En cuanto lo recibamos, tu carnet se activa.';
   const days = c.paid_until ? Math.ceil((new Date(c.paid_until+'T23:59:59') - new Date())/864e5) : null;
@@ -437,6 +452,7 @@ async function viewCarnet(el, c){
   ${c.birthday?`<div class="banner ok">🎂 ¡Feliz cumpleaños, ${esc(c.first_name)}! Te hemos regalado ${(S.settings.puntos||{}).cumple||25} puntos.</div>`:''}
   ${c.status==='pendiente'?`<div class="banner warn"><b>Carnet pendiente de pago: ${(+c.price).toFixed(0)} €</b><br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
   ${c.status==='caducado'?`<div class="banner bad"><b>Tu carnet ha caducado.</b> Renuévalo para no perder tus puntos ni tus ventajas.<br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
+  ${waClubBanner(c)}
   ${c.status==='activo'&&days!==null&&days<=30?`<div class="banner warn">Tu carnet caduca en ${days} día${days===1?'':'s'}. Renuévalo para seguir con tus ventajas.<br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
   <div class="carnet" style="${c.status==='activo'?'':'filter:grayscale(1);opacity:.75'}"><img class="crest" src="escudo.jpg" alt="">
     <div class="club">QUINTA DE TUI FUTSAL · ${c.is_protector?'SOCIO PROTECTOR':'SOCIO'}${c.founder?' · FUNDADOR':''}</div>
