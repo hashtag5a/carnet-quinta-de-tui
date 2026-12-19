@@ -75,7 +75,6 @@ end $$;
 revoke all on function order_info(bigint) from public, anon;
 
 -- ---------- Comprar: tarjeta o efectivo ----------
-drop function if exists shop_order(uuid, bigint, integer);
 create or replace function shop_order(p_member uuid, p_prize bigint, p_points integer, p_method text default null)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare pr record; have int; use_pts int; eur numeric; rid bigint; tok uuid;
@@ -107,6 +106,9 @@ begin
   return jsonb_build_object('id', rid, 'token', tok, 'points', use_pts, 'euros', eur, 'card_url', case when p_method = 'tarjeta' then pr.card_url end);
 end $$;
 grant execute on function shop_order(uuid, bigint, integer, text) to authenticated;
+-- La versión de 3 argumentos se queda como atajo (sin forma de pago) para no tener que borrar nada.
+create or replace function shop_order(p_member uuid, p_prize bigint, p_points integer)
+returns jsonb language sql security definer set search_path to 'public' as $$ select shop_order(p_member, p_prize, p_points, null::text) $$;
 
 -- ---------- Página pública del pedido (enlace que se manda por WhatsApp) ----------
 create or replace function order_public(p_token uuid) returns jsonb language sql stable security definer set search_path to 'public' as $$
@@ -226,8 +228,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists redemption_aviso on redemptions;
-create trigger redemption_aviso after insert or update of pay_method, paid on redemptions for each row execute function trg_redemption_aviso();
+create or replace trigger redemption_aviso after insert or update of pay_method, paid on redemptions for each row execute function trg_redemption_aviso();
 
 -- ---------- Bufanda: 10 € con carnet, 15 € sin carnet ----------
 update prizes set price_eur = 10, price_public = 15,                        -- cost_points pasa a 1000 (trigger prize_price)
