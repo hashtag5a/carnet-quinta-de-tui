@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Panel A Quinta">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <script>try{if(localStorage.getItem("qt_theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script><meta name="theme-color" content="#EEE7D6">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../config.js"></script><script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
 </head><body>
 <title>A Quinta · Panel de administración</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -368,7 +368,7 @@ async function initDb(){
 let SB = null, ME = {modulos:[]}, PERMS = [];
 const can = m => !!(ME && ME.modulos && ME.modulos.includes(m));
 async function loadPerms(){ const {data} = await SB.from("panel_permisos").select("*").order("email"); PERMS = data || []; render(); }
-const MODS = [["programar","Programar calendario"],["generar","Generar calendario"],["correo","Correo Futgal"],["fichas","Fichas y Cluber"],["cuentas","Estado de cuentas"],["carnet","Carnet de socio"],["convocatorias","Convocatorias"]];
+const MODS = [["programar","Programar calendario"],["generar","Generar calendario"],["correo","Correo Futgal"],["fichas","Fichas y Cluber"],["cuentas","Estado de cuentas"],["carnet","Carnet de socio"],["convocatorias","Convocatorias"],["tienda","Tienda: escanear carnet"]];
 function viewLogin(){
   const sent = ui.loginSent;
   return [h("div", {style:"display:flex;justify-content:flex-end;padding:14px 14px 0"}, themeBtn()), h("section", {class:"club", style:"border-bottom:0"}, h("div", {class:"club-in hero"},
@@ -414,7 +414,7 @@ function viewPermisos(){
           const mods = [...document.querySelectorAll(".pm-mod")].filter(x => x.checked).map(x => x.value);
           if (!mods.length){ toast("Marca al menos una parte."); return; }
           const tel = val("pm-tel").replace(/[^\d+]/g, "");
-          if (mods.includes("convocatorias") && !tel){ toast("Para Convocatorias pon su teléfono: así le mandas el enlace por WhatsApp."); return; }
+          if ((mods.includes("convocatorias") || mods.includes("tienda")) && !tel){ toast("Para Convocatorias o Tienda pon su teléfono: así le escribes por WhatsApp."); return; }
           save({email:em, nombre:val("pm-no"), telefono:tel || null, modulos:mods}); ["pm-em","pm-no","pm-tel"].forEach(id => document.getElementById(id).value = "");
           document.querySelectorAll(".pm-mod").forEach(x => x.checked = false); toast("Acceso dado a " + em + ".");
         }}, "Dar acceso"))),
@@ -426,16 +426,16 @@ function viewPermisos(){
           const s = new Set(p.modulos || []); ev.target.checked ? s.add(k) : s.delete(k); save({...p, modulos:[...s]}); }}))),
         h("td", null, delBtn("pm:"+p.email, () => SB.from("panel_permisos").delete().eq("email", p.email).then(() => loadPerms()), "Quitar acceso")))))))
       : h("div", {class:"empty"}, "Todavía no has dado acceso a nadie."),
-    PERMS.some(p => (p.modulos || []).includes("convocatorias")) ? h("div", {class:"card", style:"margin-top:14px"},
-      h("h3", null, "Convocatorias: equipos de cada persona"),
-      h("p", {class:"meta", style:"margin:0"}, "Cada persona solo ve y convoca los equipos que le marques aquí. Se puede quitar en cualquier momento."),
-      PERMS.filter(p => (p.modulos || []).includes("convocatorias")).map(p => h("div", {class:"grid", style:"gap:6px;border-top:1px solid var(--line);padding-top:10px"},
+    PERMS.some(p => (p.modulos || []).some(m => m === "convocatorias" || m === "tienda")) ? h("div", {class:"card", style:"margin-top:14px"},
+      h("h3", null, "Entrenadores: equipos de cada persona"),
+      h("p", {class:"meta", style:"margin:0"}, "Convocatorias: cada persona solo ve y convoca los equipos que le marques aquí. Tienda: cuando alguien de su equipo compra, «Avisar al entrenador» le escribe a él por WhatsApp. Se puede quitar en cualquier momento."),
+      PERMS.filter(p => (p.modulos || []).some(m => m === "convocatorias" || m === "tienda")).map(p => h("div", {class:"grid", style:"gap:6px;border-top:1px solid var(--line);padding-top:10px"},
         h("div", {class:"row", style:"justify-content:space-between;flex-wrap:wrap"},
           h("b", null, p.nombre || p.email),
           h("div", {class:"row", style:"gap:6px"},
             h("input", {type:"tel", inputmode:"tel", value:p.telefono || "", placeholder:"Teléfono", "aria-label":"Teléfono de " + (p.nombre || p.email), style:"width:140px",
               onchange:(ev) => save({...p, telefono:ev.target.value.replace(/[^\d+]/g, "") || null})}),
-            h("button", {class:"btn small", type:"button", disabled:!p.telefono, title:p.telefono ? "" : "Pon antes su teléfono", onclick:() => convInvitarWA(p)}, "Enviar por WhatsApp"))),
+            (p.modulos || []).includes("convocatorias") || (p.modulos || []).includes("tienda") ? h("button", {class:"btn small", type:"button", disabled:!p.telefono, title:p.telefono ? "" : "Pon antes su teléfono", onclick:() => convInvitarWA(p)}, "Enviar por WhatsApp") : null)),
         h("div", {class:"checks"}, equiposOk().map(([id, e]) => h("label", {class:"check"}, h("input", {type:"checkbox", checked:(p.equipos || []).includes(id), onchange:(ev) => {
           const s = new Set(p.equipos || []); ev.target.checked ? s.add(id) : s.delete(id); save({...p, equipos:[...s]}); }}), shortEq(e))))))) : null)];
 }
@@ -447,11 +447,21 @@ function convInvitarWA(p){
   tel = tel.startsWith("+") ? tel.slice(1) : (tel.length === 9 ? "34" + tel : tel);
   const nombre = String(p.nombre || "").split(/[\s(]/)[0];
   const eqs = (p.equipos || []).map(id => S.equipos[id] ? shortEq(S.equipos[id]) : "").filter(Boolean);
-  const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "#convocatorias";
+  const conv = (p.modulos || []).includes("convocatorias"), tienda = (p.modulos || []).includes("tienda");
+  const url = location.origin + location.pathname.replace(/[^/]*$/, "") + (conv ? "#convocatorias" : "#tienda");
+  if (!conv){
+    const t2 = "Hola" + (nombre ? " " + nombre : "") + ". Ya puedes ver los pedidos de la tienda del carnet desde el móvil.\n\n"
+      + "Entra aquí: " + url + "\n"
+      + "Pon tu email (" + p.email + ") y te llegará un código al correo. Sin contraseñas.\n\n"
+      + "Cuando alguien venga a por la bufanda (o algo de la tienda), escanea el QR de su carnet y te dice si está pagada o si tienes que cobrarle en efectivo. Al dársela, pulsa «Entregado».\n"
+      + "Cualquier cosa, me dices.";
+    window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(t2), "_blank", "noopener"); return;
+  }
   const txt = "Hola" + (nombre ? " " + nombre : "") + ". Ya puedes hacer las convocatorias" + (eqs.length ? " de " + eqs.join(", ") : "") + " desde el móvil.\n\n"
     + "Entra aquí: " + url + "\n"
     + "Pon tu email (" + p.email + ") y te llegará un código al correo. Sin contraseñas.\n\n"
     + "Marcas a los que van, dorsales y cuerpo técnico, sacas la imagen para el grupo y la mandas a Futgal.\n"
+    + (tienda ? "\nY en «Tienda: escanear carnet», cuando alguien venga a por la bufanda, escaneas el QR de su carnet y ves si está pagada o si tienes que cobrarle.\n" : "")
     + "Cualquier cosa, me dices.";
   window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(txt), "_blank", "noopener");
 }
@@ -557,6 +567,7 @@ function clubBar(title){
 function go(view, extra){ ui.view = view; Object.assign(ui, extra || {}); ui.confirmDel = null; render(); window.scrollTo(0,0); }
 
 const ICO = {
+  tienda:"M4 7h16l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5L4 7zM9 7V5.5a3 3 0 0 1 6 0V7M9 12l2 2 4-4",
   programar:'M3.5 5h17v15h-17zM3.5 10h17M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3',
   generar:'M5 3.5h14v17H5zM8.5 8h7M8.5 11.5h7M8.5 15h4',
   correo:'M3 5.5h18v13H3zM3.5 7l8.5 6 8.5-6',
@@ -601,13 +612,81 @@ function viewHome(){
       can("cuentas") ? big("subv", "Subvenciones", {onclick:() => go("subvenciones")}) : null,
       can("fichas") ? big("fichas", "Fichas y Cluber", {onclick:() => go("fichas")}, S.fichas.ultimo && (S.fichas.ultimo.no || S.fichas.ultimo.norenovado) ? h("span", {class:"pill bad"}, String((S.fichas.ultimo.no || 0) + (S.fichas.ultimo.norenovado || 0))) : null) : null,
       can("carnet") ? big("carnet", "Carnet de socio", {href:"../#gestion"}) : null,
-      can("convocatorias") && (ME.super || ME.convActivo) ? big("convocatorias", "Convocatorias", {onclick:() => { CV.data = null; go("convocatorias"); }}) : null),
+      can("convocatorias") && (ME.super || ME.convActivo) ? big("convocatorias", "Convocatorias", {onclick:() => { CV.data = null; go("convocatorias"); }}) : null,
+      can("tienda") ? big("tienda", "Tienda: escanear carnet", {onclick:() => { TQ.res = null; TQ.err = ""; go("tienda"); }}) : null),
     (dbMode !== "ok" || (ME.modulos || []).length) ? null : h("div", {class:"status"}, "Tu email (" + (ME.email || "") + ") todavía no tiene acceso. Pídeselo al administrador del club."),
     (can("programar") || can("generar")) ? h("div", {class:"status", style:"margin-top:22px"}, status) : null,
     h("div", {class:"home-foot"},
       ME.super ? h("button", {class:"linkbtn", type:"button", onclick:() => go("permisos")}, ico("candado", 1.8), "Permisos") : null,
       h("button", {class:"linkbtn", type:"button", onclick: async () => { await SB.auth.signOut(); location.reload(); }}, ico("salir", 1.8), "Salir"))),
     dbNotice()];
+}
+/* ---------- Tienda: el entrenador escanea el QR del carnet y ve si está pagado ---------- */
+const TQ = {res:null, err:"", busy:false, cam:false};
+const eurT = n => (Math.round(+n * 100) / 100).toFixed(2).replace(".", ",").replace(",00", "") + " €";
+async function tqBuscar(code){
+  TQ.busy = true; TQ.err = ""; render();
+  const {data, error} = await SB.rpc("panel_tienda_qr", {p_code:String(code)});
+  TQ.busy = false;
+  if (error){ TQ.res = null; TQ.err = error.message.replace(/^.*?:\s*/, ""); } else TQ.res = data;
+  render();
+}
+async function tqEntregar(p){
+  const cash = !p.paid;
+  if (!confirm(cash ? `¿Has cobrado ${eurT(p.euros)} en efectivo y le has dado «${p.prize}»?` : `¿Le has dado «${p.prize}»?`)) return;
+  const {error} = await SB.rpc("panel_tienda_entregar", {p_id:p.id, p_cobrado:cash});
+  if (error){ toast(error.message.replace(/^.*?:\s*/, "")); return; }
+  toast("Hecho. Queda apuntado como entregado.");
+  tqBuscar(TQ.res.member_no);
+}
+function tqCamara(){
+  const v = document.getElementById("tqv"); if (!v || !navigator.mediaDevices) { toast("Este móvil no deja usar la cámara aquí. Escribe el número del carnet."); return; }
+  TQ.cam = true; render();
+  navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(st => {
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d", {willReadFrequently:true});
+    const stop = () => { st.getTracks().forEach(t => t.stop()); TQ.cam = false; };
+    TQ.stop = stop;
+    const tick = () => {
+      if (!TQ.cam || ui.view !== "tienda") { stop(); return; }
+      const vid = document.getElementById("tqv"); // el panel se repinta solo cada poco: se vuelve a enganchar la cámara
+      if (vid && vid.srcObject !== st){ vid.srcObject = st; vid.play().catch(() => {}); }
+      if (vid && vid.readyState >= 2 && window.jsQR){
+        cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0);
+        const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+        if (q && q.data){ stop(); tqBuscar(q.data); return; }
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }).catch(() => { TQ.cam = false; render(); toast("No se pudo abrir la cámara. Escribe el número del carnet."); });
+}
+function viewTienda(){
+  const r = TQ.res;
+  const estado = p => p.paid ? ["ok", "✅ PAGADO", "Entrégaselo. No cobres nada."]
+    : p.pay_method === "tarjeta" ? ["bad", "⏳ PENDIENTE DE PAGO CON TARJETA", "Todavía no está pagado. No lo entregues: que lo pague en el enlace que le mandamos o, si prefiere, que te pague " + eurT(p.euros) + " en efectivo."]
+    : ["warn", "💶 COBRAR " + eurT(p.euros) + " EN EFECTIVO", "Cóbrale y entrégaselo."];
+  return [clubBar("Tienda"), dbNotice(), h("main", {class:"wrap"},
+    h("h2", null, "Escanear carnet"),
+    h("p", {class:"muted"}, "Escanea el QR del carnet y verás qué tiene pedido y si está pagado."),
+    h("video", {id:"tqv", playsinline:"", muted:"", style:"width:100%;max-width:420px;border-radius:12px;background:#000;" + (TQ.cam ? "" : "display:none")}),
+    h("div", {style:"display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"},
+      TQ.cam ? h("button", {class:"btn ghost", type:"button", onclick:() => { TQ.stop && TQ.stop(); render(); }}, "Parar cámara")
+             : h("button", {class:"btn", type:"button", onclick:tqCamara}, "📷 Escanear QR del carnet")),
+    h("form", {style:"display:flex;gap:8px;align-items:center;margin-bottom:14px", onsubmit:(e) => { e.preventDefault(); const n = e.target.n.value.trim(); if (n) tqBuscar(n); }},
+      h("input", {name:"n", inputmode:"numeric", placeholder:"o escribe el nº de carnet", style:"max-width:200px"}),
+      h("button", {class:"btn ghost", type:"submit"}, "Buscar")),
+    TQ.busy ? h("p", {class:"muted"}, "Buscando…") : null,
+    TQ.err ? h("div", {class:"banner"}, TQ.err) : null,
+    r ? h("div", {class:"card"},
+      h("h3", {style:"margin:0 0 4px"}, r.socio + " · nº " + r.member_no),
+      h("p", {class:"muted", style:"margin:0 0 10px"}, (r.carnet === "activo" ? "Carnet activo" : "Carnet " + r.carnet) + (r.equipo ? " · " + r.equipo.categoria + (r.equipo.jugador && r.equipo.jugador !== r.socio ? " (" + r.equipo.jugador + ")" : "") : "")),
+      r.pedidos.length ? h("div", {class:"grid", style:"gap:10px"}, ...r.pedidos.map(p => { const [k, t, d] = estado(p);
+        return h("div", {style:"border:1px solid var(--line);border-radius:12px;padding:12px"},
+          h("b", null, p.prize), p.para !== r.socio ? h("span", {class:"muted"}, " · para " + p.para) : null,
+          h("div", {class:"pill " + k, style:"display:inline-block;margin:8px 0 4px;font-size:16px;padding:6px 10px"}, t),
+          h("p", {style:"margin:4px 0 10px"}, d),
+          p.pay_method === "tarjeta" && !p.paid ? null : h("button", {class:"btn", type:"button", onclick:() => tqEntregar(p)}, p.paid ? "Entregado" : "Cobrado y entregado")); }))
+        : h("p", null, "No tiene nada pendiente de la tienda.")) : null)];
 }
 function dbNotice(){
   if (dbMode === "error") return h("div", {class:"wrap"}, h("div", {class:"banner"}, "Se perdió la conexión con los datos del club. Recarga la página."));
@@ -3246,9 +3325,9 @@ function render(){
   document.querySelectorAll("input[class^='ev-']").forEach(el => { keep["#ev:" + el.className + ":" + el.value] = el.checked; });
   if (document.activeElement && document.activeElement.id) focusId = document.activeElement.id;
   const app = $("#app"); app.replaceChildren();
-  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", convocatorias:"convocatorias", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas", subvenciones:"cuentas"};
+  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", convocatorias:"convocatorias", tienda:"tienda", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas", subvenciones:"cuentas"};
   if (ui.view !== "login" && ui.view !== "home" && ui.view !== "permisos" && allow[ui.view] && !can(allow[ui.view]) && dbMode === "ok") ui.view = "home";
-  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : ui.view === "subvenciones" ? viewSubvenciones() : ui.view === "convocatorias" ? viewConvocatorias() : viewHome();
+  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : ui.view === "subvenciones" ? viewSubvenciones() : ui.view === "convocatorias" ? viewConvocatorias() : ui.view === "tienda" ? viewTienda() : viewHome();
   [v].flat().forEach(x => x && app.append(x));
   Object.entries(keep).forEach(([id, val]) => {
     if (id.startsWith("#ev:")){ const [, cls, value] = id.split(":"); const el = [...document.querySelectorAll("." + CSS.escape(cls))].find(e => e.value === value); if (el) el.checked = val; return; }
@@ -3258,7 +3337,7 @@ function render(){
 }
 
 const hash = (location.hash || "").slice(1);
-if (["programar","generar","auto","manual","mails","fichas","cuentas","subvenciones","permisos","convocatorias"].includes(hash)) ui.view = hash;
+if (["programar","generar","auto","manual","mails","fichas","cuentas","subvenciones","permisos","convocatorias","tienda"].includes(hash)) ui.view = hash;
 render();
 initDb();
 })();

@@ -279,6 +279,7 @@ async function boot(){
   const st = hash.match(/^#(gol|calendario|aficionado|ruleta|navidad|loteria)$/); if(st) ssSet('qt_story', st[1]);
   if(hash==='#gestion') ssSet('qt_tab','admin');
   if(hash==='#cluber'){ssSet('qt_tab','admin'); ssSet('qt_atab','socios')}
+  if(hash==='#tienda'){ssSet('qt_tab','admin'); ssSet('qt_atab','premios')}
   const inv = hash.match(/^#invita-(\d+)$/); if(inv) lsSet('qt_ref', inv[1]);
   const gf = hash.match(/^#regalo-([0-9a-f]+)$/); if(gf) ssSet('qt_gift', gf[1]);
   if(hash) history.replaceState(null,'',location.pathname);
@@ -1278,44 +1279,62 @@ const eur = n => (+n).toFixed(2).replace('.',',')+' €';
 const fmtPts = n => (+n).toLocaleString('es-ES');
 async function viewPuntos(el, c){
   const [pz, led, rd] = await Promise.all([
-    sb.from('prizes').select('id,name,description,cost_points,price_eur,stock,sponsor,image_url').eq('active',true).order('cost_points'),
+    sb.from('prizes').select('id,name,description,cost_points,price_eur,price_public,card_url,stock,sponsor,image_url').eq('active',true).order('cost_points'),
     sb.from('points_ledger').select('delta,reason,created_at').eq('member_id',c.id).order('created_at',{ascending:false}).limit(40),
-    sb.from('redemptions').select('id,status,created_at,points_used,euros,paid,prizes(name)').eq('member_id',c.id).neq('status','anulado').order('created_at',{ascending:false}).limit(20)]);
+    sb.from('redemptions').select('id,status,created_at,points_used,euros,paid,pay_method,token,prizes(name)').eq('member_id',c.id).neq('status','anulado').order('created_at',{ascending:false}).limit(20)]);
   S.shop = pz.data||[];
-  const st = r => r.status==='entregado'?['activo','ENTREGADO']:!r.paid?['pendiente',eur(r.euros)+' EN EFECTIVO']:['activo','LISTO PARA RECOGER'];
+  const st = r => r.status==='entregado'?['activo','ENTREGADO']:r.paid?['activo','PAGADO · RECOGER']:r.pay_method==='tarjeta'?['pendiente','PAGAR '+eur(r.euros)+' CON TARJETA']:r.pay_method==='efectivo'?['pendiente',eur(r.euros)+' EN EFECTIVO']:['pendiente','ELEGIR CÓMO PAGAR'];
   el.innerHTML = `<div class="box center"><div class="muted">Tienes</div><div class="big">${fmtPts(c.points)}</div><div class="muted">puntos</div><button class="link mt" onclick="showVentajas()">Ver todas tus ventajas de socio</button></div>
    <div id="lotbox"></div>
-   <div class="box"><h3>Tienda</h3><p class="muted small">Con puntos suficientes te lo llevas gratis. Si te faltan, pagas solo la diferencia, en efectivo en el pabellón.</p>
+   <div class="box"><h3>Tienda</h3><p class="muted small">Precio especial por tener el carnet. Paga con tarjeta o en efectivo; con puntos te sale más barato (en efectivo) o gratis. Se recoge en el pabellón cualquier día de entrenamiento.</p>
    ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li>${p.image_url?`<div class="shimg" onclick="orderModal(${p.id})"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>`:''}<div class="grow"><b>${esc(p.name)}</b>${p.sponsor?` <span class="muted small">· ${esc(p.sponsor)}</span>`:''}
      ${p.description?`<div class="muted small">${esc(p.description)}</div>`:''}
-     <div class="small">${p.price_eur!=null?`${eur(p.price_eur)} · ${fmtPts(p.cost_points)} pts`:`${fmtPts(p.cost_points)} pts · solo con puntos`}</div>
+     <div class="small">${p.price_eur!=null?`${p.price_public>p.price_eur?`<div>No socio: <s>${eur(p.price_public)}</s></div><div style="font-size:1.1rem">Socio: <b>${eur(p.price_eur)}</b> <span class="tag activo">AHORRAS ${eur(p.price_public-p.price_eur)}</span></div><div class="muted">o ${fmtPts(p.cost_points)} pts</div>`:`<b>${eur(p.price_eur)}</b> · o ${fmtPts(p.cost_points)} pts`}`:`${fmtPts(p.cost_points)} pts · solo con puntos`}</div>
      ${c.status==='activo'?`<div class="small"><b>${p.price_eur!=null?(c.points>=p.cost_points?'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ${eur(Math.ceil((p.cost_points-c.points)/50)/2)} en efectivo`):(c.points>=p.cost_points?'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}
      ${p.stock!=null?`<div class="muted small">Quedan ${p.stock}</div>`:''}</div>
      <button style="flex:0;white-space:nowrap" ${c.status!=='activo'||p.stock===0||(p.price_eur==null&&c.points<p.cost_points)?'disabled':''} onclick="orderModal(${p.id})">Lo quiero</button></li>`).join('')}</ul>`:'<p class="muted small">Pronto habrá productos.</p>'}</div>
-   ${(rd.data||[]).length?`<div class="box"><h3>Tus pedidos</h3><ul class="list small">${rd.data.map(r=>{const t=st(r);return `<li><div class="grow">${esc(r.prizes?.name)}<div class="muted small">${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''}</div></div><span class="tag ${t[0]}">${t[1]}</span></li>`}).join('')}</ul><p class="muted small">Se recogen en el pabellón enseñando tu carnet. Si queda algo por pagar, se paga allí en efectivo.</p></div>`:''}
+   ${(rd.data||[]).length?`<div class="box"><h3>Tus pedidos</h3><ul class="list small">${rd.data.map(r=>{const t=st(r);return `<li><div class="grow">${esc(r.prizes?.name)}<div class="muted small">${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''}</div>${r.status==='pendiente'&&!r.paid?`<a class="small" href="pedido/?t=${r.token}">${r.pay_method?'Ver o cambiar el pago':'Elegir cómo pagar'}</a>`:''}</div><span class="tag ${t[0]}">${t[1]}</span></li>`}).join('')}</ul><p class="muted small">Se recogen en el pabellón cualquier día de entrenamiento, enseñando tu carnet. Si pagas en efectivo, se lo das al entrenador allí.</p></div>`:''}
    <div class="box"><h3>Movimientos</h3>${(led.data||[]).length?`<ul class="list small">${led.data.map(l=>`<li><div class="grow">${esc(l.reason)}<div class="muted small">${fmtDate(l.created_at)}</div></div><b>${l.delta>0?'+':''}${l.delta}</b></li>`).join('')}</ul>`:'<p class="muted small">Aún no tienes movimientos. ¡Tira de la ruleta!</p>'}</div>`;
   loadLotBox();
 }
 function orderModal(id){
   const p=S.shop.find(x=>x.id===id), c=cur(); if(!p) return;
-  const onlyPts=p.price_eur==null, mn=p.cost_points%50;
+  const onlyPts=p.price_eur==null, card=!onlyPts&&!!p.card_url, mn=p.cost_points%50;
   // efectivo en múltiplos de 0,50 €: los puntos van de 50 en 50
   const max=c.points>=p.cost_points?p.cost_points:Math.max(0,p.cost_points-Math.ceil((p.cost_points-c.points)/50)*50);
+  const precio=onlyPts?'':`<div class="small">${p.price_public>p.price_eur?`<div>Precio no socio: <s>${eur(p.price_public)}</s></div><div style="font-size:1.15rem">Precio socio: <b>${eur(p.price_eur)}</b> <span class="tag activo">AHORRAS ${eur(p.price_public-p.price_eur)}</span></div>`:`<b>${eur(p.price_eur)}</b>`}</div>`;
   modal(`${p.image_url?`<div class="big-img"><img src="${esc(p.image_url)}" alt=""></div>`:''}<h2>${esc(p.name)}</h2>${p.description?`<p class="muted small">${esc(p.description)}</p>`:''}
-   ${onlyPts?`<p>Por <b>${fmtPts(p.cost_points)} puntos</b>.</p>`:`<p class="muted small">Precio: ${eur(p.price_eur)} o ${fmtPts(p.cost_points)} puntos.</p>
-   <label>Puntos que usas (tienes ${fmtPts(c.points)})</label><input id="op" type="range" min="${Math.min(mn,max)}" max="${max}" step="50" value="${max}">
-   <div class="row" style="margin-top:6px"><span id="opv" class="small"></span></div>
-   <div class="big mt" id="ope"></div>`}
-   <div class="row mt"><button class="sec" onclick="closeModal()">Cancelar</button><button id="ook">${onlyPts?'Canjear':'Confirmar'}</button></div>`);
-  const upd=()=>{ if(onlyPts) return; const v=+$('#op').value, e=(p.cost_points-v)/100;
-    $('#opv').textContent=fmtPts(v)+' puntos'; $('#ope').textContent=e>0?'Pagas '+eur(e):'¡Gratis!'; $('#ook').textContent=e>0?'Pedir (pagas '+eur(e)+' al recoger)':'Canjear'};
-  if(!onlyPts){$('#op').oninput=upd; upd()}
-  $('#ook').onclick=()=>guard(async()=>{
-    const r=await rpc('shop_order',{p_member:c.id,p_prize:id,p_points:onlyPts?p.cost_points:+$('#op').value});
-    closeModal();
-    modal(`<div class="center"><h2>¡Pedido hecho!</h2>${+r.euros?`<p>Te queda por pagar <b>${eur(r.euros)}</b>.</p><p class="small">Se paga en efectivo en el pabellón cuando lo recojas. Lleva el importe justo si puedes.</p>`:'<p>Es gratis con tus puntos.</p>'}<p class="muted small">Te avisamos cuando esté listo para recoger en el club.</p><button class="full" onclick="closeModal()">Vale</button></div>`);
-    await refreshCards(); render();
-  });
+   ${onlyPts?`<p>Por <b>${fmtPts(p.cost_points)} puntos</b>.</p>`:`${precio}
+   <div class="row mt" id="opm">${card?`<button class="sec" data-m="tarjeta">💳 Con tarjeta</button>`:''}<button class="sec" data-m="efectivo">💶 En efectivo</button></div>
+   <div id="opc" style="display:none"><label>Puntos que usas (tienes ${fmtPts(c.points)})</label><input id="op" type="range" min="${Math.min(mn,max)}" max="${max}" step="50" value="${max}">
+   <div class="row" style="margin-top:6px"><span id="opv" class="small"></span></div></div>
+   <div class="big mt" id="ope"></div><p class="muted small" id="opn"></p>`}
+   <div class="row mt"><button class="sec" onclick="closeModal()">Cancelar</button><button id="ook" ${onlyPts?'':'disabled'}>${onlyPts?'Canjear':'Elige cómo pagar'}</button></div>`);
+  let met=onlyPts?null:(card?null:'efectivo');
+  const upd=()=>{ if(onlyPts) return;
+    document.querySelectorAll('#opm button').forEach(b=>b.className=b.dataset.m===met?'':'sec');
+    $('#opc').style.display=met==='efectivo'?'':'none';
+    if(!met){$('#ope').textContent='';$('#opn').textContent='';return}
+    if(met==='tarjeta'){$('#ope').textContent='Pagas '+eur(p.price_eur);$('#opn').textContent='Te llevamos a Cluber para pagar con tarjeta. Se entrega en el pabellón cualquier día de entrenamiento.';$('#ook').textContent='Pagar con tarjeta';$('#ook').disabled=false;return}
+    const v=+$('#op').value, e=(p.cost_points-v)/100;
+    $('#opv').textContent=fmtPts(v)+' puntos'+(v?' = −'+eur(v/100)+' del precio socio':''); $('#ope').textContent=e>0?'Pagas '+eur(e):'¡Gratis!';
+    $('#opn').textContent=e>0?'Se paga al entrenador en el pabellón, cualquier día de entrenamiento, y te la da en el momento.':'Se recoge en el pabellón cualquier día de entrenamiento.';
+    $('#ook').textContent=e>0?'Pedir (pago en efectivo)':'Canjear'; $('#ook').disabled=false};
+  if(!onlyPts){$('#op').oninput=upd; document.querySelectorAll('#opm button').forEach(b=>b.onclick=()=>{met=b.dataset.m;upd()}); upd()}
+  $('#ook').onclick=()=>{
+    // la ventana de Cluber se abre ya (con el clic) para que el móvil no la bloquee
+    const w=met==='tarjeta'?window.open('about:blank','_blank'):null;
+    guard(async()=>{
+      try{
+        const r=await rpc('shop_order',{p_member:c.id,p_prize:id,p_points:onlyPts?p.cost_points:met==='tarjeta'?0:+$('#op').value,p_method:met});
+        closeModal();
+        if(met==='tarjeta'&&r.card_url){ if(w) w.location.href=r.card_url;
+          modal(`<div class="center"><h2>¡${esc(p.name)} apartada!</h2><p>Paga <b>${eur(r.euros)}</b> con tarjeta en Cluber.</p>${w?'':`<a class="full" style="display:block;text-align:center;padding:12px;font-weight:700" href="${esc(r.card_url)}" target="_blank" rel="noopener">Ir a pagar con tarjeta</a>`}<p class="small">Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya. Se entrega en el pabellón cualquier día de entrenamiento.</p><p class="small"><a href="pedido/?t=${r.token}">Si no se abrió Cluber, pulsa aquí</a></p><button class="full" onclick="closeModal()">Vale</button></div>`);
+        } else modal(`<div class="center"><h2>¡Pedido hecho!</h2>${+r.euros?`<p>Te queda por pagar <b>${eur(r.euros)}</b> en efectivo.</p><p class="small">Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento. Enseña tu carnet.</p>`:'<p>Es gratis con tus puntos.</p><p class="small">Se recoge en el pabellón cualquier día de entrenamiento, enseñando tu carnet.</p>'}<button class="full" onclick="closeModal()">Vale</button></div>`);
+      }catch(e){ if(w) w.close(); throw e }
+      await refreshCards(); render();
+    });
+  };
 }
 async function viewAdmin(el){
   const subs=[['resumen','Resumen'],['socios','Socios'],['partidos','Equipos y partidos'],['comercios','Comercios'],['premios','Tienda'],['sorpresas','Sorpresas'],['loteria','Lotería y regalos'],['carteles','Carteles'],['juegos','Juegos'],['ajustes','Ajustes']];
@@ -1426,18 +1445,21 @@ function merchDel(id){guard(async()=>{const {error}=await sb.from('merchants').d
 function saveLogo(id){merchSet(id,{logo_url:$('#lg'+id).value.trim()||null})}
 
 async function aPremios(b){
-  const [{data:pz}, rd] = await Promise.all([sb.from('prizes').select('id,name,description,cost_points,cost_eur,price_eur,stock,sponsor,active,image_url').order('cost_points'), rpc('admin_redemptions')]);
+  const [{data:pz}, rd] = await Promise.all([sb.from('prizes').select('id,name,description,cost_points,cost_eur,price_eur,price_public,card_url,stock,sponsor,active,image_url').order('cost_points'), rpc('admin_redemptions')]);
   const pend=rd.filter(r=>r.status==='pendiente'); S.pend=pend;
   const caja=pend.filter(r=>!r.paid).reduce((a,r)=>a+(+r.euros),0);
   b.innerHTML=`<div class="box"><h3>Pedidos pendientes</h3>
       ${pend.length?`<div class="stats"><div><b>${pend.length}</b><span>por entregar</span></div><div><b>${eur(caja)}</b><span>a cobrar en efectivo</span></div></div>
-      <button class="full mt" onclick="orderWa()">Avisar por WhatsApp de todos</button>`:''}
-      <ul class="list small">${pend.map(r=>{const tot=(+r.euros)+(r.points_used||0)/100;return `<li><div class="grow"><b>${esc(r.prize)}</b><div class="muted">${esc(r.socio)} · nº ${r.member_no} · ${esc(r.contacto||'')} · ${fmtDate(r.created_at)}</div>
-      ${!r.paid&&+r.euros?`<div style="font-size:1.15rem;margin-top:4px"><b>Cobrar ${eur(r.euros)} en efectivo</b></div><div class="muted">Precio ${eur(tot)}${r.points_used?` − ${eur(r.points_used/100)} en puntos (${fmtPts(r.points_used)} pts)`:''}</div>`
+      <button class="full mt" onclick="orderWa()">Lista de pendientes por WhatsApp</button>`:''}
+      <button class="sec full mt" onclick="grupoWa()">Aviso al grupo de entrenadores: escanear el carnet</button>
+      <ul class="list small">${pend.map(r=>{const tot=(+r.euros)+(r.points_used||0)/100;return `<li><div class="grow"><b>${esc(r.prize)}</b><div class="muted">${esc(r.socio)} · nº ${r.member_no} · ${esc(r.telefono||r.contacto||'')} · ${fmtDate(r.created_at)}</div>
+      ${r.equipo?`<div class="muted">Equipo: <b>${esc(r.equipo.categoria)}</b>${r.equipo.jugador&&r.equipo.jugador!==r.socio?' ('+esc(r.equipo.jugador)+')':''}${r.equipo.fuente==='futgal'?' · Futgal':' · según la app'}${(r.equipo.entrenadores||[]).length?' · '+r.equipo.entrenadores.map(e=>esc(e.nombre)).join(', '):' · sin entrenador en el panel'}</div>`:'<div class="muted">Equipo: no aparece en Futgal</div>'}
+      <div class="muted">${r.paid?'':r.pay_method==='tarjeta'?'💳 Pagará con tarjeta (Cluber)':r.pay_method==='efectivo'?'💶 Pagará en efectivo':'⏳ Aún no ha elegido cómo pagar'}</div>
+      ${!r.paid&&+r.euros&&r.pay_method!=='tarjeta'?`<div style="font-size:1.15rem;margin-top:4px"><b>Cobrar ${eur(r.euros)} en efectivo</b></div><div class="muted">Precio ${eur(tot)}${r.points_used?` − ${eur(r.points_used/100)} en puntos (${fmtPts(r.points_used)} pts)`:''}</div>`
         :`<div style="margin-top:4px"><b>${+r.euros?'Ya pagado':'Nada que cobrar'}</b> <span class="muted">${r.points_used?'· '+fmtPts(r.points_used)+' pts':''}</span></div>`}</div>
-      <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="orderCollect(${r.id},${!r.paid&&+r.euros?1:0})">${!r.paid&&+r.euros?'Cobrado y entregado':'Entregado'}</button><button class="sec" onclick="orderWa(${r.id})">Avisar</button><button class="sec" onclick="orderCancel(${r.id})">Anular</button></div></li>`}).join('')||'<li class="muted">Nada pendiente</li>'}</ul>
-      <p class="muted small">Solo efectivo, en el pabellón. «Avisar» abre WhatsApp con el pedido escrito para mandárselo a quien lo cobre y entregue. Al anular, se le devuelven los puntos.</p></div>
-   <div class="box"><h3>Catálogo</h3><ul class="list small">${(pz||[]).map(p=>`<li><div class="grow"><b>${esc(p.name)}</b> · ${p.price_eur!=null?eur(p.price_eur)+' o ':''}${fmtPts(p.cost_points)} pts${p.price_eur==null?' <span class="muted">(solo puntos)</span>':''}${p.cost_eur!=null?' <span class="muted">(coste '+eur(p.cost_eur)+')</span>':''}${p.stock!=null?' · quedan '+p.stock:''}${p.sponsor?' · '+esc(p.sponsor):''}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button style="flex:0" onclick="prizeEdit(${p.id})">Editar</button><button class="sec" style="flex:0" onclick="prizeSet(${p.id},{active:${!p.active}})">${p.active?'Ocultar':'Mostrar'}</button></div></li>`).join('')||'<li class="muted">Sin productos</li>'}</ul>
+      <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="orderCollect(${r.id},${!r.paid&&+r.euros?1:0})">${!r.paid&&+r.euros?'Cobrado y entregado':'Entregado'}</button><button class="sec" onclick="coachWa(${r.id})">Avisar al entrenador</button><button class="sec" onclick="buyerWa(${r.id})">WhatsApp al comprador</button><button class="sec" onclick="orderCancel(${r.id})">Anular</button></div></li>`}).join('')||'<li class="muted">Nada pendiente</li>'}</ul>
+      <p class="muted small">Se paga con tarjeta (Cluber, se marca solo como pagado) o en efectivo al entrenador en el pabellón. «Avisar al entrenador» abre el WhatsApp del entrenador de su equipo (si está dado de alta en el panel con teléfono). «WhatsApp al comprador» le manda el enlace para elegir tarjeta o efectivo. Al anular, se le devuelven los puntos.</p></div>
+   <div class="box"><h3>Catálogo</h3><ul class="list small">${(pz||[]).map(p=>`<li><div class="grow"><b>${esc(p.name)}</b> · ${p.price_public!=null?eur(p.price_public)+' sin carnet · ':''}${p.price_eur!=null?eur(p.price_eur)+(p.price_public!=null?' con carnet':'')+' o ':''}${fmtPts(p.cost_points)} pts${p.price_eur==null?' <span class="muted">(solo puntos)</span>':''}${p.cost_eur!=null?' <span class="muted">(coste '+eur(p.cost_eur)+')</span>':''}${p.stock!=null?' · quedan '+p.stock:''}${p.sponsor?' · '+esc(p.sponsor):''}${p.price_eur!=null?(p.card_url?' · 💳 tarjeta':' · <span class="muted">sin enlace de tarjeta</span>'):''}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button style="flex:0" onclick="prizeEdit(${p.id})">Editar</button><button class="sec" style="flex:0" onclick="prizeSet(${p.id},{active:${!p.active}})">${p.active?'Ocultar':'Mostrar'}</button></div></li>`).join('')||'<li class="muted">Sin productos</li>'}</ul>
    <h3 class="mt">Nuevo producto</h3>
    ${prizeFields('n',{})}
    <button class="mt" id="nok">Añadir</button></div>`;
@@ -1453,7 +1475,10 @@ function prizeFields(k,p){
        <button type="button" class="sec" id="${k}fsw" style="display:none;margin-top:6px;min-height:36px;padding:6px 12px;font-size:.9rem">Ver la original</button></div></div>
    <label>Nombre</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda del club"><label>Descripción</label><input id="${k}dsc" value="${esc(p.description||'')}">
    <div class="grid2"><div><label>Coste para el club (€)</label><input id="${k}c" type="number" step="0.01" inputmode="decimal" value="${p.cost_eur??''}" placeholder="Opcional"></div>
-     <div><label>Precio de venta (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
+     <div><label>Precio socio (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
+   <p class="muted small" style="margin:4px 0 0">El precio propuesto (coste + margen) es solo una guía: pon el que quieras. Los puntos descuentan del precio socio; el precio sin carnet no cambia nunca.</p>
+   <div class="grid2"><div><label>Precio no socio (€)</label><input id="${k}pp" type="number" step="0.01" inputmode="decimal" value="${p.price_public??''}" placeholder="Para que vean el descuento"></div>
+     <div><label>Enlace de Cluber (tarjeta)</label><input id="${k}cu" type="url" value="${esc(p.card_url||'')}" placeholder="https://app.cluber.es/…"></div></div>
    <div class="grid2"><div><label>Puntos</label><input id="${k}p" type="number" inputmode="numeric" value="${p.cost_points??''}"></div>
      <div><label>Unidades</label><input id="${k}s" type="number" inputmode="numeric" value="${p.stock??''}" placeholder="Sin límite"></div></div>
    <p class="muted small" id="${k}prev"></p>
@@ -1478,14 +1503,17 @@ function prizeBind(k,p){
     const v=+$('#'+k+'v').value, pi=$('#'+k+'p');
     if(v>0){pi.value=Math.round(v*100); pi.readOnly=true}else pi.readOnly=false;
     const prop=sug&&Math.abs(sug-v)>0.001?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="grow">Precio propuesto (coste + ${mg} %): <b>${eur(sug)}</b></span><button type="button" class="sec" style="flex:0;white-space:nowrap" id="${k}use">Usar</button></div>`:'';
-    $('#'+k+'prev').innerHTML=prop+(v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Diferencia para el club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
+    const pp=+$('#'+k+'pp').value;
+    $('#'+k+'prev').innerHTML=prop+(v>0&&pp>v?`El socio verá <b>${eur(pp)} no socio</b> tachado y <b>${eur(v)} socio</b>: ahorra ${eur(pp-v)}. `:'')+(v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Diferencia para el club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
       :`Sin precio de venta: solo se consigue con puntos.`);
     const u=$('#'+k+'use'); if(u) u.onclick=()=>{$('#'+k+'v').value=sug; upd()}};
-  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; upd();
+  $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; $('#'+k+'pp').oninput=upd; upd();
   return {row:async()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
     if(!n) throw new Error('Pon el nombre'); if(!(v>0)&&!(pts>0)) throw new Error('Pon el precio de venta o los puntos');
+    const pp=+$('#'+k+'pp').value, cu=$('#'+k+'cu').value.trim();
+    if(cu&&!/^https:\/\/([a-z0-9-]+\.)*cluber\.es\//i.test(cu)) throw new Error('El enlace de tarjeta tiene que ser de Cluber');
     return {name:n,description:$('#'+k+'dsc').value.trim()||null,stock:$('#'+k+'s').value===''?null:+$('#'+k+'s').value,sponsor:$('#'+k+'sp').value.trim()||null,
-      cost_eur:c>0?c:null, price_eur:v>0?v:null, cost_points:v>0?Math.round(v*100):pts, ...(await imagen().then(u=>u?{image_url:u}:{}))}}};
+      cost_eur:c>0?c:null, price_eur:v>0?v:null, price_public:pp>0?pp:null, card_url:cu||null, cost_points:v>0?Math.round(v*100):pts, ...(await imagen().then(u=>u?{image_url:u}:{}))}}};
 }
 // Mejora la foto de un producto: quita el fondo (modelo en el navegador, solo en Gestión), lo pone sobre fondo de estudio
 // con sombra suave, encuadre cuadrado y algo más de luz y color. Si no se puede quitar el fondo, encuadra y mejora la luz.
@@ -1544,6 +1572,18 @@ function orderWa(id){const L=(S.pend||[]).filter(r=>id==null||r.id===id); if(!L.
   const caja=L.filter(r=>!r.paid).reduce((a,r)=>a+(+r.euros),0);
   const t=`🛍️ ${L.length===1?'Pedido':'Pedidos'} de la tienda del carnet para entregar en el pabellón:\n\n${L.map(one).join('\n\n')}${L.length>1?`\n\nTotal a cobrar: ${eur(caja)}`:''}\n\nQue enseñen el carnet al recogerlo. Cuando lo entregues, avísame y lo marco.`;
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
+const telWa=t=>{let d=String(t||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.length===9) d='34'+d; return d.length>=11?d:''};
+const openWa=(tel,t)=>window.open('https://wa.me/'+telWa(tel)+'?text='+encodeURIComponent(t),'_blank','noopener');
+function coachWa(id){const r=(S.pend||[]).find(x=>x.id===id); if(!r) return;
+  const eq=r.equipo, ents=(eq&&eq.entrenadores)||[], co=ents.find(e=>e.telefono)||ents[0]||null;
+  const cobro=r.paid?'Ya está pagada, no tienes que cobrar nada':r.pay_method==='tarjeta'?'La paga con tarjeta: no le cobres. Si al escanear su carnet sale pendiente de pago, no se la des todavía':`Cóbrale ${eur(r.euros)} en efectivo`;
+  if(!co||!co.telefono) toast(eq?'Su entrenador no tiene teléfono en el panel: elige tú el contacto.':'No sé su equipo: elige tú el contacto.');
+  openWa(co&&co.telefono,`Hola${co&&co.nombre?', '+co.nombre:''} 👋 ${r.socio}${eq&&eq.jugador&&eq.jugador!==r.socio?' (familia de '+eq.jugador+')':''}${eq?', de '+eq.categoria+',':''} ha comprado: ${r.prize} 🧣\n\n${cobro} y entrégasela en el próximo entrenamiento, por favor.\n\nEscanea su carnet en el panel (Tienda) y verás si está pagada.`)}
+function buyerWa(id){const r=(S.pend||[]).find(x=>x.id===id); if(!r) return;
+  if(!r.telefono) toast('No tengo su teléfono: elige tú el contacto.');
+  openWa(r.telefono,r.paid?`¡Hola! Soy Javi, de A Quinta 👋\n\nLo de ${r.nombre} (${r.prize}) ya está pagado 🧣\n\nSe lo damos en el pabellón cualquier día de entrenamiento. Solo tiene que enseñar el carnet.\n\n#EuSonDeAQuinta`
+    :`¡Hola! Soy Javi, de A Quinta 👋\n\n${r.nombre} ya tiene apartado su pedido: ${r.prize} 🧣\nCon el carnet #EuSonDeAQuinta le sale a ${eur(r.euros)}${r.price_public>r.euros?' (sin carnet cuesta '+eur(r.price_public)+')':''}.\n\nElige aquí cómo pagarlo, con tarjeta o en efectivo:\n${APP_URL.replace(/index\.html$/,'')}pedido/?t=${r.token}\n\nSe lo damos en el pabellón cualquier día de entrenamiento.`)}
+function grupoWa(){openWa(null,`📣 Entrenadores, una cosa rápida:\n\nSi alguien se os acerca en el pabellón a por la bufanda (o cualquier cosa de la tienda de A Quinta), escanead el QR de su carnet desde el panel, en «Tienda».\n\nOs dirá qué hacer:\n✅ Pagada → se la dais y listo.\n💶 Efectivo → cobráis lo que pone y se la dais.\n⏳ Pendiente de tarjeta → todavía no.\n\nAl entregarla, pulsad «Entregado» y queda apuntado.\n\nGracias 🙌`)}
 function orderCancel(id){modal(`<h3>¿Anular el pedido?</h3><p>Se le devuelven los puntos que usó.</p><div class="row"><button class="sec" onclick="closeModal()">No</button><button id="ocx">Anular</button></div>`);
   $('#ocx').onclick=()=>guard(async()=>{await rpc('admin_order_cancel',{p_id:id});closeModal();aPremios($('#adm'))})}
 
