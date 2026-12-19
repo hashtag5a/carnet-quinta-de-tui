@@ -578,6 +578,7 @@ const ICO = {
   carnet:'M4.5 5.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8.5 8.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM5.5 15.5c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14 10h4.5M14 13.5h3',
   candado:'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3',
   salir:'M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10',
+  comunicados:"M3.5 10v4h3l6 4V6l-6 4h-3zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11",
   luna:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
   sol:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
 };
@@ -613,6 +614,7 @@ function viewHome(){
       can("fichas") ? big("fichas", "Fichas y Cluber", {onclick:() => go("fichas")}, S.fichas.ultimo && (S.fichas.ultimo.no || S.fichas.ultimo.norenovado) ? h("span", {class:"pill bad"}, String((S.fichas.ultimo.no || 0) + (S.fichas.ultimo.norenovado || 0))) : null) : null,
       can("carnet") ? big("carnet", "Carnet de socio", {href:"../#gestion"}) : null,
       can("convocatorias") && (ME.super || ME.convActivo) ? big("convocatorias", "Convocatorias", {onclick:() => { CV.data = null; go("convocatorias"); }}) : null,
+      can("carnet") ? big("comunicados", "Comunicados a socios", {onclick:() => { CM.data = null; CM.err = ""; go("comunicados"); }}) : null,
       can("tienda") ? big("tienda", "Tienda: escanear carnet", {onclick:() => { TQ.res = null; TQ.err = ""; go("tienda"); }}) : null),
     (dbMode !== "ok" || (ME.modulos || []).length) ? null : h("div", {class:"status"}, "Tu email (" + (ME.email || "") + ") todavía no tiene acceso. Pídeselo al administrador del club."),
     (can("programar") || can("generar")) ? h("div", {class:"status", style:"margin-top:22px"}, status) : null,
@@ -687,6 +689,94 @@ function viewTienda(){
           h("p", {style:"margin:4px 0 10px"}, d),
           p.pay_method === "tarjeta" && !p.paid ? null : h("button", {class:"btn", type:"button", onclick:() => tqEntregar(p)}, p.paid ? "Entregado" : "Cobrado y entregado")); }))
         : h("p", null, "No tiene nada pendiente de la tienda.")) : null)];
+}
+/* ---------- Comunicados: avisos por WhatsApp a los socios (lista de difusión o uno a uno) ---------- */
+const CM_URL = "https://hashtag5a.github.io/carnet-quinta-de-tui/";
+const CM_TXT = "No le quites el móvil a tu hijo esta tarde.\n\nEstá dando toques. En el carnet de la Quinta.\nAyer 12. Hoy 31. Y cada partida le da puntos para la tienda del club.\n\nLo malo es que ahora te reta a ti.\nY vas a perder.\n\n👉 " + CM_URL + "#juegos";
+const CM = {data:null, busy:false, err:"", texto:null, todos:false, uno:false, hist:null, club:""};
+const cmTel = t => "34" + String(t).slice(-9);
+async function cmCargar(){
+  CM.busy = true; CM.err = ""; render();
+  const [a, b, c] = await Promise.all([SB.rpc("admin_socios_whatsapp"), SB.from("comunicados").select("id,texto,destinatarios,created_at").order("created_at", {ascending:false}).limit(5),
+    SB.from("settings").select("value").eq("key", "whatsapp_club").maybeSingle()]);
+  CM.club = (c.data && c.data.value && c.data.value.telefono) || "";
+  CM.busy = false;
+  if (a.error){ CM.err = a.error.message; render(); return; }
+  CM.data = a.data || []; CM.hist = b.data || [];
+  if (CM.texto === null) CM.texto = CM_TXT;
+  render();
+}
+const cmLista = () => (CM.data || []).filter(s => CM.todos || s.consentimiento);
+function cmVcf(lista){
+  const esc = s => String(s).replace(/[,;\\]/g, m => "\\" + m);
+  const v = lista.map(s => ["BEGIN:VCARD", "VERSION:3.0", "FN:" + esc(s.socios.map(x => x.nombre).join(" / ") + " (Socio Quinta)"), "N:" + esc(s.nombre) + ";;;;", "ORG:Socio A Quinta", "TEL;TYPE=CELL:+" + cmTel(s.telefono), "END:VCARD"].join("\r\n")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([v], {type:"text/vcard"}));
+  a.download = "socios-a-quinta.vcf"; document.body.appendChild(a); a.click(); a.remove();
+}
+async function cmMarcar(tels, en){
+  const {error} = await SB.rpc("admin_wa_difusion", {p_tels:tels, p_en:en});
+  if (error){ toast(error.message); return; }
+  (CM.data || []).forEach(s => { if (tels.includes(s.telefono)) s.en_lista = en; }); render();
+}
+async function cmCopiar(){
+  const t = (CM.texto || "").trim(); if (!t){ toast("Escribe el mensaje."); return; }
+  try { await navigator.clipboard.writeText(t); } catch(e){ const x = document.getElementById("cm-txt"); x.select(); document.execCommand("copy"); }
+  await SB.from("comunicados").insert({texto:t, destinatarios:cmLista().filter(s => s.en_lista).length});
+  toast("Copiado. Ahora en WhatsApp: tu lista de difusión, pegar y enviar.");
+  setTimeout(() => { location.href = "whatsapp://send"; }, 400);
+}
+async function cmGuardarClub(v){
+  const tel = String(v || "").replace(/\D/g, "").slice(-9);
+  if (tel && tel.length !== 9){ toast("Pon un móvil de 9 cifras."); return; }
+  const {error} = await SB.from("settings").upsert({key:"whatsapp_club", value:{telefono:tel, nombre:"A Quinta de Tui Futsal"}});
+  if (error){ toast(error.message); return; }
+  CM.club = tel; toast(tel ? "Listo: el carnet pedirá a los socios que guarden este número." : "Quitado del carnet."); render();
+}
+const cmUno = s => "https://wa.me/" + cmTel(s.telefono) + "?text=" + encodeURIComponent((CM.texto || "").trim());
+function viewComunicados(){
+  if (!CM.data && !CM.busy && !CM.err) setTimeout(cmCargar, 0);
+  const lista = cmLista(), sinOk = (CM.data || []).filter(s => !s.consentimiento).length;
+  const nuevos = lista.filter(s => !s.en_lista), dentro = lista.filter(s => s.en_lista);
+  const nom = s => s.socios.map(x => x.nombre + " (nº " + x.no + ")").join(", ");
+  return [clubBar("Comunicados"), dbNotice(), h("main", {class:"wrap"},
+    h("h2", null, "Avisos por WhatsApp a los socios"),
+    h("p", {class:"muted"}, "Se mandan desde tu WhatsApp con una lista de difusión: solo escribes tú, no se ven entre ellos y, si contestan, te llega a ti en privado."),
+    CM.busy && !CM.data ? h("p", {class:"muted"}, "Cargando socios…") : null,
+    CM.err ? h("div", {class:"banner"}, CM.err) : null,
+    CM.data ? h("div", {class:"card"},
+      h("h3", {style:"margin:0 0 6px"}, "1. Tu lista de difusión"),
+      h("p", {style:"margin:0 0 8px"}, h("b", null, String(lista.length)), " números de socios activos" + (CM.todos ? "" : " que aceptaron avisos") + " · ", h("b", null, String(dentro.length)), " ya en tu lista"),
+      sinOk ? h("label", {class:"check", style:"margin-bottom:8px"}, h("input", {type:"checkbox", checked:CM.todos, onchange:(e) => { CM.todos = e.target.checked; render(); }}), (sinOk === 1 ? "Incluir también al que no marcó" : "Incluir también a los " + sinOk + " que no marcaron") + " «acepto recibir avisos»") : null,
+      nuevos.length ? h("div", {class:"grid", style:"gap:8px;border-top:1px solid var(--line);padding-top:10px"},
+        h("b", null, nuevos.length + (nuevos.length === 1 ? " socio sin meter en la lista" : " socios sin meter en la lista")),
+        h("ol", {class:"muted", style:"margin:0;padding-left:20px"}, nuevos.map(s => h("li", null, nom(s)))),
+        h("p", {class:"muted small", style:"margin:0"}, "Descarga sus contactos, ábrelos en el móvil y guárdalos. Luego en WhatsApp: ⋮ › Nueva difusión (o tu lista › Editar) y añádelos."),
+        h("div", {style:"display:flex;gap:8px;flex-wrap:wrap"},
+          h("button", {class:"btn", type:"button", onclick:() => cmVcf(nuevos)}, "📇 Descargar contactos (" + nuevos.length + ")"),
+          h("button", {class:"btn ghost", type:"button", onclick:() => cmMarcar(nuevos.map(s => s.telefono), true)}, "✔ Ya están en la lista")))
+        : h("p", {class:"pill ok", style:"display:inline-block"}, "Todos los socios están en tu lista"),
+      h("div", {style:"border-top:1px solid var(--line);margin-top:10px;padding-top:10px"},
+        h("b", null, "Para que les llegue, tienen que tener tu número guardado."),
+        h("p", {class:"muted small", style:"margin:4px 0 8px"}, CM.club ? "El carnet ya les enseña un botón «Guardar el WhatsApp del club» con el " + CM.club + "." : "Pon aquí el móvil desde el que envías y el carnet les enseñará un botón para guardarlo en su agenda."),
+        h("form", {style:"display:flex;gap:8px;flex-wrap:wrap", onsubmit:(e) => { e.preventDefault(); cmGuardarClub(e.target.t.value); }},
+          h("input", {name:"t", id:"cm-club", "data-draft":"", inputmode:"tel", placeholder:"Tu móvil (9 cifras)", value:CM.club, style:"max-width:200px"}),
+          h("button", {class:"btn ghost", type:"submit"}, "Guardar"))),
+      dentro.length ? h("details", {style:"margin-top:10px"}, h("summary", null, "Ver los que ya están (" + dentro.length + ")"),
+        h("ul", {style:"padding-left:20px"}, dentro.map(s => h("li", null, nom(s), " ", h("button", {class:"linkbtn", type:"button", onclick:() => cmMarcar([s.telefono], false)}, "quitar"))))) : null) : null,
+    CM.data ? h("div", {class:"card", style:"margin-top:14px"},
+      h("h3", {style:"margin:0 0 6px"}, "2. El mensaje"),
+      h("textarea", {id:"cm-txt", rows:10, style:"width:100%;font:inherit", "aria-label":"Mensaje", oninput:(e) => { CM.texto = e.target.value; }}, CM.texto || ""),
+      h("div", {style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"},
+        h("button", {class:"btn", type:"button", onclick:cmCopiar}, "📋 Copiar y abrir WhatsApp"),
+        h("button", {class:"btn ghost", type:"button", onclick:() => { CM.texto = CM_TXT; render(); }}, "Texto de ejemplo")),
+      h("p", {class:"muted small"}, "En WhatsApp abre tu lista de difusión, pega y envía. Ojo: solo les llega a los que tienen tu número guardado en su agenda."),
+      h("details", {open:CM.uno || null, ontoggle:(e) => { CM.uno = e.target.open; }}, h("summary", null, "Mandarlo uno a uno (llega aunque no tengan tu número)"),
+        h("div", {class:"grid", style:"gap:6px;margin-top:8px"}, lista.map(s => h("div", {style:"display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px"},
+          h("span", null, nom(s)), h("a", {class:"btn small", href:cmUno(s), target:"_blank", rel:"noopener"}, "WhatsApp"))))),
+      CM.hist && CM.hist.length ? h("details", {style:"margin-top:10px"}, h("summary", null, "Últimos comunicados"),
+        CM.hist.map(c => h("div", {style:"border-top:1px solid var(--line);padding:8px 0"}, h("div", {class:"muted small"}, new Date(c.created_at).toLocaleString("es-ES", {dateStyle:"short", timeStyle:"short"}) + " · " + c.destinatarios + " en la lista"),
+          h("div", {style:"white-space:pre-wrap"}, c.texto), h("button", {class:"linkbtn", type:"button", onclick:() => { CM.texto = c.texto; render(); }}, "Usar este texto")))) : null) : null)];
 }
 function dbNotice(){
   if (dbMode === "error") return h("div", {class:"wrap"}, h("div", {class:"banner"}, "Se perdió la conexión con los datos del club. Recarga la página."));
@@ -3325,9 +3415,9 @@ function render(){
   document.querySelectorAll("input[class^='ev-']").forEach(el => { keep["#ev:" + el.className + ":" + el.value] = el.checked; });
   if (document.activeElement && document.activeElement.id) focusId = document.activeElement.id;
   const app = $("#app"); app.replaceChildren();
-  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", convocatorias:"convocatorias", tienda:"tienda", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas", subvenciones:"cuentas"};
+  const allow = {programar:"programar", generar:"generar", auto:"generar", manual:"generar", mails:"correo", convocatorias:"convocatorias", tienda:"tienda", comunicados:"carnet", fichas:"fichas", cuentas:"cuentas", memoria:"cuentas", subvenciones:"cuentas"};
   if (ui.view !== "login" && ui.view !== "home" && ui.view !== "permisos" && allow[ui.view] && !can(allow[ui.view]) && dbMode === "ok") ui.view = "home";
-  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : ui.view === "subvenciones" ? viewSubvenciones() : ui.view === "convocatorias" ? viewConvocatorias() : ui.view === "tienda" ? viewTienda() : viewHome();
+  const v = ui.view === "login" ? viewLogin() : ui.view === "permisos" ? viewPermisos() : ui.view === "programar" ? viewProgramar() : ui.view === "generar" ? viewGenerar() : ui.view === "auto" ? viewAuto() : ui.view === "manual" ? viewManual() : ui.view === "mails" ? viewMails() : ui.view === "fichas" ? viewFichas() : ui.view === "cuentas" ? viewCuentas() : ui.view === "memoria" ? viewMemoria() : ui.view === "subvenciones" ? viewSubvenciones() : ui.view === "convocatorias" ? viewConvocatorias() : ui.view === "tienda" ? viewTienda() : ui.view === "comunicados" ? viewComunicados() : viewHome();
   [v].flat().forEach(x => x && app.append(x));
   Object.entries(keep).forEach(([id, val]) => {
     if (id.startsWith("#ev:")){ const [, cls, value] = id.split(":"); const el = [...document.querySelectorAll("." + CSS.escape(cls))].find(e => e.value === value); if (el) el.checked = val; return; }
@@ -3337,7 +3427,7 @@ function render(){
 }
 
 const hash = (location.hash || "").slice(1);
-if (["programar","generar","auto","manual","mails","fichas","cuentas","subvenciones","permisos","convocatorias","tienda"].includes(hash)) ui.view = hash;
+if (["programar","generar","auto","manual","mails","fichas","cuentas","subvenciones","permisos","convocatorias","tienda","comunicados"].includes(hash)) ui.view = hash;
 render();
 initDb();
 })();
