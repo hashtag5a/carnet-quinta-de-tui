@@ -43,6 +43,42 @@ Deno.serve(async () => {
     }
     const { data: n, error } = await sb.rpc("apply_cluber_payments");
     if (error) info.errores.push(error.message); else info.activados = n;
+    // Tienda: productos con enlace de Cluber (pago con tarjeta). Cada pago marca como pagado su pedido de la app
+    // (mismo email o teléfono de la familia). El aviso de Telegram sale solo (trigger redemption_aviso).
+    // Si alguien paga en Cluber sin pedido en la app, se avisa una vez por Telegram.
+    info.tienda = 0;
+    const { data: prods } = await sb.from("prizes").select("id,name,card_url").not("card_url", "is", null);
+    const { data: stT } = await sb.from("panel_docs").select("data").eq("col", "config").eq("id", "cluber_tienda").maybeSingle();
+    const vistosT = new Set<string>(((stT?.data as any)?.vistos) || []);
+    const sueltos: string[] = [];
+    for (const p of prods || []) {
+      const cid = String(p.card_url).match(/campaigns\/([0-9a-f]+)/i)?.[1];
+      if (!cid) continue;
+      for (let page = 1; page <= 10; page++) {
+        const rr = await fetch(`https://app.cluber.es/api/clubs/${CLUB}/purchables/${cid}/charges-orders?page=${page}&limit=100`, { headers: H });
+        if (!rr.ok) { info.errores.push(`Cluber tienda ${p.name}: ${rr.status}`); break; }
+        const js = await rr.json(); const ms = js.results || [];
+        for (const c of ms) {
+          if (c.status !== "PAID") continue;
+          const o = c.purchableItemOrder || {}; const per = c.person || o.person || {};
+          const orderId = "t" + p.id + ":" + String(o.id || c.id);
+          if (vistosT.has(orderId)) continue;
+          const { data: rid, error: e2 } = await sb.rpc("apply_cluber_tienda", { p_prize: p.id, p_order: orderId, p_email: per.email || null, p_phone: per.phone || null });
+          if (e2) { info.errores.push(e2.message); continue; }
+          vistosT.add(orderId);
+          if (rid) info.tienda++;
+          else sueltos.push(`• ${[per.name, per.surname].filter(Boolean).join(" ") || "Sin nombre"}${per.phone ? " · " + per.phone : ""} (${p.name})`);
+        }
+        if (!ms.length || page * 100 >= (js.count || 0)) break;
+      }
+    }
+    await sb.from("panel_docs").upsert({ col: "config", id: "cluber_tienda", data: { vistos: [...vistosT] }, updated_at: new Date().toISOString() });
+    if (sueltos.length && Deno.env.get("TELEGRAM_BOT_TOKEN")) {
+      const { data: tgRow } = await sb.from("panel_docs").select("data").eq("col", "mails").eq("id", "_telegram").maybeSingle();
+      const chat = (tgRow?.data as any)?.chat_id;
+      if (chat) await fetch(`https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN")}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chat, text: `💳 Han pagado en Cluber sin pedido en la app del carnet:\n\n${sueltos.join("\n")}\n\nEntrégasela igual en el pabellón; ya está pagada.` }) });
+    }
   } catch (e) { info.errores.push(String((e as Error).message || e)); }
   await sb.from("panel_docs").upsert({ col: "config", id: "cluber_campana", data: info, updated_at: new Date().toISOString() });
   return new Response(JSON.stringify(info), { headers: { "Content-Type": "application/json" } });
