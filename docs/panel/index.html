@@ -662,7 +662,8 @@ function tqCamara(){
 }
 function viewTienda(){
   const r = TQ.res;
-  const estado = p => p.paid ? ["ok", "✅ PAGADO", "Entrégaselo. No cobres nada."]
+  const estado = p => p.llegado === false ? ["warn", "📦 PAGADO · AÚN NO HA LLEGADO", "Se hace por encargo y todavía no ha llegado de la fábrica. No se lo des aún: te avisamos cuando esté."]
+    : p.paid ? ["ok", "✅ PAGADO", "Entrégaselo. No cobres nada."]
     : p.pay_method === "tarjeta" ? ["bad", "⏳ PENDIENTE DE PAGO CON TARJETA", "Todavía no está pagado. No lo entregues: que lo pague en el enlace que le mandamos o, si prefiere, que te pague " + eurT(p.euros) + " en efectivo."]
     : ["warn", "💶 COBRAR " + eurT(p.euros) + " EN EFECTIVO", "Cóbrale y entrégaselo."];
   return [clubBar("Tienda"), dbNotice(), h("main", {class:"wrap"},
@@ -685,7 +686,7 @@ function viewTienda(){
           h("b", null, p.prize), p.para !== r.socio ? h("span", {class:"muted"}, " · para " + p.para) : null,
           h("div", {class:"pill " + k, style:"display:inline-block;margin:8px 0 4px;font-size:16px;padding:6px 10px"}, t),
           h("p", {style:"margin:4px 0 10px"}, d),
-          p.pay_method === "tarjeta" && !p.paid ? null : h("button", {class:"btn", type:"button", onclick:() => tqEntregar(p)}, p.paid ? "Entregado" : "Cobrado y entregado")); }))
+          (p.pay_method === "tarjeta" && !p.paid) || p.llegado === false ? null : h("button", {class:"btn", type:"button", onclick:() => tqEntregar(p)}, p.paid ? "Entregado" : "Cobrado y entregado")); }))
         : h("p", null, "No tiene nada pendiente de la tienda.")) : null)];
 }
 function dbNotice(){

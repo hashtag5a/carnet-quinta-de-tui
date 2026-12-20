@@ -70,13 +70,14 @@ function render(msg){
   let cuerpo;
   if (O.status === 'entregado') cuerpo = `<div class="estado ok"><b>¡Entregado!</b> Ya lo tienes.</div>`;
   else if (O.status === 'anulado') cuerpo = `<div class="estado err">Este pedido está anulado.</div>`;
+  else if (O.paid && O.printful && O.printful_status !== 'recibido') cuerpo = `<div class="estado ok"><b>✅ Pagado.</b> Se hace por encargo${O.printful_status === 'enviado' ? ' y ya viene de camino' : O.printful_status === 'fabricando' ? ' y ya lo están haciendo' : ''}. Te avisamos cuando llegue y lo recoges en el pabellón.</div>`;
   else if (O.paid) cuerpo = `<div class="estado ok"><b>✅ Pagado.</b> Solo falta recogerlo.</div>${ENTREGA}`;
   else if (O.pay_method === 'efectivo') cuerpo = `<div class="estado info"><b>💶 Pagas ${eur(O.euros)} en efectivo.</b><br>Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento.</div>
     ${ENTREGA}${O.tarjeta ? `<div class="opciones"><button class="sec" data-m="tarjeta">Prefiero pagar con tarjeta</button></div>` : ''}`;
   else if (O.pay_method === 'tarjeta') cuerpo = `<div class="estado info"><b>💳 Pagas ${eur(O.euros)} con tarjeta.</b><br>Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya.</div>
-    <div class="opciones"><a class="cta tarjeta" href="${esc(O.card_url)}" target="_blank" rel="noopener">Pagar con tarjeta</a><button class="sec" data-m="efectivo">Prefiero pagar en efectivo</button></div>${ENTREGA}`;
+    <div class="opciones"><a class="cta tarjeta" href="${esc(O.card_url)}" target="_blank" rel="noopener">Pagar con tarjeta</a>${O.printful ? '' : '<button class="sec" data-m="efectivo">Prefiero pagar en efectivo</button>'}</div>${ENTREGA}`;
   else cuerpo = `<p style="margin:16px 0 0"><b>¿Cómo quieres pagar?</b></p>
-    <div class="opciones">${O.tarjeta ? `<button class="tarjeta" data-m="tarjeta">💳 Con tarjeta</button>` : ''}<button class="efectivo" data-m="efectivo">💶 En efectivo, en el pabellón</button></div>${ENTREGA}`;
+    <div class="opciones">${O.tarjeta ? `<button class="tarjeta" data-m="tarjeta">💳 Con tarjeta</button>` : ''}${O.printful ? '' : '<button class="efectivo" data-m="efectivo">💶 En efectivo, en el pabellón</button>'}</div>${ENTREGA}`;
   el.innerHTML = `${O.image_url ? `<div class="foto"><img src="${esc(O.image_url)}" alt=""></div>` : ''}
     <p class="muted small" style="margin:0 0 4px">Pedido de ${esc(O.nombre)}</p><h1>${esc(O.prize)}</h1>${O.status === 'pendiente' && !O.paid ? precio : O.status !== 'anulado' ? ahorro : ''}${cuerpo}
     ${msg ? `<div class="estado err small">${esc(msg)}</div>` : ''}`;
