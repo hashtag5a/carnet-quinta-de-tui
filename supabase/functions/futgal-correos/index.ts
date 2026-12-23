@@ -33,16 +33,30 @@ const strip = (s: string) => ent(s.replace(/<script[\s\S]*?<\/script>/gi, "").re
 
 Deno.serve(async () => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const estado = async (d: Record<string, unknown>) => { await sb.from("panel_docs").upsert({ col: "mails", id: "_estado", data: { ...d, fecha: new Date().toISOString() }, updated_at: new Date().toISOString() }); };
+  const { data: antes } = await sb.from("panel_docs").select("data").eq("col", "mails").eq("id", "_estado").maybeSingle();
+  // Avisa por Telegram cuando falla la entrada en Futgal (una vez al pasar de bien a mal, y otra al volver a funcionar)
+  const avisar = async (texto: string) => {
+    const token = Deno.env.get("TELEGRAM_BOT_TOKEN"); if (!token) return;
+    const { data: cfg } = await sb.from("panel_docs").select("data").eq("col", "mails").eq("id", "_telegram").maybeSingle();
+    const chat_id = (cfg?.data as any)?.chat_id; if (!chat_id) return;
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id, text: texto, parse_mode: "HTML", disable_web_page_preview: true }) }).catch(() => {});
+  };
+  const fallabaAcceso = !!(antes?.data as any)?.acceso_falla;
+  const estado = async (d: Record<string, unknown>) => {
+    const accesoFalla = d.acceso_falla === true;
+    if (accesoFalla && !fallabaAcceso) await avisar("🔴 <b>No se puede entrar en Futgal</b>\n\nEl usuario o la contraseña guardados ya no valen. Cámbialos en Supabase (secretos FUTGAL_USER y FUTGAL_PASS):\nhttps://supabase.com/dashboard/project/lctgskyabnkowrlgolhv/functions/secrets\n\nMientras tanto no llegan los correos, el calendario ni las clasificaciones.");
+    if (!accesoFalla && fallabaAcceso && d.ok) await avisar("✅ Ya se vuelve a entrar en Futgal.");
+    await sb.from("panel_docs").upsert({ col: "mails", id: "_estado", data: { ...d, fecha: new Date().toISOString() }, updated_at: new Date().toISOString() });
+  };
   try {
     const user = Deno.env.get("FUTGAL_USER"), pass = Deno.env.get("FUTGAL_PASS");
     const first = await go("/nfg/"); const firstHtml = await text(first);
-    if (!user || !pass) { await estado({ ok: false, error: "Faltan el usuario y la contraseña de Futgal en Supabase.", alcanzable: first.status, login: firstHtml.includes("NLogin") }); return Response.json({ ok: false, reason: "sin credenciales", status: first.status }); }
+    if (!user || !pass) { await estado({ ok: false, error: "Faltan el usuario y la contraseña de Futgal en Supabase.", acceso_falla: true, alcanzable: first.status, login: firstHtml.includes("NLogin") }); return Response.json({ ok: false, reason: "sin credenciales", status: first.status }); }
     const login = await go("/nfg/NLogin", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ NUser: user, NPass: pass }).toString() });
     await text(login);
     const listRes = await go(LIST + "&NPcd_PageLines=50");
     const html = await text(listRes);
-    if (!html.includes("Abrir_Correo(")) { await estado({ ok: false, error: "No se pudo entrar en Futgal (¿usuario o contraseña?)." }); return Response.json({ ok: false, reason: "login" }); }
+    if (!html.includes("Abrir_Correo(")) { await estado({ ok: false, error: "No se pudo entrar en Futgal (¿usuario o contraseña?).", acceso_falla: true }); return Response.json({ ok: false, reason: "login" }); }
     const rows = html.split(/<tr[\s>]/i).filter(r => r.includes("Abrir_Correo('GCorreos_Visualizacion"));
     const nuevos: string[] = [];
     for (const r of rows) {
@@ -101,7 +115,7 @@ Deno.serve(async () => {
     await estado({ ok: true, nuevos: nuevos.length, revisados: rows.length });
     return Response.json({ ok: true, nuevos });
   } catch (e) {
-    await estado({ ok: false, error: String(e && (e as Error).message || e) });
+    await estado({ ok: false, acceso_falla: fallabaAcceso, error: String(e && (e as Error).message || e) });
     return Response.json({ ok: false, error: String(e) }, { status: 500 });
   }
 });
