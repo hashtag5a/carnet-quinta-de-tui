@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="es">
+<html lang="gl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tu pedido · #EuSonDeAQuinta</title>
+<title>O teu pedido · #EuSonDeAQuinta</title>
 <meta name="theme-color" content="#F7F1E3">
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Tu pedido de A Quinta">
-<meta property="og:description" content="Elige cómo pagarlo: con tarjeta o en efectivo. #EuSonDeAQuinta">
+<meta property="og:title" content="O teu pedido da Quinta">
+<meta property="og:description" content="Escolle como pagalo: con tarxeta ou en efectivo. #EuSonDeAQuinta">
 <link rel="icon" href="../icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../config.js"></script><script src="../galego.js"></script>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;min-height:100vh;background:linear-gradient(180deg,#FFF8E6 0%,#F7F1E3 55%,#FDE7B8 100%);color:#1E1A14;font:500 17px/1.45 Barlow,system-ui,sans-serif}
@@ -48,7 +48,7 @@ footer{text-align:center;margin-top:18px;font:600 16px Oswald,sans-serif;color:#
 <body>
 <main>
   <header><img src="../escudo.jpg" alt=""><b>A QUINTA DE TUI FUTSAL</b></header>
-  <div class="card" id="app"><p class="muted">Cargando tu pedido…</p></div>
+  <div class="card" id="app"><p class="muted">Cargando o teu pedido…</p></div>
   <footer>#EuSonDeAQuinta</footer>
 </main>
 <script>
@@ -57,26 +57,26 @@ const token = new URLSearchParams(location.search).get('t') || '';
 const el = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur = n => (Math.round(+n * 100) / 100).toFixed(2).replace('.', ',').replace(',00', '') + ' €';
-const ENTREGA = `<div class="entrega"><span aria-hidden="true">📍</span><div><b>Se entrega en el pabellón, cualquier día de entrenamiento.</b><div class="small muted">Enseña el carnet al entrenador.</div></div></div>`;
+const ENTREGA = `<div class="entrega"><span aria-hidden="true">📍</span><div><b>Entrégase no pavillón, calquera día de adestramento.</b><div class="small muted">Ensínalle o carné ao adestrador.</div></div></div>`;
 let O = null;
 
 function render(msg){
-  if (!O){ el.innerHTML = `<h1>No encuentro este pedido</h1><p class="muted">Revisa el enlace o escríbenos por WhatsApp.</p>`; return; }
+  if (!O){ el.innerHTML = `<h1>Non atopo este pedido</h1><p class="muted">Revisa a ligazón ou escríbenos por WhatsApp.</p>`; return; }
   // precio socio (o lo que paga tras los puntos) frente al precio sin carnet
   const soc = O.price_eur != null ? Math.min(+O.price_eur, +O.euros) : +O.euros, pub = +O.price_public || 0;
-  const precio = `<div class="pc"><div class="soc"><span>${O.points_used ? 'Tu precio con puntos' : 'Precio socio'}</span><b>${eur(soc)}</b>${pub > soc ? `<em class="aho">AHORRAS ${eur(pub - soc)}</em>` : ''}</div>${pub > soc ? `<div class="pub"><span>Sin carnet</span><s>${eur(pub)}</s></div>` : ''}</div>
-    <p class="small muted">${O.points_used ? `Ya descontados ${O.points_used.toLocaleString('es-ES')} puntos. ` : ''}Precio por tener el carnet #EuSonDeAQuinta.</p>`;
-  const ahorro = pub > soc ? `<p class="small" style="color:#166534;margin:10px 0 0"><b>Por ser socio te ahorraste ${eur(pub - soc)}</b> (sin carnet, ${eur(pub)}).</p>` : '';
+  const precio = `<div class="pc"><div class="soc"><span>${O.points_used ? 'O teu prezo con puntos' : 'Prezo socio'}</span><b>${eur(soc)}</b>${pub > soc ? `<em class="aho">AFORRAS ${eur(pub - soc)}</em>` : ''}</div>${pub > soc ? `<div class="pub"><span>Sen carné</span><s>${eur(pub)}</s></div>` : ''}</div>
+    <p class="small muted">${O.points_used ? `Xa descontados ${O.points_used.toLocaleString('es-ES')} puntos. ` : ''}Prezo por ter o carné #EuSonDeAQuinta.</p>`;
+  const ahorro = pub > soc ? `<p class="small" style="color:#166534;margin:10px 0 0"><b>Por ser socio aforraches ${eur(pub - soc)}</b> (sen carné, ${eur(pub)}).</p>` : '';
   let cuerpo;
-  if (O.status === 'entregado') cuerpo = `<div class="estado ok"><b>¡Entregado!</b> Ya lo tienes.</div>`;
+  if (O.status === 'entregado') cuerpo = `<div class="estado ok"><b>Entregado!</b> Xa o tes.</div>`;
   else if (O.status === 'anulado') cuerpo = `<div class="estado err">Este pedido está anulado.</div>`;
-  else if (O.paid) cuerpo = `<div class="estado ok"><b>✅ Pagado.</b> Solo falta recogerlo.</div>${ENTREGA}`;
-  else if (O.pay_method === 'efectivo') cuerpo = `<div class="estado info"><b>💶 Pagas ${eur(O.euros)} en efectivo.</b><br>Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento.</div>
-    ${ENTREGA}${O.tarjeta ? `<div class="opciones"><button class="sec" data-m="tarjeta">Prefiero pagar con tarjeta</button></div>` : ''}`;
-  else if (O.pay_method === 'tarjeta') cuerpo = `<div class="estado info"><b>💳 Pagas ${eur(O.euros)} con tarjeta.</b><br>Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya.</div>
-    <div class="opciones"><a class="cta tarjeta" href="${esc(O.card_url)}" target="_blank" rel="noopener">Pagar con tarjeta</a><button class="sec" data-m="efectivo">Prefiero pagar en efectivo</button></div>${ENTREGA}`;
-  else cuerpo = `<p style="margin:16px 0 0"><b>¿Cómo quieres pagar?</b></p>
-    <div class="opciones">${O.tarjeta ? `<button class="tarjeta" data-m="tarjeta">💳 Con tarjeta</button>` : ''}<button class="efectivo" data-m="efectivo">💶 En efectivo, en el pabellón</button></div>${ENTREGA}`;
+  else if (O.paid) cuerpo = `<div class="estado ok"><b>✅ Pagado.</b> Só falta recollelo.</div>${ENTREGA}`;
+  else if (O.pay_method === 'efectivo') cuerpo = `<div class="estado info"><b>💶 Pagas ${eur(O.euros)} en efectivo.</b><br>Achégate ao pavillón calquera día de adestramento: págasllo ao adestrador e dácho no momento.</div>
+    ${ENTREGA}${O.tarjeta ? `<div class="opciones"><button class="sec" data-m="tarjeta">Prefiro pagar con tarxeta</button></div>` : ''}`;
+  else if (O.pay_method === 'tarjeta') cuerpo = `<div class="estado info"><b>💳 Pagas ${eur(O.euros)} con tarxeta.</b><br>Usa o mesmo correo electrónico ou teléfono que no carné: así sabemos que o pedido é teu.</div>
+    <div class="opciones"><a class="cta tarjeta" href="${esc(O.card_url)}" target="_blank" rel="noopener">Pagar con tarxeta</a><button class="sec" data-m="efectivo">Prefiro pagar en efectivo</button></div>${ENTREGA}`;
+  else cuerpo = `<p style="margin:16px 0 0"><b>Como queres pagar?</b></p>
+    <div class="opciones">${O.tarjeta ? `<button class="tarjeta" data-m="tarjeta">💳 Con tarxeta</button>` : ''}<button class="efectivo" data-m="efectivo">💶 En efectivo, no pavillón</button></div>${ENTREGA}`;
   el.innerHTML = `${O.image_url ? `<div class="foto"><img src="${esc(O.image_url)}" alt=""></div>` : ''}
     <p class="muted small" style="margin:0 0 4px">Pedido de ${esc(O.nombre)}</p><h1>${esc(O.prize)}</h1>${O.status === 'pendiente' && !O.paid ? precio : O.status !== 'anulado' ? ahorro : ''}${cuerpo}
     ${msg ? `<div class="estado err small">${esc(msg)}</div>` : ''}`;
@@ -88,7 +88,7 @@ async function elegir(m){
   const w = m === 'tarjeta' ? window.open('about:blank', '_blank') : null;
   el.querySelectorAll('button').forEach(b => b.disabled = true);
   const {data, error} = await sb.rpc('order_choose', {p_token: token, p_method: m});
-  if (error){ if (w) w.close(); render(error.message.replace(/^.*?:\s*/, '')); return; }
+  if (error){ if (w) w.close(); render(gl(error.message.replace(/^.*?ERROR:\s*/, ''))); return; }
   O = data;
   if (m === 'tarjeta' && O.card_url){ if (w) w.location.href = O.card_url; }
   render();
