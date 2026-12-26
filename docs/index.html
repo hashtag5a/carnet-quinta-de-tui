@@ -1019,7 +1019,7 @@ function pzJigsaw(box, img, level, api){
 const GAMES = {
   penaltis:{name:'Penaltis', help:'Arrastra o dedo desde o balón cara á portería: a sombra marca a onde vai. Canto máis longo, máis alto. Solta para tirar.'},
   toques:{name:'Toques', help:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.'},
-  portero:{name:'Porteiro', help:'Es o porteiro. Move o dedo dun lado a outro para poñerte diante do balón. Con tres goles acábase.'},
+  portero:{name:'Porteiro', ratio:1.6, vh:.76, help:'Cada toque ás frechas é un paso: deixar premido non vale. A media altura, para de pé. Se vai rasa, frecha abaixo e fas a cruz. Se vai por arriba, frecha arriba e voas. Con tres goles acábase.'},
   regate:{name:'Regate', help:'Move o dedo dun lado a outro para esquivar conos e defensas. Cada un que deixas atrás suma.'},
   diana:{name:'Diana', help:'Esvara o dedo desde o balón cara ás dianas. As das escuadras valen dobre. Tes 30 segundos.'},
   chapas:{name:'Chapas', ratio:1.62, vh:.74, help:'Pon o dedo nunha das túas chapas, tira cara atrás e solta. Gaña o primeiro que meta dous goles.'}
@@ -1063,7 +1063,7 @@ async function gameEnd(game, score, secs){
 
 /* Dibujos de los juegos (ChatGPT, recortados): fondos del pabellón, portero, jugador y balón.
    Las medidas "orig" son píxeles de las imágenes originales (941 px de ancho). */
-const GFX = { fondoPen:'juegos/fondo-penaltis.jpg', fondoToq:'juegos/fondo-toques.jpg', portero:'juegos/portero.png', jugador:'juegos/jugador.png', balon:'juegos/balon.png', escudo:'escudo.jpg' };
+const GFX = { fondoPen:'juegos/fondo-penaltis.jpg', fondoToq:'juegos/fondo-toques.jpg', portero:'juegos/portero.png', porteroCruz:'juegos/portero-cruz.png', porteroPalo:'juegos/portero-palomita.png', jugador:'juegos/jugador.png', balon:'juegos/balon.png', escudo:'escudo.jpg' };
 async function gameSprites(){ const o={}; for(const k in GFX){ try{ o[k]=await loadImg(GFX[k]); }catch(e){} } return o; }
 function drawBallImg(g, img, x, y, r, rot){
   if(!img) return drawBall(g,x,y,r,rot);
@@ -1249,43 +1249,68 @@ function gamePill(g, txt, x, y, align){ g.save(); g.font='600 18px Oswald, sans-
   g.fillStyle='rgba(0,0,0,.45)'; if(g.roundRect){ g.beginPath(); g.roundRect(bx,y,w,28,14); g.fill(); } else g.fillRect(bx,y,w,28);
   g.fillStyle='#fff'; g.textAlign='left'; g.fillText(txt,bx+12,y+20); g.restore(); }
 
-/* Portero: tú paras. Cada tiro va más rápido; con tres goles se acaba */
+/* Portero: cuatro botones. Cada toque a los lados da un paso (mantener pulsado no vale). A media altura se para de pie;
+   abajo, con la cruz (rodilla al suelo); arriba, con la palomita. Las dos van hacia el lado del último paso y llegan una columna más allá.
+   Dificultad en POR: segundos que tarda el tiro (t0, baja con cada tiro hasta tmin), reacción y toque para calcular los pasos, y reparto de alturas. */
+const POR={t0:1.6, fall:.95, tmin:.72, react:.36, tap:.12, low:.36, high:.32, pose:.62};
 function gamePortero(g, cv, W, H, logos, spr, end){
-  const o=goalScene(g,W,H,logos,spr), {gx,gw,gt,gb,gh,bx0,by0,br}=o;
-  const kImg=spr.portero, kh=430*o.s, kwImg=kImg?kh*kImg.width/kImg.height:kh*.86, reach=kwImg*.62;
-  let kx=W/2, tx=W/2, saves=0, goals=0, n=0, phase='wait', t0=performance.now()+900, fl=null, msg='', msgT=0, start=0, off=0, last=performance.now(), started=false;
-  const ball={x:bx0,y:by0,r:br,rot:0};
-  const newShot=now=>{ const T=Math.max(.55,1.25*Math.pow(.95,n)); const ty=gb-br*.6-Math.random()*gh*.85;
-    const side=Math.random()<.5?-1:1, tgx=W/2+side*(gw*.08+Math.random()*gw*.4);
-    fl={tx:Math.max(gx+br*.5,Math.min(gx+gw-br*.5,tgx)), ty, T, t0:now}; SND.kick(.5+n*.03); phase='fly'; };
+  const PH=Math.max(76,Math.round(W*.25)), HG=H-PH;               // abajo, los botones; arriba, la portería de siempre
+  // en pantallas bajas se acerca el balón a la portería para que el larguero no quede tapado
+  let o=goalScene(g,W,HG,logos,spr); if(o.gt<42){ const by=o.by0; o=goalScene(g,W,HG+Math.min(W*.24,42-o.gt),logos,spr); o.by0=by; }
+  const {gx,gw,gt,gb,gh,bx0,by0,br}=o;
+  const kImg=spr.portero, kh=320*o.s, kwImg=kImg?kh*kImg.width/kImg.height:kh*.86, N=7, stepW=(gw-kwImg*.62)/(N-1), col=i=>W/2+(i-(N-1)/2)*stepW, dw=kh*1.5, dh=dw*(spr.porteroPalo?spr.porteroPalo.height/spr.porteroPalo.width:.77), seen={low:0,mid:0,high:0};
+  let kc=3, kx=W/2, dir=1, pose='', poseT=-1e9, frz=null, saves=0, goals=0, n=0, phase='wait', t0=0, fl=null, msg='', msgT=0, start=0, off=0, last=performance.now(), started=false, press={};
+  const ball={x:bx0,y:by0,r:br,rot:0}, ac=new AbortController();
+  // altura de la palomita o de la cruz, de 0 a 1; al parar se congela un momento para que se vea
+  const poseK=now=>{ if(!pose) return 0; const t=((frz&&now-frz<520?frz:frz?now-520:now)-poseT)/1000/POR.pose; if(t>=1){ pose=''; frz=null; return 0; } return Math.sin(Math.PI*Math.max(0,t)); };
+  const newShot=now=>{ const T=Math.max(POR.tmin,POR.t0*Math.pow(POR.fall,n)), z=Math.random();
+    const hgt=n<3?['mid','low','high'][n]:z<POR.low?'low':z<POR.low+POR.high?'high':'mid', max=Math.max(1,Math.min(6,2+Math.floor(n/2),Math.floor((T-POR.react)/POR.tap)));
+    let c; do{ c=Math.floor(Math.random()*N); }while(Math.abs(c-kc)>max||(c===kc&&(n<3||hgt==='mid')));
+    fl={c, hgt, tx:col(c), ty:hgt==='high'?gt+gh*(.1+Math.random()*.06):hgt==='low'?gb-br*.4:gb-kh*(.4+Math.random()*.12), T, t0:now, hint:seen[hgt]++<2}; SND.kick(.5+n*.03); phase='fly'; };
+  const act=(k,now)=>{ if(!started){ started=true; start=now; t0=now+700; } press[k]=now;
+    if(k==='up'||k==='down'){ if(!pose&&!frz){ pose=k; poseT=now; SND.dodge(k==='up'?4:2); } } else if(pose!=='up'){ if(!frz) pose=''; dir=k==='left'?-1:1; const c=Math.max(0,Math.min(N-1,kc+(k==='left'?-1:1))); if(c!==kc){ kc=c; SND.dodge(0); } } };
+  const BT=[['left',.02,.27],['down',.31,.18],['up',.51,.18],['right',.71,.27]];
+  const pad=now=>{ g.fillStyle='#FFCB3D'; g.fillRect(0,HG,W,PH);
+    for(const [k,x,w] of BT){ const d=now-(press[k]||-1e9)<110, X=W*x, Y=HG+8+(d?3:0), B=PH-19, cx=X+W*w/2, cy=Y+B/2, z=B*.25;
+      const box=(y,c)=>{ g.fillStyle=c; g.beginPath(); if(g.roundRect) g.roundRect(X,y,W*w,B,16); else g.rect(X,y,W*w,B); g.fill(); };
+      box(HG+13,'#0B2F5C'); box(Y,k==='up'?'#E23D4B':k==='down'?'#7A35C9':'#1E8EF0');
+      g.save(); g.translate(cx,cy); g.rotate(k==='left'?Math.PI:k==='up'?-Math.PI/2:k==='down'?Math.PI/2:0); g.fillStyle='#fff'; g.beginPath(); g.moveTo(z*1.15,0); g.lineTo(0,-z*1.05); g.lineTo(0,-z*.42); g.lineTo(-z*1.05,-z*.42); g.lineTo(-z*1.05,z*.42); g.lineTo(0,z*.42); g.lineTo(0,z*1.05); g.closePath(); g.fill(); g.restore(); } };
   const loop=now=>{
-    if(!document.body.contains(cv)) return; const dt=Math.min(.05,(now-last)/1000); last=now; off+=dt*28;
-    kx+=(tx-kx)*Math.min(1,dt*14); kx=Math.max(gx+kwImg*.25,Math.min(gx+gw-kwImg*.25,kx));
+    if(!document.body.contains(cv)) return ac.abort(); const dt=Math.min(.05,(now-last)/1000); last=now; off+=dt*28;
+    const mv=col(kc)-kx; kx+=mv*Math.min(1,dt*22);
     if(phase==='wait'&&started&&now>t0) newShot(now);
+    g.save(); g.beginPath(); g.rect(0,0,W,HG); g.clip();
     o.bg(off); o.spot(); o.net();
-    let ka=0, kl=0;
+    const pk=poseK(now); let ka=Math.max(-.3,Math.min(.3,mv/stepW*.3));
     if(phase==='fly'){ const t=Math.min(1,(now-fl.t0)/(fl.T*1000)), e=1-Math.pow(1-t,2);
-      ball.x=bx0+(fl.tx-bx0)*e; ball.y=by0+(fl.ty-by0)*e-Math.sin(t*Math.PI)*gh*.1; ball.r=br*(1-.55*e); ball.rot+=.3;
-      if(t>.6){ const d=fl.tx-kx; ka=Math.max(-1,Math.min(1,d/reach))*.9*(t-.6)/.4; kl=Math.min(gh*.35,(gb-fl.ty)*.5)*(t-.6)/.4; }
-      if(t>=1){ n++; const ok=Math.abs(fl.tx-kx)<reach*(1-((gb-fl.ty)/gh)*.25);
-        if(ok){ saves++; msg='PARADA!'; SND.save(); } else { goals++; msg='GOL'; SND.goal(false); } phase='res'; msgT=now; fl.ok=ok; fl.ka=ka; fl.kl=kl; } }
-    else if(phase==='res'){ ka=fl.ka; kl=fl.kl; if(fl.ok){ ball.y+=160*dt; ball.x+=(ball.x<kx?-1:1)*120*dt; } }
+      ball.x=bx0+(fl.tx-bx0)*e; ball.y=by0+(fl.ty-by0)*e-Math.sin(t*Math.PI)*gh*.06; ball.r=br*(1-.55*e); ball.rot+=.3;
+      if(t>=1){ n++; const d=(fl.tx-kx)/stepW, on=pk>.35?pose:'', side=Math.abs(d)<.6||(on&&d*dir>0&&Math.abs(d)<1.6), ok=side&&on==={low:'down',mid:'',high:'up'}[fl.hgt];
+        if(ok){ saves++; msg='PARADA!'; SND.save(); } else { goals++; msg='GOL'; SND.goal(false); } phase='res'; msgT=now; fl.ok=ok; fl.why=ok?'':!side?(on&&Math.abs(d)<1.6?'Ía para o outro lado!':''):{low:'Ía rasa: había que facer a cruz!',mid:'Ía a media altura: de pé!',high:'Ía por arriba: había que voar!'}[fl.hgt]; if(ok&&pose) frz=now; } }
+    else if(phase==='res'&&fl.ok){ ball.y+=160*dt; ball.x+=(ball.x<W/2?-1:1)*120*dt; }
+    // los primeros tiros enseñan a dónde van
+    if(phase==='fly'&&(n<3||fl.hint)){ g.strokeStyle='rgba(255,226,122,.9)'; g.lineWidth=3; g.setLineDash([6,5]); g.beginPath(); g.arc(fl.tx,fl.ty,br*.75,0,7); g.stroke(); g.setLineDash([]); }
     const inGoal=phase==='res'&&!fl.ok;
     if(inGoal){ drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot); o.net(); }
     o.posts();
-    g.save(); g.translate(kx,gb-kl); g.rotate(ka); g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0,0,kwImg*.42,kwImg*.08,0,0,7); g.fill();
-    if(kImg) g.drawImage(kImg,-kwImg/2,-kh,kwImg,kh); else { g.fillStyle='#6a2fb5'; g.fillRect(-kwImg*.3,-kh*.8,kwImg*.6,kh*.5); } g.restore();
-    if(!inGoal&&(phase==='fly'||phase==='res'||phase==='wait')) drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot);
+    const dive=pose==='up', cross=pose==='down', px=kx+(dive?dir*stepW*.5*Math.min(1,pk*1.3):0);
+    g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(px,gb,kwImg*(dive?.5:.42),kwImg*.08,0,0,7); g.fill(); g.save();
+    if(dive&&spr.porteroPalo){ const y0=gb-dh*.85; g.translate(px,y0+(gt+gh*.13-y0)*pk); g.scale(dir,1); g.rotate((1-pk)*.25); g.drawImage(spr.porteroPalo,-dw*.72,-dh*.15,dw,dh); }
+    else if(cross&&spr.porteroCruz){ const c=spr.porteroCruz, ch=kh*.84, cw=ch*c.width/c.height; g.translate(px+dir*stepW*.25,gb+kh*.02); g.scale(dir,1); g.drawImage(c,-cw/2,-ch,cw,ch); }
+    else { g.translate(px,gb-(dive?gh*.36*pk:0)); g.rotate(ka); if(kImg) g.drawImage(kImg,-kwImg/2,-kh,kwImg,kh); else { g.fillStyle='#6a2fb5'; g.fillRect(-kwImg*.3,-kh*.8,kwImg*.6,kh*.5); } }
+    g.restore();
+    if(!inGoal) drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot);
     gamePill(g,`Paradas ${saves}`,8,8); g.save(); for(let i=0;i<3;i++){ g.beginPath(); g.arc(W-22-i*24,22,8,0,7); if(i<goals){ g.fillStyle='#d9534f'; g.fill(); } else { g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=2; g.stroke(); } } g.restore();
-    if(!started) gameText(g,'Toca para empezar',W/2,gb+(by0-gb)*.45,W*.07);
-    if(phase==='res'){ gameText(g, msg==='GOL'?'GOL!':msg, W/2, gb+(by0-gb)*.5, W*.12, msg==='GOL'?'#fff':'#E0B84F');
-      if(now-msgT>900){ if(goals>=3){ end(saves, Math.max(1,Math.round((now-start)/1000))); return; }
-        phase='wait'; t0=now+500; ball.x=bx0; ball.y=by0; ball.r=br; } }
+    const my=gb+(by0-gb)*.5;
+    if(!started) gameText(g,'Dálle a un botón para empezar',W/2,my,W*.062);
+    else if(phase==='fly'&&fl.hint) gameText(g,{low:'Abaixo: a cruz!',mid:'De pé!',high:'Arriba: voa!'}[fl.hgt],W/2,my,W*.09,'#FFE27A');
+    if(phase==='res'){ gameText(g, msg==='GOL'?'GOL!':msg, W/2, my, W*.12, msg==='GOL'?'#fff':'#E0B84F'); if(fl.why) gameText(g,fl.why,W/2,my+W*.085,W*.055,'#FFE27A'); }
+    g.restore(); pad(now);
+    if(phase==='res'&&now-msgT>850){ if(goals>=3){ ac.abort(); end(saves, Math.max(1,Math.round((now-start)/1000))); return; }
+      phase='wait'; t0=now+350; ball.x=bx0; ball.y=by0; ball.r=br; }
     requestAnimationFrame(loop);
   };
-  const X=e=>{ const r=cv.getBoundingClientRect(); return e.clientX-r.left; };
-  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); cv.setPointerCapture(e.pointerId); tx=X(e); if(!started){ started=true; start=performance.now(); t0=performance.now()+700; } });
-  cv.addEventListener('pointermove',e=>{ if(e.buttons||e.pointerType==='touch') tx=X(e); });
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)/W, y=e.clientY-r.top; if(y<HG-14) return; act(x<.3?'left':x<.5?'down':x<.7?'up':'right',performance.now()); },{signal:ac.signal});
+  addEventListener('keydown',e=>{ const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key]; if(!k) return; e.preventDefault(); if(!e.repeat) act(k,performance.now()); },{signal:ac.signal});
   requestAnimationFrame(loop);
 }
 
