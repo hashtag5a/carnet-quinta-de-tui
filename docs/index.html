@@ -544,7 +544,7 @@ function waClubBanner(c){
   const n = waNums();
   if(S.avisos===false){
     if(lsGet('qt_wa_no')) return '';
-    return `<div class="banner ok"><b>Queres ser o primeiro en enterarte?</b> Avisámoste por WhatsApp das novidades do carnet. Só iso.
+    return `<div class="banner ok"><b>Queres ser o primeiro en enterarte?</b> Avisámoste por WhatsApp das novidades do carné. Só iso.
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="waAccept()">Si, quero</button><button class="sec" onclick="lsSet('qt_wa_no','1');render()">Agora non</button></div></div>`;
   }
   if(!n.length || lsGet('qt_wa_ok')===n.join(',')) return '';
@@ -554,8 +554,8 @@ function waClubBanner(c){
 function waModal(){
   closeModal();
   const n = waNums();
-  if(S.avisos) return modal(`<h2>Xa estás dentro</h2><p>Serás dos primeiros en enterarte das novidades do carnet.</p>${n.length?`<p><b>Último paso:</b> garda o WhatsApp do club na túa axenda. Se non, os avisos non che chegan.</p><button class="full" onclick="waSave()">Gardar contacto</button>`:''}<button class="full sec mt" onclick="closeModal()">Ir ao meu carnet</button>`);
-  modal(`<h2>Queres ser o primeiro en enterarte?</h2><p>Cando haxa algo novo no carnet, avisámoste por WhatsApp. Sen grupos: ninguén ve o teu número e non che chega nada máis.</p><button class="full" onclick="waAccept()">Si, quero os avisos</button><button class="full sec mt" onclick="closeModal()">Agora non</button>`);
+  if(S.avisos) return modal(`<h2>Xa estás dentro</h2><p>Serás dos primeiros en enterarte das novidades do carné.</p>${n.length?`<p><b>Último paso:</b> garda o WhatsApp do club na túa axenda. Se non, os avisos non che chegan.</p><button class="full" onclick="waSave()">Gardar contacto</button>`:''}<button class="full sec mt" onclick="closeModal()">Ir ao meu carné</button>`);
+  modal(`<h2>Queres ser o primeiro en enterarte?</h2><p>Cando haxa algo novo no carné, avisámoste por WhatsApp. Sen grupos: ninguén ve o teu número e non che chega nada máis.</p><button class="full" onclick="waAccept()">Si, quero os avisos</button><button class="full sec mt" onclick="closeModal()">Agora non</button>`);
 }
 async function waAccept(){
   try{ S.avisos = await rpc('my_avisos_whatsapp',{p_on:true}); }catch(e){ toast(e.message,true); return; }
