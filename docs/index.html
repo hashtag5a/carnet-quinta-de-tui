@@ -24,6 +24,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="juegos/chapas.js"></script>
 <style>
 /* Tema: claro (crema) por defecto; oscuro con el botón sol/luna. Mismas variables en el panel. */
 :root{--bg:#EEE7D6;--card:#F8F3E8;--field:#FFFCF5;--line:#D3C8B0;--cream:#161412;--muted:#5C564B;
@@ -280,6 +281,7 @@ function closeModal(){stopScan();document.querySelectorAll('.modal').forEach(m=>
 
 /* ---------- iconos de línea y modo claro/oscuro ---------- */
 const ICO = {
+  chapas:'M8.5 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM8.5 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM17.5 15.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12.5 12.8l2.8 2.6',
   diana:'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2z',
   regate:'M6 20l3-6 3 2 2-4M14 12l3-1M9 14l-2-3 3-3h3l2 2M15.5 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM5 9l1.5 1.5M18 17l1.5 1.5',
   carnet:'M4.5 5.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8.5 8.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM5.5 15.5c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14 10h4.5M14 13.5h3',
@@ -588,6 +590,7 @@ function openMasPuntos(){
     ${on('portero')?row('porteria','Portero','hasta +'+(P.portero_max||5),"goTab('juegos')"):''}
     ${on('regate')?row('regate','Regate','hasta +'+(P.regate_max||5),"goTab('juegos')"):''}
     ${on('diana')?row('diana','Diana','hasta +'+(P.diana_max||5),"goTab('juegos')"):''}
+    ${on('chapas')?row('chapas','Chapas','hasta +'+(P.chapas_max||5),"goTab('juegos')"):''}
     ${on('ruleta')?row('juegos','Ruleta diaria','+1 a +25',"goTab('juegos')"):''}
     ${on('porra')?row('partidos','Acierta la porra','+'+(P.porra_exacto||10),"goTab('juegos')"):''}
     ${row('amigo','Trae a un amigo','',"closeModal();openAmigo()")}
@@ -761,7 +764,7 @@ async function loadReto(c){
 }
 
 /* ---------- Juegos: ruleta y porra ---------- */
-const JUEGOS=[['puzle','Puzle del día','Patrocinadores y colaboradores, con cinco formatos'],['penaltis','Penaltis','Cinco tiros contra el portero'],['toques','Toques','Que no caiga el balón'],['portero','Portero','Para todos los tiros que puedas'],['regate','Regate','Esquiva conos y defensas'],['diana','Diana','Chuta a las dianas en 30 segundos'],['ruleta','Ruleta diaria','Una tirada al día'],['porra','Porra del primer equipo','Pronóstico de cada partido']];
+const JUEGOS=[['puzle','Puzle del día','Patrocinadores y colaboradores, con cinco formatos'],['penaltis','Penaltis','Cinco tiros contra el portero'],['toques','Toques','Que no caiga el balón'],['portero','Portero','Para todos los tiros que puedas'],['regate','Regate','Esquiva conos y defensas'],['diana','Diana','Chuta a las dianas en 30 segundos'],['chapas','Chapas','Gana a todos los rivales que puedas, o jugad dos'],['ruleta','Ruleta diaria','Una tirada al día'],['porra','Porra del primer equipo','Pronóstico de cada partido']];
 const gameOn = k => (S.settings.juegos||{})[k] !== false;
 async function viewJuegos(el, c){
   const segs = ((S.settings.puntos||{}).ruleta||[[1],[2],[3],[5],[10],[25]]).map(s=>s[0]);
@@ -771,7 +774,7 @@ async function viewJuegos(el, c){
     <div class="grid2" style="margin:-4px 0 14px"><button id="pzgo">Jugar</button><button class="sec" id="pzfree">Otro puzle</button></div>`:''}
     ${on('penaltis')||on('toques')?`<div class="tiles">${on('penaltis')?`<button class="sec tile" id="gpen"><span class="ico">${svg('porteria')}</span>Penaltis<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts('penaltis')}</span></button>`:''}
      ${on('toques')?`<button class="sec tile" id="gtoq"><span class="ico">${svg('toques')}</span>Toques<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts('toques')}</span></button>`:''}</div>`:''}
-    ${['portero','regate','diana'].some(on)?`<div class="tiles">${[['portero','porteria'],['regate','regate'],['diana','diana']].filter(x=>on(x[0])).map(([k,ic])=>`<button class="sec tile" data-game="${k}"><span class="ico">${svg(ic)}</span>${GAMES[k].name}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts(k)}</span></button>`).join('')}</div>`:''}
+    ${['chapas','portero','regate','diana'].some(on)?`<div class="tiles">${[['chapas','chapas'],['portero','porteria'],['regate','regate'],['diana','diana']].filter(x=>on(x[0])).map(([k,ic])=>`<button class="sec tile" data-game="${k}"><span class="ico">${svg(ic)}</span>${GAMES[k].name}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts(k)}</span></button>`).join('')}</div>`:''}
     ${on('ruleta')?`<div class="box center"><h2>Ruleta diaria</h2><p class="muted small">Una tirada al día. Si tiras 7 días seguidos, la del séptimo vale doble. Y una vez por semana, un día que nadie sabe, alguien se lleva un regalo.</p>
     <div class="wheelbox"><div class="pointer"></div>${wheelSVG(segs)}</div>
     <button class="full" id="spin" ${c.spun_today||c.status!=='activo'?'disabled':''}>${c.spun_today?'Vuelve mañana':c.status!=='activo'?'Activa tu carnet para jugar':'¡Tirar!'}</button></div>`:''}
@@ -1016,12 +1019,14 @@ const GAMES = {
   toques:{name:'Toques', help:'Toca el balón para que no caiga. Cada toque suma. Luego salen más balones: usa varios dedos.'},
   portero:{name:'Portero', help:'Eres el portero. Mueve el dedo de lado a lado para ponerte delante del balón. Con tres goles se acaba.'},
   regate:{name:'Regate', help:'Mueve el dedo de lado a lado para esquivar conos y defensas. Cada uno que dejas atrás suma.'},
-  diana:{name:'Diana', help:'Desliza desde el balón hacia las dianas. Las de las escuadras valen doble. Tienes 30 segundos.'}
+  diana:{name:'Diana', help:'Desliza desde el balón hacia las dianas. Las de las escuadras valen doble. Tienes 30 segundos.'},
+  chapas:{name:'Chapas', ratio:1.62, vh:.74, help:'Pon el dedo en una de tus chapas, tira hacia atrás y suelta. Gana el primero que meta dos goles.'}
 };
 function gamePts(g){ const p=S.settings.puntos||{};
   if(g==='portero') return `1 punto cada ${p.portero_cada||2} paradas, hasta ${p.portero_max||5} al día`;
   if(g==='regate') return `1 punto cada ${p.regate_cada||5} regates, hasta ${p.regate_max||5} al día`;
   if(g==='diana') return `1 punto cada ${p.diana_cada||2} dianas, hasta ${p.diana_max||5} al día`;
+  if(g==='chapas') return `1 punto por rival ganado, hasta ${p.chapas_max||5} al día`;
   return g==='penaltis' ? `${p.penaltis_gol||1} punto por gol y ${p.penaltis_pleno||3} más si metes los cinco` : `1 punto cada ${p.toques_cada||5} toques, hasta ${p.toques_max||8} al día`; }
 async function adLogos(){ const out=[]; for(const it of shuffle(PATROCINADORES.slice())){ try{ out.push(await loadImg(it.logo)); }catch(e){} } return out; }
 function drawBoards(g, x, y, w, h, logos, off){
@@ -1044,7 +1049,7 @@ async function gameEnd(game, score, secs){
   const o=$('#gmo'); if(!o) return; const c=cur(); let r=null, rk=[];
   if(c && c.status==='activo'){ try{ r=await rpc('game_done',{p_member:c.id,p_game:game,p_score:score,p_seconds:secs}); if(r&&r.points) refreshCards(); }catch(e){} }
   try{ rk=await rpc('game_ranking',{p_game:game})||[]; }catch(e){}
-  const U={penaltis:['gol','goles'],toques:['toque','toques'],portero:['parada','paradas'],regate:['regate','regates'],diana:['diana','dianas']}[game]||['',''];
+  const U={penaltis:['gol','goles'],toques:['toque','toques'],portero:['parada','paradas'],regate:['regate','regates'],diana:['diana','dianas'],chapas:['rival ganado','rivales ganados']}[game]||['',''];
   const unit = score===1?U[0]:U[1];
   o.innerHTML=`<div class="gmcard"><div class="big">${score}</div><p style="margin:0 0 6px">${unit}${game==='penaltis'?' de 5':''}</p>
     ${r&&r.points?`<p><b>+${r.points} puntos</b> para tu carnet</p>`:r?'<p class="muted small">Hoy ya tienes los puntos de esta marca. Supérala para sumar más.</p>':''}
@@ -1056,7 +1061,7 @@ async function gameEnd(game, score, secs){
 
 /* Dibujos de los juegos (ChatGPT, recortados): fondos del pabellón, portero, jugador y balón.
    Las medidas "orig" son píxeles de las imágenes originales (941 px de ancho). */
-const GFX = { fondoPen:'juegos/fondo-penaltis.jpg', fondoToq:'juegos/fondo-toques.jpg', portero:'juegos/portero.png', jugador:'juegos/jugador.png', balon:'juegos/balon.png' };
+const GFX = { fondoPen:'juegos/fondo-penaltis.jpg', fondoToq:'juegos/fondo-toques.jpg', portero:'juegos/portero.png', jugador:'juegos/jugador.png', balon:'juegos/balon.png', escudo:'escudo.jpg' };
 async function gameSprites(){ const o={}; for(const k in GFX){ try{ o[k]=await loadImg(GFX[k]); }catch(e){} } return o; }
 function drawBallImg(g, img, x, y, r, rot){
   if(!img) return drawBall(g,x,y,r,rot);
@@ -1068,11 +1073,11 @@ function openGame(game){
     <div class="gmstage" id="gms"><canvas id="gmc"></canvas><div class="gmover" id="gmo" hidden></div></div>
     <p class="muted small center" style="margin:8px 0 0">${G.help}</p></div>`);
   m.querySelector('.in').classList.add('wide','game');
-  const st=$('#gms'), cv=$('#gmc'), W=st.clientWidth, H=Math.round(Math.min(W*1.3, window.innerHeight*.66)), dpr=Math.min(2, window.devicePixelRatio||1);
+  const st=$('#gms'), cv=$('#gmc'), W=st.clientWidth, H=Math.round(Math.min(W*(G.ratio||1.3), window.innerHeight*(G.vh||.66))), dpr=Math.min(2, window.devicePixelRatio||1);
   cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; st.style.height=H+'px';
   const g=cv.getContext('2d'); g.scale(dpr,dpr);
   g.fillStyle='#1d1c1a'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.fillText('Cargando…',W/2,H/2);
-  Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana}[game])(g, cv, W, H, logos, spr, (score,secs)=>gameEnd(game,score,secs)));
+  Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana,chapas:gameChapas}[game])(g, cv, W, H, logos, spr, (score,secs)=>gameEnd(game,score,secs)));
 }
 
 /* Penaltis: cinco tiros contra un portero que cada vez acierta más */
