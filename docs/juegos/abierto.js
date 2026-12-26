@@ -28,13 +28,16 @@ const RETOS = {
   chapas:{n:'Chapas', ico:'juegos', max:200, u:['rival','rivais'], h:'Tira da chapa. Solta. E reza.',
     di:n=>n===0?'Perdín ás chapas á primeira.':n===1?'Gañeille a 1 rival ás chapas.':`Gañeilles a ${n} rivais seguidos ás chapas.`}
 };
-const openAllowed = g => !!RETOS[g] && !!GAMES[g] && gameOn(g) && (S.settings.juegos_abiertos||{})[g] !== false;
-const openUsed = g => Math.max(OPEN.mem[g]||0, parseInt(lsGet('qt_open_'+g),10)||0);
+const openSince = g => (S.settings.juegos_abiertos||{})[g] || 0;
+const openAllowed = g => !!RETOS[g] && !!GAMES[g] && gameOn(g) && !!openSince(g);
+/* Cada publicación estrena contador: todos vuelven a tener sus partidas */
+const openKey = g => 'qt_open_'+g+'_'+openSince(g);
+const openUsed = g => Math.max(OPEN.mem[openKey(g)]||0, parseInt(lsGet(openKey(g)),10)||0);
 const openLeft = g => Math.max(0, OPEN_MAX-openUsed(g));
 const openMark = (g,n) => `${n} ${n===1?RETOS[g].u[0]:RETOS[g].u[1]}`;
 function openHit(g, ev){ rpc('open_game_hit',{p_game:g,p_event:ev}).catch(()=>{}); }
 /* Cuenta la partida al primer toque, no al abrir */
-function openStart(g){ if(!OPEN.on) return; const n=openUsed(g)+1; OPEN.mem[g]=n; lsSet('qt_open_'+g, String(n)); openHit(g,'partida'); }
+function openStart(g){ if(!OPEN.on) return; const n=openUsed(g)+1; OPEN.mem[openKey(g)]=n; lsSet(openKey(g), String(n)); openHit(g,'partida'); }
 
 function parseJugar(hash){
   const m=String(hash||'').match(/^#jugar=([a-z]+)(?:-(\d{1,4}))?$/); if(!m||!Object.hasOwn(RETOS,m[1])) return null;
@@ -71,7 +74,7 @@ function renderOpen(){
   const g=OPEN.game, R=RETOS[g], ok=openAllowed(g), left=openLeft(g), otros=Object.keys(RETOS).filter(k=>k!==g&&openAllowed(k));
   const head = OPEN.reto!=null ? `<p class="muted" style="margin:0">Retáronte en ${esc(R.n)}</p><h1>${openMark(g,OPEN.reto)}. A ver ti.</h1>` : `<h1>${esc(R.h)}</h1>`;
   app.innerHTML=`<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo da Quinta de Tui Futsal">${head}</div>
-    <div class="box center">${!ok?`<h2>Este xogo está descansando</h2><p class="muted">Proba con outro.</p>`
+    <div class="box center">${!ok?`<h2>Este xogo está descansando</h2>${otros.length?'<p class="muted">Proba con outro.</p>':carnetPitch()}`
       : left?`<p id="oprec" class="muted" style="margin-top:0"></p><button class="full" id="opgo">Xogar</button><p class="muted small" style="margin-bottom:0">${left===1?'Quédache unha partida':`Tes ${left} partidas`}. Sen carnet e sen rexistrarte.</p>`
       : `<h2>Acabouse. Eran ${OPEN_MAX}.</h2>${carnetPitch()}`}</div>
     ${otros.length?`<h3 class="center">${ok&&left?'Ou proba con outro':'Aínda che quedan estes'}</h3><div class="tiles">${otros.map(k=>`<button class="sec tile" data-open="${k}"><span class="ico">${svg(RETOS[k].ico)}</span>${esc(RETOS[k].n)}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${openLeft(k)===1?'1 partida':openLeft(k)?openLeft(k)+' partidas':'Só con carnet'}</span></button>`).join('')}</div>`:''}
@@ -95,17 +98,31 @@ function openEnd(o, g, n){
   renderOpen();
 }
 
-/* ---------- Gestión → Juegos: qué está pasando con los juegos en abierto ---------- */
+/* ---------- Gestión → Juegos: publicar en abierto ----------
+   settings.juegos_abiertos = {juego: momento en que se publicó, o false}. Publicar enciende también el juego en el carnet. */
+function flashText(g){ return `${RETOS[g].h}\n\nTes dúas partidas. Sen carnet e sen rexistrarte 👇\n${new URL(`jugar/${g}/`, APP_URL).href}\n\n#EuSonDeAQuinta`; }
+function flash(g){ window.open('https://wa.me/?text='+encodeURIComponent(flashText(g)),'_blank','noopener'); }
+async function setOpen(games, on){
+  const {data,error:e0}=await sb.from('settings').select('key,value').in('key',['juegos','juegos_abiertos']); if(e0) throw e0;
+  const get=k=>((data||[]).find(r=>r.key===k)||{}).value||{}, ab={...get('juegos_abiertos')}, ju={...get('juegos')}, now=Date.now();
+  games.forEach(g=>{ ab[g]=on?now:false; if(on) ju[g]=true; });
+  if(on){ const {error}=await sb.from('settings').upsert({key:'juegos',value:ju}); if(error) throw error; S.settings.juegos=ju; }
+  const {error}=await sb.from('settings').upsert({key:'juegos_abiertos',value:ab}); if(error) throw error;
+  S.settings.juegos_abiertos=ab;
+}
 async function aAbiertos(b){
-  const abiertos=()=>S.settings.juegos_abiertos||{}, ks=Object.keys(RETOS).filter(k=>GAMES[k]);
-  const T=await rpc('admin_open_games').catch(()=>null)||{};
-  const v=(k,e)=>(T[k]||{})[e]||0;
-  b.insertAdjacentHTML('beforeend',`<div class="box"><h3>Juegos sin carnet</h3><p class="muted small">Quien abre el enlace juega ${OPEN_MAX} partidas y después ve cómo conseguir el carnet. El juego tiene que estar activo arriba.</p>
-    <ul class="list">${ks.map(k=>`<li><div class="grow"><b>${esc(GAMES[k].name)}</b><div class="muted small">${v(k,'visita')+v(k,'visita_reto')} visitas (${v(k,'visita_reto')} por un reto) · ${v(k,'partida')} partidas · ${v(k,'reto')} retos enviados · ${v(k,'carnet')} clics al carnet</div>
-      <button class="link" onclick="copy('${esc(new URL('jugar/'+k+'/',APP_URL).href)}')">Copiar enlace</button></div><label class="switch"><input type="checkbox" data-ab="${k}" ${abiertos()[k]!==false?'checked':''} aria-label="${esc(GAMES[k].name)} sin carnet"><span></span></label></li>`).join('')}</ul></div>`);
-  b.querySelectorAll('[data-ab]').forEach(x=>x.onchange=()=>guard(async()=>{
-    const val=Object.assign({}, abiertos(), {[x.dataset.ab]:x.checked});
-    const {error}=await sb.from('settings').upsert({key:'juegos_abiertos',value:val}); if(error){ x.checked=!x.checked; throw error; }
-    S.settings.juegos_abiertos=val; toast('Guardado');
-  }));
+  const ks=Object.keys(RETOS).filter(k=>GAMES[k]&&b.querySelector(`[data-slot="${k}"]`)); if(!ks.length) return;
+  const T=await rpc('admin_open_games').catch(()=>null)||{}, v=(k,e)=>(T[k]||{})[e]||0;
+  const act=fn=>guard(async()=>{ await fn(); await aJuegos(b); });
+  ks.forEach(k=>{ const on=openAllowed(k), el=b.querySelector(`[data-slot="${k}"]`);
+    el.innerHTML=`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="${on?'sec':''}" style="min-height:40px;padding:8px 12px;font-size:.88rem" data-pub="${k}">${on?'Cerrar al público':'Publicar en abierto'}</button>${on?`<button style="min-height:40px;padding:8px 12px;font-size:.88rem" data-flash="${k}">Mandar por WhatsApp</button>`:''}</div>
+      ${on?`<p class="small" style="margin:8px 0 0"><span class="tag activo">EN ABIERTO</span> <button class="link" data-link="${k}">Copiar enlace</button></p>`:''}
+      ${T[k]?`<p class="muted small" style="margin:6px 0 0">${v(k,'visita')+v(k,'visita_reto')} visitas (${v(k,'visita_reto')} por un reto) · ${v(k,'partida')} partidas · ${v(k,'reto')} retos · ${v(k,'carnet')} clics al carnet</p>`:''}`; });
+  b.querySelector('.box').insertAdjacentHTML('beforeend',`<div class="mt"><h3>En abierto</h3><p class="muted small">Quien abre el enlace juega ${OPEN_MAX} partidas sin carnet. Al acabar puede retar por WhatsApp y ve el enlace al carnet. Cada vez que publicas un juego, todos vuelven a tener ${OPEN_MAX} partidas.</p>
+    <div class="row"><button id="puball">Publicar todos</button><button class="sec" id="pubnone">Cerrar todos</button></div></div>`);
+  b.querySelectorAll('[data-pub]').forEach(x=>x.onclick=()=>{ const k=x.dataset.pub, on=!openAllowed(k); act(async()=>{ await setOpen([k],on); toast(GAMES[k].name+(on?' publicado en abierto':' cerrado al público')); }); });
+  b.querySelectorAll('[data-flash]').forEach(x=>x.onclick=()=>flash(x.dataset.flash));
+  b.querySelectorAll('[data-link]').forEach(x=>x.onclick=()=>copy(new URL(`jugar/${x.dataset.link}/`,APP_URL).href));
+  $('#puball').onclick=()=>act(async()=>{ await setOpen(ks,true); toast('Todos publicados en abierto'); });
+  $('#pubnone').onclick=()=>act(async()=>{ await setOpen(ks,false); toast('Todos cerrados al público'); });
 }

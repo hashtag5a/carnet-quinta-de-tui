@@ -1759,11 +1759,12 @@ function printPages(pages){
 
 async function aJuegos(b){
   b.innerHTML=`<div class="box"><h3>Juegos del carnet</h3><p class="muted small">Activa o desactiva cada juego. Si lo desactivas, desaparece del carnet de todos los socios y deja de dar puntos.</p>
-    <ul class="list">${JUEGOS.map(j=>`<li><div class="grow"><b>${j[1]}</b><div class="muted small">${j[2]}</div></div><label class="switch"><input type="checkbox" data-g="${j[0]}" ${gameOn(j[0])?'checked':''} aria-label="${j[1]}"><span></span></label></li>`).join('')}</ul></div>`;
+    <ul class="list">${JUEGOS.map(j=>`<li><div class="grow"><b>${j[1]}</b><div class="muted small">${j[2]}</div><div data-slot="${j[0]}"></div></div><label class="switch"><input type="checkbox" data-g="${j[0]}" ${gameOn(j[0])?'checked':''} aria-label="${j[1]}"><span></span></label></li>`).join('')}</ul></div>`;
   b.querySelectorAll('[data-g]').forEach(x=>x.onchange=()=>guard(async()=>{
     const v=Object.assign({}, S.settings.juegos||{}, {[x.dataset.g]:x.checked});
     const {error}=await sb.from('settings').upsert({key:'juegos',value:v}); if(error){ x.checked=!x.checked; throw error; }
-    S.settings.juegos=v; toast((JUEGOS.find(j=>j[0]===x.dataset.g)||[])[1]+(x.checked?' activado':' desactivado'));
+    S.settings.juegos=v; if(!x.checked&&openSince(x.dataset.g)) await setOpen([x.dataset.g],false);
+    toast((JUEGOS.find(j=>j[0]===x.dataset.g)||[])[1]+(x.checked?' activado':' desactivado')); await aJuegos(b);
   }));
   await aAbiertos(b);
   const {data:st}=await sb.from('settings').select('key,value').in('key',['reto','misiones']);
