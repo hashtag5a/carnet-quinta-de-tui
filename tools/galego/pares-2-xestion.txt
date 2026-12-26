@@ -1,0 +1,190 @@
+['resumen','Resumen'],['socios','Socios'],['partidos','Equipos y partidos'],['comercios','Comercios'],['premios','Tienda'],['sorpresas','Sorpresas'],['loteria','Lotería y regalos'],['carteles','Carteles'],['juegos','Juegos'],['ajustes','Ajustes'] ⇒ ['resumen','Resumo'],['socios','Socios'],['partidos','Equipos e partidos'],['comercios','Comercios'],['premios','Tenda'],['sorpresas','Sorpresas'],['loteria','Lotería e regalos'],['carteles','Carteis'],['juegos','Xogos'],['ajustes','Axustes']
+<span>pendientes de pago</span> ⇒ <span>pendentes de pagamento</span>
+<span>caducan en 30 días</span> ⇒ <span>caducan en 30 días</span>
+<span>comercios por aprobar</span> ⇒ <span>comercios por aprobar</span>
+<span>pedidos de tienda por entregar</span> ⇒ <span>pedidos da tenda por entregar</span>
+<span>en carnets activos</span> ⇒ <span>en carnés activos</span>
+<span>regalos sin abrir</span> ⇒ <span>regalos sen abrir</span>
+<h3>Enlaces para compartir</h3> ⇒ <h3>Ligazóns para compartir</h3>
+Enlaces de los WhatsApp de lanzamiento (cada uno cierra su historia): ⇒ Ligazóns dos WhatsApp de lanzamento (cada unha pecha a súa historia):
+['gol','1. El gol (familias)'],['calendario','2. El calendario'],['aficionado','3. El señor de la gorra'],['ruleta','4. La ruleta'],['loteria','Lotería'],['navidad','Navidad: el sobre del abuelo'] ⇒ ['gol','1. O gol (familias)'],['calendario','2. O calendario'],['aficionado','3. O señor da gorra'],['ruleta','4. A ruleta'],['loteria','Lotería'],['navidad','Nadal: o sobre do avó']
+'Únete al carnet de socio','Escanea para apuntar tu comercio' ⇒ 'Únete ao carné de socio','Escanea para apuntar o teu comercio'
+placeholder="Buscar por nombre, email, teléfono o nº" ⇒ placeholder="Buscar por nome, correo, teléfono ou nº"
+Cuando recibas el pago, pulsa Activar: el carnet queda activo hasta el 31 de agosto (las altas de julio y agosto, hasta el 31 de agosto siguiente). ⇒ Cando recibas o pagamento, preme Activar: o carné queda activo ata o 31 de agosto (as altas de xullo e agosto, ata o 31 de agosto seguinte).
+${m.status.toUpperCase()} ⇒ ${statusTxt(m.status)}
+${g.status.toUpperCase()} ⇒ ${statusTxt(g.status)}
+' · hasta '+fmtDay ⇒ ' · ata o '+fmtDay
+Sin socios</li> ⇒ Sen socios</li>
+const t=`Hola${nom?', '+nom:''}. Soy Javi, de A Quinta 👋\n\nYa tenemos ${fam?(p.qty>1?'pagados tus carnets de familiar':'pagado tu carnet de familiar'):'tu carnet pagado'}. Gracias.\n\nTe falta lo bonito: tenerlo en el móvil, con tu número para el sorteo del smartwatch del 22.\n\nEntra con el email que usaste en Cluber${p.email?' ('+p.email+')':''}:\n${APP_URL}\n${fam?'\nDa de alta a tu familiar desde tu carnet y se activa solo.\n':''}\nNo pagues otra vez. En cuanto entres, tu carnet se activa solo.\n\n#eusondeaquinta`; ⇒ const t=`Ola${nom?', '+nom:''}. Son Javi, da Quinta 👋\n\nXa temos ${fam?(p.qty>1?'pagados os teus carnés de familiar':'pagado o teu carné de familiar'):'o teu carné pagado'}. Grazas.\n\nFáltache o bonito: telo no móbil.\n\nEntra co correo electrónico que usaches en Cluber${p.email?' ('+p.email+')':''}:\n${APP_URL}\n${fam?'\nDá de alta o teu familiar desde o teu carné e actívase só.\n':''}\nNon pagues outra vez. En canto entres, o teu carné actívase só.\n\n#eusondeaquinta`;
+<h3>Pagados en Cluber sin alta ( ⇒ <h3>Pagados en Cluber sen alta (
+Han pagado el carnet en Cluber y aún no están en la app. Pulsa WhatsApp, se abre el chat con el mensaje escrito y solo tienes que enviarlo. Cuando se den de alta, su carnet se activa solo y desaparecen de aquí.${cs.sync?' Última revisión de Cluber: ' ⇒ Pagaron o carné en Cluber e aínda non están na app. Preme WhatsApp, ábrese a conversa coa mensaxe escrita e só tes que enviala. Cando se dean de alta, o seu carné actívase só e desaparecen de aquí.${cs.sync?' Última revisión de Cluber: '
+'Sin nombre' ⇒ 'Sen nome'
+AVISADO ${fmtShort ⇒ AVISADO ${fmtShort
+>SIN AVISAR< ⇒ >SEN AVISAR<
+TIENE CUENTA, FALTA DAR DE ALTA EL CARNET ⇒ TEN CONTA, FALTA DAR DE ALTA O CARNÉ
+' · pagó '+fmtShort ⇒ ' · pagou o '+fmtShort
+>Sin teléfono< ⇒ >Sen teléfono<
+Nadie pendiente: todos los que pagaron ya están en la app ⇒ Ninguén pendente: todos os que pagaron xa están na app
+'Carnet activado 1 año' ⇒ 'Carné activado'
+<h3>Sumar o restar puntos</h3><label>Puntos (negativo para restar)</label> ⇒ <h3>Sumar ou restar puntos</h3><label>Puntos (negativo para restar)</label>
+placeholder="Ej.: participación en el torneo" ⇒ placeholder="Ex.: participación no torneo"
+>Guardar</button> ⇒ >Gardar</button>
+toast('Hecho') ⇒ toast('Feito')
+>PRIMER EQUIPO< ⇒ >PRIMEIRO EQUIPO<
+'Ocultar':'Mostrar' ⇒ 'Ocultar':'Amosar'
+Añade los 18 equipos aquí. ⇒ Engade os 18 equipos aquí.
+<label>Nuevo equipo</label> ⇒ <label>Novo equipo</label>
+placeholder="Nombre (ej.: Alevín A)" ⇒ placeholder="Nome (ex.: Alevín A)"
+placeholder="Categoría" ⇒ placeholder="Categoría"
+Es el primer equipo (senior preferente): porra y puntos dobles ⇒ É o primeiro equipo (sénior preferente): porra e puntos dobres
+>Añadir equipo</button> ⇒ >Engadir equipo</button>
+<h3>Nuevo partido</h3><p class="muted small">Más adelante se cargarán solos desde la Federación. Mientras, se pueden meter aquí. ⇒ <h3>Novo partido</h3><p class="muted small">Máis adiante cargaranse sós desde a Federación. Mentres, pódense meter aquí.
+<label>Fecha y hora</label> ⇒ <label>Data e hora</label>
+<label>Pabellón</label> ⇒ <label>Pavillón</label>
+<span>En casa</span> ⇒ <span>Na casa</span>
+>Añadir partido</button> ⇒ >Engadir partido</button>
+<h3>Partidos y resultados</h3><p class="muted small">Goles de Quinta primero. Al guardar un resultado se reparten solos los puntos de la porra. ⇒ <h3>Partidos e resultados</h3><p class="muted small">Primeiro os goles da Quinta. Ao gardar un resultado repártense sós os puntos da porra.
+m.is_home?'casa':'fuera'} ⇒ m.is_home?'na casa':'fóra'}
+Sin partidos</li> ⇒ Sen partidos</li>
+'Pon el nombre' ⇒ 'Pon o nome'
+'Falta fecha o rival' ⇒ 'Falta a data ou o rival'
+'Partido añadido' ⇒ 'Partido engadido'
+'Resultado guardado' ⇒ 'Resultado gardado'
+Los comercios se apuntan solos desde <b>${esc(APP_URL)}#comercio</b>. Aquí los apruebas y les imprimes sus dos QR: ⇒ Os comercios apúntanse sós desde <b>${esc(APP_URL)}#comercio</b>. Aquí apróbalos e imprímeslles os seus dous QR:
+puntos): a la vista, en el escaparate o la puerta. Sirve también para juegos y búsquedas del tesoro. ⇒ puntos): á vista, no escaparate ou na porta. Serve tamén para xogos e buscas do tesouro.
+puntos): detrás del mostrador; el comercio lo enseña solo al cobrar. Si se filtra, pulsa «Nuevo QR de venta» y el viejo deja de valer. ⇒ puntos): detrás do mostrador; o comercio ensínao só ao cobrar. Se se filtra, preme «Novo QR de venda» e o vello deixa de valer.
+<b>QR de venta</b> ⇒ <b>QR de venda</b>
+Imprimir los QR de todos los comercios ⇒ Imprimir os QR de todos os comercios
+<div class="small">${esc(m.discount)}</div> ⇒ <div class="small">${esc(gl(m.discount))}</div>
+Últimos 30 días: ${m.visitas_30d} visitas y ${m.ventas_30d||0} compras de socios ⇒ Últimos 30 días: ${m.visitas_30d} visitas e ${m.ventas_30d||0} compras de socios
+Logo (enlace a imagen) ⇒ Logo (ligazón á imaxe)
+>QR venta</button> ⇒ >QR venda</button>
+>Nuevo QR de venta</button> ⇒ >Novo QR de venda</button>
+>Rechazar</button> ⇒ >Rexeitar</button>
+Sin comercios</li> ⇒ Sen comercios</li>
+<h3>Añadir comercio a mano</h3><p class="muted small">Para los 9 que ya tenéis: rellena el formulario de alta y apruébalo aquí. ⇒ <h3>Engadir comercio a man</h3><p class="muted small">Para os 9 que xa tedes: cubre o formulario de alta e apróbao aquí.
+sub:'Para el mostrador: enséñalo solo al cobrar' ⇒ sub:'Para o mostrador: ensínao só ao cobrar'
+foot:`Socio: escanéalo al pagar y suma ⇒ foot:`Socio: escanéao ao pagar e suma
+sub:'Comercio amigo de A Quinta' ⇒ sub:'Comercio amigo da Quinta'
+foot:`Socio: escanéalo al entrar y suma ⇒ foot:`Socio: escanéao ao entrar e suma
+<h3>¿Nuevo QR de venta?</h3><p>El QR de venta impreso de este comercio dejará de valer. Tendrás que imprimir y darle el nuevo. ⇒ <h3>Novo QR de venda?</h3><p>O QR de venda impreso deste comercio deixará de valer. Terás que imprimir o novo e darllo.
+'QR de venta cambiado' ⇒ 'QR de venda cambiado'
+<h3>Pedidos pendientes</h3> ⇒ <h3>Pedidos pendentes</h3>
+<span>a cobrar en efectivo</span> ⇒ <span>a cobrar en efectivo</span>
+Lista de pendientes por WhatsApp ⇒ Lista de pendentes por WhatsApp
+Aviso al grupo de entrenadores: escanear el carnet ⇒ Aviso ao grupo de adestradores: escanear o carné
+' · según la app' ⇒ ' · segundo a app'
+' · sin entrenador en el panel' ⇒ ' · sen adestrador no panel'
+Equipo: no aparece en Futgal</div> ⇒ Equipo: non aparece en Futgal</div>
+'💳 Pagará con tarjeta (Cluber)':r.pay_method==='efectivo'?'💶 Pagará en efectivo':'⏳ Aún no ha elegido cómo pagar' ⇒ '💳 Pagará con tarxeta (Cluber)':r.pay_method==='efectivo'?'💶 Pagará en efectivo':'⏳ Aínda non escolleu como pagar'
+<div class="muted">Precio ${eur(tot)} ⇒ <div class="muted">Prezo ${eur(tot)}
+'Ya pagado':'Nada que cobrar'}</b> ⇒ 'Xa pagado':'Nada que cobrar'}</b>
+'Cobrado y entregado':'Entregado' ⇒ 'Cobrado e entregado':'Entregado'
+>Avisar al entrenador</button> ⇒ >Avisar o adestrador</button>
+>WhatsApp al comprador</button> ⇒ >WhatsApp ao comprador</button>
+Nada pendiente</li> ⇒ Nada pendente</li>
+Se paga con tarjeta (Cluber, se marca solo como pagado) o en efectivo al entrenador en el pabellón. «Avisar al entrenador» abre el WhatsApp del entrenador de su equipo (si está dado de alta en el panel con teléfono). «WhatsApp al comprador» le manda el enlace para elegir tarjeta o efectivo. Al anular, se le devuelven los puntos. ⇒ Págase con tarxeta (Cluber, márcase só como pagado) ou en efectivo ao adestrador no pavillón. «Avisar o adestrador» abre o WhatsApp do adestrador do seu equipo (se está dado de alta no panel con teléfono). «WhatsApp ao comprador» mándalle a ligazón para escoller tarxeta ou efectivo. Ao anular, devólvenselle os puntos.
+' sin carnet · ' ⇒ ' sen carné · '
+' con carnet':'')+' o ' ⇒ ' con carné':'')+' ou '
+(solo puntos)</span> ⇒ (só puntos)</span>
+<span class="muted">(coste ' ⇒ <span class="muted">(custo '
+' · 💳 tarjeta':' · <span class="muted">sin enlace de tarjeta</span>' ⇒ ' · 💳 tarxeta':' · <span class="muted">sen ligazón de tarxeta</span>'
+Sin productos</li> ⇒ Sen produtos</li>
+<h3 class="mt">Nuevo producto</h3> ⇒ <h3 class="mt">Novo produto</h3>
+id="nok">Añadir</button> ⇒ id="nok">Engadir</button>
+'Producto añadido' ⇒ 'Produto engadido'
+>Sin foto</span> ⇒ >Sen foto</span>
+La mejoramos sola: fondo de estudio, encuadre y luz. ⇒ Mellórase soa: fondo de estudio, encadre e luz.
+>Ver la original</button> ⇒ >Ver a orixinal</button>
+<label>Nombre</label><input id="${k}n" ⇒ <label>Nome</label><input id="${k}n"
+placeholder="Bufanda del club"><label>Descripción</label> ⇒ placeholder="Bufanda do club"><label>Descrición</label>
+<label>Coste para el club (€)</label> ⇒ <label>Custo para o club (€)</label>
+<label>Precio socio (€)</label> ⇒ <label>Prezo socio (€)</label>
+placeholder="Vacío = solo puntos" ⇒ placeholder="Baleiro = só puntos"
+El precio propuesto (coste + margen) es solo una guía: pon el que quieras. Los puntos descuentan del precio socio; el precio sin carnet no cambia nunca. ⇒ O prezo proposto (custo + marxe) é só unha guía: pon o que queiras. Os puntos descontan do prezo de socio; o prezo sen carné non cambia nunca.
+<label>Precio no socio (€)</label> ⇒ <label>Prezo non socio (€)</label>
+placeholder="Para que vean el descuento" ⇒ placeholder="Para que vexan o desconto"
+<label>Enlace de Cluber (tarjeta)</label> ⇒ <label>Ligazón de Cluber (tarxeta)</label>
+placeholder="Sin límite" ⇒ placeholder="Sen límite"
+<label>Lo regala (comercio o patrocinador)</label> ⇒ <label>Regálao (comercio ou patrocinador)</label>
+'Mejorando la foto… (la primera vez tarda un poco)' ⇒ 'Mellorando a foto… (a primeira vez tarda un pouco)'
+'Lista: fondo de estudio, encuadre y luz.':'Lista: encuadre y luz (no se pudo quitar el fondo).' ⇒ 'Lista: fondo de estudio, encadre e luz.':'Lista: encadre e luz (non se puido quitar o fondo).'
+'No se pudo mejorar; se usará la original.' ⇒ 'Non se puido mellorar; usarase a orixinal.'
+'Usar la mejorada':'Ver la original' ⇒ 'Usar a mellorada':'Ver a orixinal'
+'Espera a que termine la foto' ⇒ 'Agarda a que remate a foto'
+'No se pudo subir la foto: ' ⇒ 'Non se puido subir a foto: '
+Precio propuesto (coste + ${mg} %): ⇒ Prezo proposto (custo + ${mg} %):
+El socio verá <b>${eur(pp)} no socio</b> tachado y <b>${eur(v)} socio</b>: ahorra ⇒ O socio verá <b>${eur(pp)} non socio</b> riscado e <b>${eur(v)} socio</b>: aforra
+Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia. ⇒ Véndese a <b>${eur(v)}</b> ou <b>${fmtPts(Math.round(v*100))} puntos</b>; se ao socio non lle chegan os puntos, paga a diferenza.
+` Diferencia para el club: ⇒ ` Diferenza para o club:
+Sin precio de venta: solo se consigue con puntos. ⇒ Sen prezo de venda: só se consegue con puntos.
+'Pon el precio de venta o los puntos' ⇒ 'Pon o prezo de venda ou os puntos'
+'El enlace de tarjeta tiene que ser de Cluber' ⇒ 'A ligazón de tarxeta ten que ser de Cluber'
+<h3>Editar producto</h3> ⇒ <h3>Editar produto</h3>
+<span>Visible en la tienda</span> ⇒ <span>Visible na tenda</span>
+Los cambios solo afectan a los pedidos nuevos; los que ya están hechos mantienen su precio. ⇒ Os cambios só afectan os pedidos novos; os que xa están feitos manteñen o seu prezo.
+'Producto guardado' ⇒ 'Produto gardado'
+'¿Cobrado y entregado?':'¿Entregado?' ⇒ 'Cobrado e entregado?':'Entregado?'
+closeModal()">No</button> ⇒ closeModal()">Non</button>
+<button id="occ">Sí</button> ⇒ <button id="occ">Si</button>
+`🛍️ ${L.length===1?'Pedido':'Pedidos'} de la tienda del carnet para entregar en el pabellón: ⇒ `🛍️ ${L.length===1?'Pedido':'Pedidos'} da tenda do carné para entregar no pavillón:
+\n\nQue enseñen el carnet al recogerlo. Cuando lo entregues, avísame y lo marco. ⇒ \n\nQue ensinen o carné ao recollelo. Cando o entregues, avísame e márcoo.
+'Ya está pagada, no tienes que cobrar nada':r.pay_method==='tarjeta'?'La paga con tarjeta: no le cobres. Si al escanear su carnet sale pendiente de pago, no se la des todavía':`Cóbrale ${eur(r.euros)} en efectivo` ⇒ 'Xa está pagado, non tes que cobrar nada':r.pay_method==='tarjeta'?'Págao con tarxeta: non lle cobres. Se ao escanear o seu carné sae pendente de pagamento, non llo deas aínda':`Cóbralle ${eur(r.euros)} en efectivo`
+'Su entrenador no tiene teléfono en el panel: elige tú el contacto.':'No sé su equipo: elige tú el contacto.' ⇒ 'O seu adestrador non ten teléfono no panel: escolle ti o contacto.':'Non sei o seu equipo: escolle ti o contacto.'
+openWa(co&&co.telefono,`Hola$ ⇒ openWa(co&&co.telefono,`Ola$
+ ha comprado: ${r.prize} 🧣\n\n${cobro} y entrégasela en el próximo entrenamiento, por favor.\n\nEscanea su carnet en el panel (Tienda) y verás si está pagada. ⇒  mercou: ${r.prize} 🧣\n\n${cobro} e entrégallo no próximo adestramento, por favor.\n\nEscanea o seu carné no panel (Tienda) e verás se está pagado.
+'No tengo su teléfono: elige tú el contacto.' ⇒ 'Non teño o seu teléfono: escolle ti o contacto.'
+`¡Hola! Soy Javi, de A Quinta 👋\n\nLo de ${r.nombre} (${r.prize}) ya está pagado 🧣\n\nSe lo damos en el pabellón cualquier día de entrenamiento. Solo tiene que enseñar el carnet.\n\n#EuSonDeAQuinta` ⇒ `Ola! Son Javi, da Quinta 👋\n\nO pedido de ${r.nombre} (${r.prize}) xa está pagado 🧣\n\nDámosllo no pavillón calquera día de adestramento. Só ten que ensinar o carné.\n\n#EuSonDeAQuinta`
+`¡Hola! Soy Javi, de A Quinta 👋\n\n${r.nombre} ya tiene apartado su pedido: ${r.prize} 🧣\nCon el carnet #EuSonDeAQuinta le sale a ${eur(r.euros)}${r.price_public>r.euros?' (sin carnet cuesta '+eur(r.price_public)+')':''}.\n\nElige aquí cómo pagarlo, con tarjeta o en efectivo: ⇒ `Ola! Son Javi, da Quinta 👋\n\n${r.nombre} xa ten reservado o seu pedido: ${r.prize} 🧣\nCo carné #EuSonDeAQuinta sáelle a ${eur(r.euros)}${r.price_public>r.euros?' (sen carné custa '+eur(r.price_public)+')':''}.\n\nEscolle aquí como pagalo, con tarxeta ou en efectivo:
+\n\nSe lo damos en el pabellón cualquier día de entrenamiento. ⇒ \n\nDámosllo no pavillón calquera día de adestramento.
+📣 Entrenadores, una cosa rápida:\n\nSi alguien se os acerca en el pabellón a por la bufanda (o cualquier cosa de la tienda de A Quinta), escanead el QR de su carnet desde el panel, en «Tienda».\n\nOs dirá qué hacer:\n✅ Pagada → se la dais y listo.\n💶 Efectivo → cobráis lo que pone y se la dais.\n⏳ Pendiente de tarjeta → todavía no.\n\nAl entregarla, pulsad «Entregado» y queda apuntado.\n\nGracias 🙌 ⇒ 📣 Adestradores, unha cousa rápida:\n\nSe alguén se vos achega no pavillón a pola bufanda (ou calquera cousa da tenda da Quinta), escaneade o QR do seu carné desde o panel, en «Tienda».\n\nHavos dicir que facer:\n✅ Pagada → dádeslla e listo.\n💶 Efectivo → cobrades o que pon e dádeslla.\n⏳ Pendente de tarxeta → aínda non.\n\nAo entregala, premede «Entregado» e queda apuntado.\n\nGrazas 🙌
+<h3>¿Anular el pedido?</h3><p>Se le devuelven los puntos que usó. ⇒ <h3>Anular o pedido?</h3><p>Devólvenselle os puntos que usou.
+<h3>Regalo semanal de la ruleta</h3><p class="muted small">El sistema elige solo un día y una hora al azar de esa semana (ni tú la sabes). El primer socio que tire después, se lo lleva. ⇒ <h3>Regalo semanal da ruleta</h3><p class="muted small">O sistema escolle só un día e unha hora ao chou desa semana (nin ti a sabes). O primeiro socio que tire despois, lévao.
+<label>Semana</label> ⇒ <label>Semana</label>
+placeholder="Camiseta del club"><label>Lo regala (opcional)</label> ⇒ placeholder="Camiseta do club"><label>Quen o regala (opcional)</label>
+<h3>Premio sorpresa de la porra</h3><p class="muted small">Se asigna a un partido del primer equipo al azar de las próximas 4 semanas. Se sortea entre los que acierten el resultado exacto. ⇒ <h3>Premio sorpresa da porra</h3><p class="muted small">Asígnase a un partido do primeiro equipo ao chou das próximas 4 semanas. Sortéase entre os que acerten o resultado exacto.
+<h3>Historial</h3> ⇒ <h3>Historial</h3>
+<b>${esc(x.tipo)}</b> ⇒ <b>${esc(gl(x.tipo))}</b>
+'Ganador: '+esc(x.ganador):'Todavía sin ganador' ⇒ 'Gañador: '+esc(x.ganador):'Aínda sen gañador'
+'Pon el regalo' ⇒ 'Pon o regalo'
+'Pon el premio' ⇒ 'Pon o premio'
+'Premio programado en un partido secreto' ⇒ 'Premio programado nun partido secreto'
+Regalos por alta y pedidos de socios. Márcalos al cobrar y al entregar. ⇒ Regalos por alta e pedidos de socios. Márcaos ao cobrar e ao entregar.
+l.qty+' participaciones · ' ⇒ l.qty+' participacións · '
+Nada todavía</li> ⇒ Aínda nada</li>
+Total participaciones: ⇒ Total de participacións:
+<h3>Premios de «Trae a un socio»</h3> ⇒ <h3>Premios de «Trae un amigo»</h3>
+<b>${esc(r.reward)}</b> ⇒ <b>${esc(gl(r.reward))}</b>
+Nadie ha llegado aún a un premio ⇒ Aínda ninguén chegou a un premio
+<h3>Carnets regalados</h3> ⇒ <h3>Carnés regalados</h3>
+<div class="muted">Lo regala: ⇒ <div class="muted">Regálao:
+>SIN ABRIR< ⇒ >SEN ABRIR<
+Ninguno</li> ⇒ Ningún</li>
+<h3>Carteles de asistencia</h3><p class="muted small">Un QR distinto por partido en casa. Solo vale durante el partido y una vez por persona. Imprímelos y pégalos en la puerta del pabellón. ⇒ <h3>Carteis de asistencia</h3><p class="muted small">Un QR distinto por partido na casa. Só vale durante o partido e unha vez por persoa. Imprímeos e pégaos na porta do pavillón.
+<label>Hasta</label> ⇒ <label>Ata</label>
+>Generar carteles para imprimir</button> ⇒ >Xerar carteis para imprimir</button>
+<h3>Cartel fijo de alta</h3><p class="muted small">Para plastificar y dejar en la entrada del pabellón. Siempre lleva al alta de socios, no caduca. ⇒ <h3>Cartel fixo de alta</h3><p class="muted small">Para plastificar e deixar na entrada do pavillón. Sempre leva á alta de socios, non caduca.
+'¿Eres de la Quinta?','Escanea y hazte socio en un minuto' ⇒ 'Es da Quinta?','Escanea e faite socio nun minuto'
+'No hay partidos en casa en esas fechas' ⇒ 'Non hai partidos na casa nesas datas'
+foot:`Socio: escanea con tu carnet y suma ⇒ foot:`Socio: escanea co teu carné e suma
+<title>Carteles</title> ⇒ <title>Carteis</title>
+<small>Carnet de socio · ⇒ <small>Carné de socio ·
+<h3>Juegos del carnet</h3><p class="muted small">Activa o desactiva cada juego. Si lo desactivas, desaparece del carnet de todos los socios y deja de dar puntos. ⇒ <h3>Xogos do carné</h3><p class="muted small">Activa ou desactiva cada xogo. Se o desactivas, desaparece do carné de todos os socios e deixa de dar puntos.
+<h3>Misiones semanales</h3><p class="muted small">Tres misiones cada semana. Puntos por misión y extra por hacer las tres. ⇒ <h3>Misións semanais</h3><p class="muted small">Tres misións cada semana. Puntos por misión e extra por facer as tres.
+<span>Misiones activas</span> ⇒ <span>Misións activas</span>
+Extra por las tres<input ⇒ Extra polas tres<input
+Cada mes, los puntos de los socios suman para el equipo que eligen. El tope evita que una sola persona decida el reto. ⇒ Cada mes, os puntos dos socios suman para o equipo que escollen. O tope evita que unha soa persoa decida o reto.
+Tope de puntos por socio al mes<input ⇒ Tope de puntos por socio ao mes<input
+Premio para el equipo ganador (se ve en el carnet) ⇒ Premio para o equipo gañador (vese no carné)
+placeholder="Ej.: merienda para todo el equipo" ⇒ placeholder="Ex.: merenda para todo o equipo"
+toast('Guardado') ⇒ toast('Gardado')
+<h3>Cómo pagar (mientras no haya pago online)</h3><p class="muted small">Lo ven los socios pendientes de pago. Puedes usar {numero} para su nº de socio. ⇒ <h3>Como pagar (mentres non haxa pagamento en liña)</h3><p class="muted small">Veno os socios pendentes de pagamento. Podes usar {numero} para o seu nº de socio.
+Haz un Bizum al 6XX XXX XXX con el concepto 'Carnet {numero}'. ⇒ Fai un Bizum ao 6XX XXX XXX co concepto 'Carné {numero}'.
+<h3>Lotería de Navidad</h3><p class="muted small">Con cada alta activada hasta la fecha límite se regala una participación al titular. Solo los socios pueden pedir más. ⇒ <h3>Lotería de Nadal</h3><p class="muted small">Con cada alta activada ata a data límite regálase unha participación ao titular. Só os socios poden pedir máis.
+<label>Importe participación (€)</label> ⇒ <label>Importe da participación (€)</label>
+<label>Fecha límite</label> ⇒ <label>Data límite</label>
+<h3>Importar socios de Clubber</h3><p class="muted small">Exporta de Clubber un CSV con nombre, apellidos, email, teléfono, fecha de nacimiento y equipo. Cuando esa familia se dé de alta con su email, sus datos aparecerán ya rellenados. Al importar se sustituye la lista anterior. ⇒ <h3>Importar socios de Cluber</h3><p class="muted small">Exporta de Cluber un CSV con nome, apelidos, correo electrónico, teléfono, data de nacemento e equipo. Cando esa familia se dea de alta co seu correo, os seus datos aparecerán xa cubertos. Ao importar substitúese a lista anterior.
+'El archivo está vacío' ⇒ 'O ficheiro está baleiro'
+personas encontradas.${miss.length?' No encuentro las columnas: ' ⇒ persoas atopadas.${miss.length?' Non atopo as columnas: '
+<br>Ejemplo: ⇒ <br>Exemplo:
+' personas importadas.' ⇒ ' persoas importadas.'
