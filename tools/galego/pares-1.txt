@@ -305,9 +305,10 @@ Es gratis con tus puntos. ⇒ É de balde cos teus puntos.
 Se recoge en el pabellón cualquier día de entrenamiento, enseñando tu carnet. ⇒ Recóllese no pavillón calquera día de adestramento, ensinando o teu carné.
 No se pudo cargar: ${esc(e.message)} ⇒ Non se puido cargar: ${esc(e.message)}
 >Reintentar</button> ⇒ >Tentar de novo</button>
-help:'Arrastra el dedo desde el balón hacia la portería: la sombra marca adónde va. Cuanto más largo, más alto. Suelta para tirar.' ⇒ help:'Arrastra o dedo desde o balón cara á portería: a sombra marca a onde vai. Canto máis longo, máis alto. Solta para tirar.'
+help:'Arrastra el dedo desde el balón hacia la portería: la sombra marca a dónde va. Cuanto más largo, más alto. Suelta para tirar.' ⇒ help:'Arrastra o dedo desde o balón cara á portería: a sombra marca a onde vai. Canto máis longo, máis alto. Solta para tirar.'
 new Date(d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Madrid'}) ⇒ glDia(d)
 new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}) ⇒ glDataLonga(d)
 <span>Tiempo <b ⇒ <span>Tempo <b
 ···</span> o <span ⇒ ···</span> ou <span
 ${r.exactos} exactos</td> ⇒ ${r.exactos} ${r.exactos===1?'exacto':'exactos'}</td>
+'Arrastra desde el balón, apunta y suelta' ⇒ 'Arrastra desde o balón, apunta e solta'
