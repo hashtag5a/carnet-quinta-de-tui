@@ -1,0 +1,45 @@
+<title>Tu pedido · ⇒ <title>O teu pedido ·
+content="Tu pedido de A Quinta" ⇒ content="O teu pedido da Quinta"
+content="Elige cómo pagarlo: con tarjeta o en efectivo. #EuSonDeAQuinta" ⇒ content="Escolle como pagalo: con tarxeta ou en efectivo. #EuSonDeAQuinta"
+<script src="../config.js"></script> ⇒ <script src="../config.js"></script><script src="../galego.js"></script>
+Cargando tu pedido… ⇒ Cargando o teu pedido…
+<b>Se entrega en el pabellón, cualquier día de entrenamiento.</b><div class="small muted">Enseña el carnet al entrenador. ⇒ <b>Entrégase no pavillón, calquera día de adestramento.</b><div class="small muted">Ensínalle o carné ao adestrador.
+<h1>No encuentro este pedido</h1><p class="muted">Revisa el enlace o escríbenos por WhatsApp. ⇒ <h1>Non atopo este pedido</h1><p class="muted">Revisa a ligazón ou escríbenos por WhatsApp.
+'Tu precio con puntos' : 'Precio socio' ⇒ 'O teu prezo con puntos' : 'Prezo socio'
+`Ya descontados ${O.points_used.toLocaleString('es-ES')} puntos. ` : ''}Precio por tener el carnet #EuSonDeAQuinta. ⇒ `Xa descontados ${O.points_used.toLocaleString('es-ES')} puntos. ` : ''}Prezo por ter o carné #EuSonDeAQuinta.
+Por ser socio te ahorraste ${eur(pub - soc)}</b> (sin carnet, ⇒ Por ser socio aforraches ${eur(pub - soc)}</b> (sen carné,
+<b>¡Entregado!</b> Ya lo tienes. ⇒ <b>Entregado!</b> Xa o tes.
+Este pedido está anulado. ⇒ Este pedido está anulado.
+Solo falta recogerlo. ⇒ Só falta recollelo.
+Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento.</div> ⇒ Achégate ao pavillón calquera día de adestramento: págasllo ao adestrador e dácho no momento.</div>
+Prefiero pagar con tarjeta ⇒ Prefiro pagar con tarxeta
+<b>💳 Pagas ${eur(O.euros)} con tarjeta.</b><br>Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya. ⇒ <b>💳 Pagas ${eur(O.euros)} con tarxeta.</b><br>Usa o mesmo correo electrónico ou teléfono que no carné: así sabemos que o pedido é teu.
+>Pagar con tarjeta</a> ⇒ >Pagar con tarxeta</a>
+Prefiero pagar en efectivo ⇒ Prefiro pagar en efectivo
+<b>¿Cómo quieres pagar?</b> ⇒ <b>Como queres pagar?</b>
+💶 En efectivo, en el pabellón ⇒ 💶 En efectivo, no pavillón
+render(error.message.replace(/^.*?:\s*/, '')) ⇒ render(gl(error.message.replace(/^.*?ERROR:\s*/, '')))
+"Carnet Quinta de Tui Futsal" ⇒ "Carné Quinta de Tui Futsal"
+"short_name":"Carnet Quinta" ⇒ "short_name":"Carné Quinta"
+"description":"Carnet de socio de Quinta de Tui Futsal" ⇒ "description":"Carné de socio da Quinta de Tui Futsal"
+"lang":"es" ⇒ "lang":"gl"
+Sin conexión. Vuelve a intentarlo cuando tengas internet. ⇒ Sen conexión. Téntao de novo cando teñas internet.
+` (familia de ${eq.jugador})` ⇒ ` (familia de ${eq.jugador})`
+" con tarjeta" : ""}` : "Sin nada que pagar (puntos)" ⇒ " con tarxeta" : ""}` : "Sen nada que pagar (puntos)"
+`Pagará ${eur(o.euros)} con tarjeta (Cluber)` ⇒ `Pagará ${eur(o.euros)} con tarxeta (Cluber)`
+`Pagará ${eur(o.euros)} en efectivo en el pabellón` ⇒ `Pagará ${eur(o.euros)} en efectivo no pavillón`
+: aún no ha elegido tarjeta o efectivo` ⇒ : aínda non escolleu tarxeta ou efectivo`
+<b>Nueva compra en la tienda del carnet</b> ⇒ <b>Nova compra na tenda do carné</b>
+ ya ha pagado</b> ⇒  xa pagou</b>
+ pagará con tarjeta</b> ⇒  pagará con tarxeta</b>
+" (equipo que sigue en la app; no aparece en Futgal)" ⇒ " (equipo que segue na app; non aparece en Futgal)"
+"Equipo: no lo encuentro en Futgal" ⇒ "Equipo: non o atopo en Futgal"
+⚠️ No tengo su teléfono: al pulsar WhatsApp elige tú el contacto. ⇒ ⚠️ Non teño o seu teléfono: ao premer WhatsApp escolle ti o contacto.
+`¡Hola! Soy Javi, de A Quinta 👋\n\nLo de ${o.nombre} (${o.prize}) ya está pagado 🧣\n\nSe lo damos en el pabellón cualquier día de entrenamiento. Solo tiene que enseñar el carnet.\n\n#EuSonDeAQuinta` ⇒ `Ola! Son Javi, da Quinta 👋\n\nO pedido de ${o.nombre} (${o.prize}) xa está pagado 🧣\n\nDámosllo no pavillón calquera día de adestramento. Só ten que ensinar o carné.\n\n#EuSonDeAQuinta`
+`¡Hola! Soy Javi, de A Quinta 👋\n\n${o.nombre} ya tiene apartado su pedido: ${o.prize} 🧣\nCon el carnet #EuSonDeAQuinta le sale a ${eur(o.price_eur ?? o.euros)}${o.price_public ? ` (sin carnet cuesta ${eur(o.price_public)})` : ""}.\n\nElige aquí cómo pagarlo, con tarjeta o en efectivo: ⇒ `Ola! Son Javi, da Quinta 👋\n\n${o.nombre} xa ten reservado o seu pedido: ${o.prize} 🧣\nCo carné #EuSonDeAQuinta sáelle a ${eur(o.price_eur ?? o.euros)}${o.price_public ? ` (sen carné custa ${eur(o.price_public)})` : ""}.\n\nEscolle aquí como pagalo, con tarxeta ou en efectivo:
+"Ya está pagada, no tienes que cobrar nada" : o.pay_method === "tarjeta" ? "La paga con tarjeta: no le cobres. Si al escanear su carnet sale «pendiente de pago», no se la des todavía" : `Cóbrale ${eur(o.euros)} en efectivo` ⇒ "Xa está pagado, non tes que cobrar nada" : o.pay_method === "tarjeta" ? "Págao con tarxeta: non lle cobres. Se ao escanear o seu carné sae «pendente de pagamento», non llo deas aínda" : `Cóbralle ${eur(o.euros)} en efectivo`
+const msgCoach = `Hola$ ⇒ const msgCoach = `Ola$
+ ha comprado: ${o.prize} 🧣\n\n${cobro} y entrégasela en el próximo entrenamiento, por favor.\n\nEscanea su carnet en el panel (Tienda) y verás si está pagada. ⇒  mercou: ${o.prize} 🧣\n\n${cobro} e entrégallo no próximo adestramento, por favor.\n\nEscanea o seu carné no panel (Tienda) e verás se está pagado.
+`WhatsApp al entrenador$ ⇒ `WhatsApp ao adestrador$
+"WhatsApp al entrenador (elige contacto)" ⇒ "WhatsApp ao adestrador (escolle contacto)"
+"Abrir Gestión → Tienda" ⇒ "Abrir Xestión → Tenda"
