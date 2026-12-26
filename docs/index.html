@@ -27,6 +27,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="juegos/sonido.js"></script>
 <script src="juegos/chapas.js"></script>
+<script src="juegos/abierto.js"></script>
 <style>
 /* Tema: claro (crema) por defecto; oscuro con el botón sol/luna. Mismas variables en el panel. */
 :root{--bg:#EEE7D6;--card:#F8F3E8;--field:#FFFCF5;--line:#D3C8B0;--cream:#161412;--muted:#5C564B;
@@ -386,11 +387,15 @@ async function boot(){
   if(hash==='#tienda'){ssSet('qt_tab','admin'); ssSet('qt_atab','premios')}
   const inv = hash.match(/^#invita-(\d+)$/); if(inv) lsSet('qt_ref', inv[1]);
   const gf = hash.match(/^#regalo-([0-9a-f]+)$/); if(gf) ssSet('qt_gift', gf[1]);
+  const jugar = parseJugar(hash);
   if(hash) history.replaceState(null,'',location.pathname);
   const {data:{session}} = await sb.auth.getSession();
-  if(!session) return renderLogin();
+  if(!session) return jugar ? bootOpen(jugar) : renderLogin();
   S.user = session.user;
   await afterLogin();
+  if(jugar){ const c=cur();
+    if(!c || c.status!=='activo') return bootOpen(jugar);
+    OPEN.game=jugar.game; OPEN.reto=jugar.reto; goTab('juegos'); if(gameOn(jugar.game)&&GAMES[jugar.game]) openGame(jugar.game); }
 }
 function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
 function ssGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
@@ -1048,17 +1053,18 @@ function drawBall(g, x, y, r, rot){
   g.restore(); g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1; g.beginPath(); g.arc(x,y,r,0,7); g.stroke();
 }
 async function gameEnd(game, score, secs){
-  const o=$('#gmo'); if(!o) return; const c=cur(); let r=null, rk=[];
+  const o=$('#gmo'); if(!o) return; if(OPEN.on) return openEnd(o, game, score);
+  const c=cur(); let r=null, rk=[];
   if(c && c.status==='activo'){ try{ r=await rpc('game_done',{p_member:c.id,p_game:game,p_score:score,p_seconds:secs}); if(r&&r.points) refreshCards(); }catch(e){} }
   try{ rk=await rpc('game_ranking',{p_game:game})||[]; }catch(e){}
   const U={penaltis:['gol','goles'],toques:['toque','toques'],portero:['parada','paradas'],regate:['regate','regates'],diana:['diana','dianas'],chapas:['rival vencido','rivais vencidos']}[game]||['',''];
   const unit = score===1?U[0]:U[1];
-  o.innerHTML=`<div class="gmcard"><div class="big">${score}</div><p style="margin:0 0 6px">${unit}${game==='penaltis'?' de 5':''}</p>
+  o.innerHTML=`<div class="gmcard"><div class="big">${score}</div><p style="margin:0 0 6px">${unit}${game==='penaltis'?' de 5':''}</p>${retoResult(game,score)}
     ${r&&r.points?`<p><b>+${r.points} puntos</b> para o teu carné</p>`:r?'<p class="muted small">Hoxe xa tes os puntos desta marca. Supéraa para sumar máis.</p>':''}
     ${r&&r.best_week!=null?`<p class="muted small">A túa mellor marca esta semana: <b>${r.best_week}</b></p>`:''}
     ${rk.length?`<h3 style="margin:10px 0 4px">Clasificación da semana</h3><table class="small">${rk.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td style="text-align:right"><b>${x.best}</b></td></tr>`).join('')}</table>`:''}
-    <button class="full mt" id="gmagain">Outra vez</button><button class="sec full mt" onclick="closeModal()">Pechar</button></div>`;
-  o.hidden=false; $('#gmagain').onclick=()=>{ closeModal(); openGame(game); };
+    <button class="full mt" id="gmagain">Outra vez</button>${openAllowed(game)?retoBtn('sec'):''}<button class="${openAllowed(game)?'link':'sec full'} mt" onclick="closeModal()">Pechar</button></div>`;
+  o.hidden=false; if($('#gmreto')) $('#gmreto').onclick=()=>retar(game,score); $('#gmagain').onclick=()=>{ closeModal(); openGame(game); };
 }
 
 /* Dibujos de los juegos (ChatGPT, recortados): fondos del pabellón, portero, jugador y balón.
@@ -1070,7 +1076,7 @@ function drawBallImg(g, img, x, y, r, rot){
   g.save(); g.translate(x,y); g.rotate(rot||0); g.drawImage(img,-r,-r,2*r,2*r); g.restore();
 }
 function openGame(game){
-  const G=GAMES[game];
+  const G=GAMES[game]; if(OPEN.on && !openLeft(game)) return renderOpen();
   const m=modal(`<div class="gm"><div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">${G.name}</h2><span id="gmsnd" style="flex:none"></span><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Pechar</button></div>
     <div class="gmstage" id="gms"><canvas id="gmc"></canvas><div class="gmover" id="gmo" hidden></div></div>
     <p class="muted small center" style="margin:8px 0 0">${G.help}</p></div>`);
@@ -1080,7 +1086,10 @@ function openGame(game){
   soundButton(cv, $('#gmsnd'), game);
   const g=cv.getContext('2d'); g.scale(dpr,dpr);
   g.fillStyle='#1d1c1a'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.fillText('Cargando…',W/2,H/2);
-  Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana,chapas:gameChapas}[game])(g, cv, W, H, logos, spr, (score,secs)=>{ if(['penaltis','portero','diana'].includes(game)) SND.whistle(3); gameEnd(game,score,secs); }));
+  Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => {
+    if(OPEN.on) cv.addEventListener('pointerdown', ()=>openStart(game), {once:true});
+    ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana,chapas:gameChapas}[game])(g, cv, W, H, logos, spr, (score,secs)=>{ if(['penaltis','portero','diana'].includes(game)) SND.whistle(3); gameEnd(game,score,secs); });
+  });
 }
 
 /* Penaltis: cinco tiros contra un portero que cada vez acierta más.
@@ -1799,12 +1808,14 @@ function printPages(pages){
 
 async function aJuegos(b){
   b.innerHTML=`<div class="box"><h3>Xogos do carné</h3><p class="muted small">Activa ou desactiva cada xogo. Se o desactivas, desaparece do carné de todos os socios e deixa de dar puntos.</p>
-    <ul class="list">${JUEGOS.map(j=>`<li><div class="grow"><b>${j[1]}</b><div class="muted small">${j[2]}</div></div><label class="switch"><input type="checkbox" data-g="${j[0]}" ${gameOn(j[0])?'checked':''} aria-label="${j[1]}"><span></span></label></li>`).join('')}</ul></div>`;
+    <ul class="list">${JUEGOS.map(j=>`<li><div class="grow"><b>${j[1]}</b><div class="muted small">${j[2]}</div><div data-slot="${j[0]}"></div></div><label class="switch"><input type="checkbox" data-g="${j[0]}" ${gameOn(j[0])?'checked':''} aria-label="${j[1]}"><span></span></label></li>`).join('')}</ul></div>`;
   b.querySelectorAll('[data-g]').forEach(x=>x.onchange=()=>guard(async()=>{
     const v=Object.assign({}, S.settings.juegos||{}, {[x.dataset.g]:x.checked});
     const {error}=await sb.from('settings').upsert({key:'juegos',value:v}); if(error){ x.checked=!x.checked; throw error; }
-    S.settings.juegos=v; toast((JUEGOS.find(j=>j[0]===x.dataset.g)||[])[1]+(x.checked?' activado':' desactivado'));
+    S.settings.juegos=v; if(!x.checked&&openSince(x.dataset.g)) await setOpen([x.dataset.g],false);
+    toast((JUEGOS.find(j=>j[0]===x.dataset.g)||[])[1]+(x.checked?' activado':' desactivado')); await aJuegos(b);
   }));
+  await aAbiertos(b);
   const {data:st}=await sb.from('settings').select('key,value').in('key',['reto','misiones']);
   const g=k=>((st||[]).find(x=>x.key===k)||{}).value||{}; const re=g('reto'), mi=g('misiones');
   b.insertAdjacentHTML('beforeend',`<div class="box"><h3>Misións semanais</h3><p class="muted small">Tres misións cada semana. Puntos por misión e extra por facer as tres.</p>
