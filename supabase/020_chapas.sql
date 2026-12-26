@@ -50,3 +50,5 @@ begin
   return jsonb_build_object('points', pts, 'today', got + pts, 'best_week', best);
 end $function$;
 update settings set value = value || '{"chapas_max":5}'::jsonb where key = 'puntos' and not (value ? 'chapas_max');
+-- Chapas entra apagado: así se puede publicar el código (y el sonido de los demás juegos) y encenderlo después en Gestión → Juegos.
+update settings set value = value || '{"chapas":false}'::jsonb where key = 'juegos' and not (value ? 'chapas');
