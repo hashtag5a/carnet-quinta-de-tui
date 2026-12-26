@@ -24,6 +24,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="juegos/abierto.js"></script>
 <style>
 /* Tema: claro (crema) por defecto; oscuro con el botón sol/luna. Mismas variables en el panel. */
 :root{--bg:#EEE7D6;--card:#F8F3E8;--field:#FFFCF5;--line:#D3C8B0;--cream:#161412;--muted:#5C564B;
@@ -382,11 +383,15 @@ async function boot(){
   if(hash==='#tienda'){ssSet('qt_tab','admin'); ssSet('qt_atab','premios')}
   const inv = hash.match(/^#invita-(\d+)$/); if(inv) lsSet('qt_ref', inv[1]);
   const gf = hash.match(/^#regalo-([0-9a-f]+)$/); if(gf) ssSet('qt_gift', gf[1]);
+  const jugar = parseJugar(hash);
   if(hash) history.replaceState(null,'',location.pathname);
   const {data:{session}} = await sb.auth.getSession();
-  if(!session) return renderLogin();
+  if(!session) return jugar ? bootOpen(jugar) : renderLogin();
   S.user = session.user;
   await afterLogin();
+  if(jugar){ const c=cur();
+    if(!c || c.status!=='activo') return bootOpen(jugar);
+    OPEN.game=jugar.game; OPEN.reto=jugar.reto; goTab('juegos'); if(gameOn(jugar.game)&&GAMES[jugar.game]) openGame(jugar.game); }
 }
 function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
 function ssGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
@@ -1041,17 +1046,18 @@ function drawBall(g, x, y, r, rot){
   g.restore(); g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1; g.beginPath(); g.arc(x,y,r,0,7); g.stroke();
 }
 async function gameEnd(game, score, secs){
-  const o=$('#gmo'); if(!o) return; const c=cur(); let r=null, rk=[];
+  const o=$('#gmo'); if(!o) return; if(OPEN.on) return openEnd(o, game, score);
+  const c=cur(); let r=null, rk=[];
   if(c && c.status==='activo'){ try{ r=await rpc('game_done',{p_member:c.id,p_game:game,p_score:score,p_seconds:secs}); if(r&&r.points) refreshCards(); }catch(e){} }
   try{ rk=await rpc('game_ranking',{p_game:game})||[]; }catch(e){}
   const U={penaltis:['gol','goles'],toques:['toque','toques'],portero:['parada','paradas'],regate:['regate','regates'],diana:['diana','dianas']}[game]||['',''];
   const unit = score===1?U[0]:U[1];
-  o.innerHTML=`<div class="gmcard"><div class="big">${score}</div><p style="margin:0 0 6px">${unit}${game==='penaltis'?' de 5':''}</p>
+  o.innerHTML=`<div class="gmcard"><div class="big">${score}</div><p style="margin:0 0 6px">${unit}${game==='penaltis'?' de 5':''}</p>${retoResult(game,score)}
     ${r&&r.points?`<p><b>+${r.points} puntos</b> para tu carnet</p>`:r?'<p class="muted small">Hoy ya tienes los puntos de esta marca. Supérala para sumar más.</p>':''}
     ${r&&r.best_week!=null?`<p class="muted small">Tu mejor marca esta semana: <b>${r.best_week}</b></p>`:''}
     ${rk.length?`<h3 style="margin:10px 0 4px">Ranking de la semana</h3><table class="small">${rk.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td style="text-align:right"><b>${x.best}</b></td></tr>`).join('')}</table>`:''}
-    <button class="full mt" id="gmagain">Otra vez</button><button class="sec full mt" onclick="closeModal()">Cerrar</button></div>`;
-  o.hidden=false; $('#gmagain').onclick=()=>{ closeModal(); openGame(game); };
+    <button class="full mt" id="gmagain">Otra vez</button>${openAllowed(game)?retoBtn('sec'):''}<button class="${openAllowed(game)?'link':'sec full'} mt" onclick="closeModal()">Cerrar</button></div>`;
+  o.hidden=false; if($('#gmreto')) $('#gmreto').onclick=()=>retar(game,score); $('#gmagain').onclick=()=>{ closeModal(); openGame(game); };
 }
 
 /* Dibujos de los juegos (ChatGPT, recortados): fondos del pabellón, portero, jugador y balón.
@@ -1063,7 +1069,7 @@ function drawBallImg(g, img, x, y, r, rot){
   g.save(); g.translate(x,y); g.rotate(rot||0); g.drawImage(img,-r,-r,2*r,2*r); g.restore();
 }
 function openGame(game){
-  const G=GAMES[game];
+  const G=GAMES[game]; if(OPEN.on && !openLeft(game)) return renderOpen();
   const m=modal(`<div class="gm"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${G.name}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Cerrar</button></div>
     <div class="gmstage" id="gms"><canvas id="gmc"></canvas><div class="gmover" id="gmo" hidden></div></div>
     <p class="muted small center" style="margin:8px 0 0">${G.help}</p></div>`);
@@ -1072,7 +1078,10 @@ function openGame(game){
   cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; st.style.height=H+'px';
   const g=cv.getContext('2d'); g.scale(dpr,dpr);
   g.fillStyle='#1d1c1a'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.fillText('Cargando…',W/2,H/2);
-  Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana}[game])(g, cv, W, H, logos, spr, (score,secs)=>gameEnd(game,score,secs)));
+  Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => {
+    if(OPEN.on) cv.addEventListener('pointerdown', ()=>openStart(game), {once:true});
+    ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana}[game])(g, cv, W, H, logos, spr, (score,secs)=>gameEnd(game,score,secs));
+  });
 }
 
 /* Penaltis: cinco tiros contra un portero que cada vez acierta más */
@@ -1756,6 +1765,7 @@ async function aJuegos(b){
     const {error}=await sb.from('settings').upsert({key:'juegos',value:v}); if(error){ x.checked=!x.checked; throw error; }
     S.settings.juegos=v; toast((JUEGOS.find(j=>j[0]===x.dataset.g)||[])[1]+(x.checked?' activado':' desactivado'));
   }));
+  await aAbiertos(b);
   const {data:st}=await sb.from('settings').select('key,value').in('key',['reto','misiones']);
   const g=k=>((st||[]).find(x=>x.key===k)||{}).value||{}; const re=g('reto'), mi=g('misiones');
   b.insertAdjacentHTML('beforeend',`<div class="box"><h3>Misiones semanales</h3><p class="muted small">Tres misiones cada semana. Puntos por misión y extra por hacer las tres.</p>
