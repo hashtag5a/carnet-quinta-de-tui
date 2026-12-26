@@ -11,7 +11,7 @@ const CARNET_URL = 'https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed
    n: nombre · h: gancho sin reto · u: unidad (una, varias) · max: tope de la marca · di: frase del reto por WhatsApp · a: ayuda · ico: icono */
 const RETOS = {
   penaltis:{n:'Penaltis', ico:'porteria', max:5, u:['gol','goles'], h:'Cinco penaltis. Vas fallar.',
-    a:'Esvara o dedo desde o balón cara á portería. Canto máis rápido, máis alto. Cinco tiros.',
+    a:'Arrastra o dedo desde o balón cara á portería: a sombra marca onde vai. Canto máis longo, máis alto. Solta para tirar.',
     di:n=>n===0?'Fallei os cinco penaltis. Os cinco.':n>=5?'Metín os cinco penaltis.':`Metín ${n} de 5 penaltis.`},
   toques:{n:'Toques', ico:'toques', max:3000, u:['toque','toques'], h:'Que non che caia.',
     a:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.',
