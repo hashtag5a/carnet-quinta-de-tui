@@ -379,6 +379,7 @@ async function boot(){
   const st = hash.match(/^#(gol|calendario|aficionado|ruleta|navidad|loteria)$/); if(st) ssSet('qt_story', st[1]);
   if(hash==='#gestion') ssSet('qt_tab','admin');
   if(hash==='#juegos') ssSet('qt_tab','juegos');
+  if(hash==='#avisos') ssSet('qt_avisos','1');
   if(hash==='#cluber'){ssSet('qt_tab','admin'); ssSet('qt_atab','socios')}
   if(hash==='#tienda'){ssSet('qt_tab','admin'); ssSet('qt_atab','premios')}
   const inv = hash.match(/^#invita-(\d+)$/); if(inv) lsSet('qt_ref', inv[1]);
@@ -424,11 +425,13 @@ async function loadAll(){
   if(!S.cards.find(c=>c.id===S.cur)) S.cur = (S.cards[0]||{}).id;
   if(S.admin && ssGet('qt_tab')==='admin'){ssDel('qt_tab'); S.tab='admin'; const at=ssGet('qt_atab'); if(at){ssDel('qt_atab'); S.atab=at}}
   if(ssGet('qt_tab')==='juegos' && S.cards.length){ssDel('qt_tab'); S.tab='juegos'}
+  try{ S.avisos = S.cards.length ? await rpc('my_avisos_whatsapp',{}) : null }catch(e){ S.avisos = null }
   if(!S.cards.length && !S.admin) return renderAlta();
   if(!S.cards.length && S.admin && S.tab!=='admin') S.tab='admin';
   render();
   const code = sessionStorage.getItem('qt_code');
   if(code && cur()){sessionStorage.removeItem('qt_code'); doScan(code)}
+  if(ssGet('qt_avisos')){ssDel('qt_avisos'); if(S.cards.length && S.avisos!=null) waModal()}
 }
 
 /* ---------- login por código al email ---------- */
@@ -533,18 +536,36 @@ async function logout(){await sb.auth.signOut(); location.reload()}
 async function refreshCards(){S.cards = await rpc('my_cards')}
 
 /* ---------- Carnet ---------- */
-// Botón para guardar el WhatsApp del club en la agenda: sin él no llegan los avisos de la lista de difusión.
+// Avisos por WhatsApp: el socio los acepta con un botón y guarda el contacto del club
+// (sin el número en su agenda no le llegan los mensajes de la lista de difusión).
+const waNums = () => { const w = S.settings.whatsapp_club||{}; return [...new Set([].concat(w.telefonos||[], w.telefono||[]).map(t=>String(t).replace(/\D/g,'').slice(-9)).filter(t=>t.length===9))]; };
 function waClubBanner(c){
-  const t = ((S.settings.whatsapp_club||{}).telefono||'').replace(/\D/g,'');
-  if(c.status!=='activo' || t.length!==9 || lsGet('qt_wa_ok')===t) return '';
-  return `<div class="banner ok"><b>Guarda el WhatsApp del club.</b> Por ahí te avisamos de juegos nuevos, sorteos y la tienda. Si no lo tienes en la agenda, no te llega.
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="waSave('${t}')">Guardar contacto</button><button class="sec" onclick="lsSet('qt_wa_ok','${t}');render()">Ya lo tengo</button></div></div>`;
+  if(c.status!=='activo' || S.avisos==null) return '';
+  const n = waNums();
+  if(S.avisos===false){
+    if(lsGet('qt_wa_no')) return '';
+    return `<div class="banner ok"><b>Queres ser o primeiro en enterarte?</b> Avisámoste por WhatsApp das novidades do carnet. Só iso.
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="waAccept()">Si, quero</button><button class="sec" onclick="lsSet('qt_wa_no','1');render()">Agora non</button></div></div>`;
+  }
+  if(!n.length || lsGet('qt_wa_ok')===n.join(',')) return '';
+  return `<div class="banner ok"><b>Garda o WhatsApp do club.</b> Se non o tes na axenda, os avisos non che chegan.
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="waSave()">Gardar contacto</button><button class="sec" onclick="lsSet('qt_wa_ok','${n.join(',')}');render()">Xa o teño</button></div></div>`;
 }
-function waSave(t){
-  const vcf = 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;A Quinta de Tui Futsal;;;\r\nFN:A Quinta de Tui Futsal\r\nTEL;TYPE=CELL:+34'+t+'\r\nEND:VCARD\r\n';
+function waModal(){
+  closeModal();
+  const n = waNums();
+  if(S.avisos) return modal(`<h2>Xa estás dentro</h2><p>Serás dos primeiros en enterarte das novidades do carnet.</p>${n.length?`<p><b>Último paso:</b> garda o WhatsApp do club na túa axenda. Se non, os avisos non che chegan.</p><button class="full" onclick="waSave()">Gardar contacto</button>`:''}<button class="full sec mt" onclick="closeModal()">Ir ao meu carnet</button>`);
+  modal(`<h2>Queres ser o primeiro en enterarte?</h2><p>Cando haxa algo novo no carnet, avisámoste por WhatsApp. Sen grupos: ninguén ve o teu número e non che chega nada máis.</p><button class="full" onclick="waAccept()">Si, quero os avisos</button><button class="full sec mt" onclick="closeModal()">Agora non</button>`);
+}
+async function waAccept(){
+  try{ S.avisos = await rpc('my_avisos_whatsapp',{p_on:true}); }catch(e){ toast(e.message,true); return; }
+  waModal(); render();
+}
+function waSave(){
+  const n = waNums(); if(!n.length) return;
+  const vcf = 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;A Quinta de Tui Futsal;;;\r\nFN:A Quinta de Tui Futsal\r\n' + n.map(t=>'TEL;TYPE=CELL:+34'+t+'\r\n').join('') + 'END:VCARD\r\n';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([vcf],{type:'text/vcard'})); a.download = 'A-Quinta.vcf';
-  document.body.appendChild(a); a.click(); a.remove(); lsSet('qt_wa_ok',t); setTimeout(render,800);
-
+  document.body.appendChild(a); a.click(); a.remove(); lsSet('qt_wa_ok',n.join(',')); setTimeout(()=>{closeModal();render()},800);
 }
 async function viewCarnet(el, c){
   const pago = (S.settings.pago||{}).texto || 'El club te indicará cómo hacer el pago. En cuanto lo recibamos, tu carnet se activa.';

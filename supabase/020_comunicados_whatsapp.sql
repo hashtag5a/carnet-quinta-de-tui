@@ -63,3 +63,17 @@ begin
 end $$;
 revoke all on function admin_wa_difusion(text[], boolean) from public, anon;
 grant execute on function admin_wa_difusion(text[], boolean) to authenticated;
+
+-- El socio acepta (o deja de aceptar) los avisos por WhatsApp desde el carnet: vale para todos los carnets de su cuenta.
+create or replace function my_avisos_whatsapp(p_on boolean default null) returns boolean
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if auth.uid() is null then raise exception 'Entra en tu carnet'; end if;
+  if p_on is not null then
+    update members set consent_comms = p_on, consent_at = case when p_on then now() else consent_at end
+      where owner_id = auth.uid() and status <> 'baja';
+  end if;
+  return coalesce((select bool_or(consent_comms) from members where owner_id = auth.uid() and status <> 'baja'), false);
+end $$;
+revoke all on function my_avisos_whatsapp(boolean) from public, anon;
+grant execute on function my_avisos_whatsapp(boolean) to authenticated;
