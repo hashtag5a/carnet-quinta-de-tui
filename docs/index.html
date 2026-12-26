@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet Quinta">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -135,6 +137,25 @@ body{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
 .wheelbox svg{width:100%;height:100%;transition:transform 4.5s cubic-bezier(.17,.67,.12,1)}
 .wheelbox .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:24px solid var(--cream);z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 .big{font-family:var(--display);font-size:2.4rem;font-weight:600;text-align:center}
+/* Precio socio frente a precio sin carnet: el de socio manda */
+.pc{display:flex;align-items:stretch;gap:8px;margin:8px 0 4px}
+.pc .soc{flex:1.6;background:var(--okbg);border:2px solid var(--ok);border-radius:14px;padding:8px 12px;position:relative}
+.pc .soc span,.pc .pub span{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pc .soc span{color:var(--ok)}
+.pc .soc b{display:block;font-family:var(--display);font-size:2rem;line-height:1.05;font-weight:600;color:var(--ok)}
+.pc .pub{flex:1;border:1.5px dashed var(--line);border-radius:14px;padding:8px 10px;color:var(--muted);display:flex;flex-direction:column;justify-content:center}
+.pc .pub s{font-family:var(--display);font-size:1.25rem}
+.pc .aho{position:absolute;top:-10px;right:8px;font-style:normal;background:var(--ok);color:var(--okbg);border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.pc.sm .soc b{font-size:1.5rem}.pc.sm .pub s{font-size:1.05rem}
+/* Ficha de la tienda: nombre grande a todo el ancho, detalles en una línea oscura, botón abajo */
+.list li.shop{display:block}
+.shop .sh-top{display:flex;gap:10px;align-items:center}
+.shop .shimg{width:56px;height:56px;cursor:pointer}
+.shop .sh-name{font-family:var(--display);font-size:1.2rem;font-weight:600;line-height:1.15;letter-spacing:.01em}
+.shop .sh-desc{font-size:.84rem;color:var(--cream);opacity:.78;margin-top:2px;line-height:1.3}
+.shop .pc{margin:10px 0 6px}
+.shop .sh-foot{display:flex;gap:10px;align-items:center}
+.shop .sh-foot button{min-height:42px;padding:10px 16px}
 .goals{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0}
 .goals input{width:70px;text-align:center;font-size:1.6rem;font-weight:800}
 .modal{position:fixed;inset:0;background:rgba(20,16,10,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -153,6 +174,26 @@ video{width:100%;border-radius:12px;background:#000}
 .person{border:1px dashed var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .center{text-align:center}
 .mt{margin-top:12px}
+/* Botón «Instala la app» y guía de iPhone */
+.inst{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 34px 14px 16px;border-radius:18px;border:0;text-align:left;
+ background:linear-gradient(120deg,#FFE14D 0%,#FFC21A 55%,#FF9F1C 100%);color:#1B1300;font-family:"Barlow",sans-serif;letter-spacing:0;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #D98A00,0 12px 22px -10px rgba(217,138,0,.6);position:relative}
+.inst:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 #D98A00,0 4px 8px -6px rgba(217,138,0,.6)}
+.inst .ic{width:46px;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(120,70,0,.45)}
+.inst .ic svg{width:26px;height:26px;color:#E07B00}
+.inst .tx{flex:1;line-height:1.2}.inst .tx b{display:block;font-family:var(--display);font-weight:600;font-size:1.15rem;letter-spacing:.02em}
+.inst .tx span{font-size:.86rem;font-weight:500;opacity:.85}
+.inst .x{position:absolute;top:6px;right:8px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:#7A4E00;opacity:.75}
+.iosg{list-style:none;padding:0;margin:14px 0 6px;counter-reset:p}
+.iosg li{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(120deg,#FFF6CC,#FFE7B0);color:#1B1300;margin-bottom:10px;font-size:.98rem;line-height:1.35}
+.iosg li:before{counter-increment:p;content:counter(p);width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#FF9F1C;color:#fff;font-family:var(--display);font-weight:600;font-size:1.1rem}
+.iosg .k{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:28px;height:26px;padding:0 6px;border-radius:8px;background:#fff;color:#0A84FF;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.18);margin:0 2px}
+.iosg .k svg{width:18px;height:18px}
+.iosarrow{position:fixed;right:14px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:60;color:#FFC21A;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));animation:iosb 1s ease-in-out infinite;pointer-events:none}
+.iosarrow.top{bottom:auto;top:calc(8px + env(safe-area-inset-top));animation-name:iost}
+.iosarrow svg{width:46px;height:46px}
+@keyframes iosb{50%{transform:translateY(10px)}}@keyframes iost{50%{transform:translateY(-10px)}}
+
 .modal .in.wide{max-width:520px}
 .pz h2{font-size:1.3rem}
 .pzbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin:12px 0;font-size:.9rem;color:var(--muted)}
@@ -245,6 +286,7 @@ const ICO = {
   partidos:'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5l3.2 2.3-1.2 3.8h-4l-1.2-3.8zM12 3.5v4M15.2 9.8l3.9-1.3M14 13.6l2.4 3.3M10 13.6l-2.4 3.3M8.8 9.8l-3.9-1.3',
   juegos:'M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5v2a2.5 2.5 0 0 0 0 5v2A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-2a2.5 2.5 0 0 0 0-5zM14 7.5v1.5M14 11.2v1.6M14 15v1.5',
   comercios:'M4 10v9h16v-9M3 9.5l1.8-5h14.4l1.8 5c0 1.4-1.2 2.5-2.75 2.5S15.5 10.9 15.5 9.5c0 1.4-1.2 2.5-2.75 2.5h-1.5c-1.55 0-2.75-1.1-2.75-2.5 0 1.4-1.2 2.5-2.75 2.5S3 10.9 3 9.5zM10 19v-4.5h4V19',
+  tienda:'M5 8.5h14l-1.2 11H6.2zM9 8.5V7a3 3 0 0 1 6 0v1.5',
   puntos:'M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z',
   admin:'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-1.7 1l-.3 2h-4l-.3-2a7 7 0 0 1-1.7-1l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-3L3.2 9.3l2-3.4 1.9.7a7 7 0 0 1 1.7-1l.3-2h4l.3 2a7 7 0 0 1 1.7 1l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 3z',
   porteria:'M2.5 18.5V6.5h19v12M5.5 9.5h13v9M5.5 12.5h13M5.5 15.5h13M9 9.5v9M12 9.5v9M15 9.5v9',
@@ -267,6 +309,64 @@ function toggleTheme(){
   const dark = document.documentElement.dataset.theme !== 'dark';
   if(dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
   lsSet('qt_theme', dark ? 'dark' : 'light'); paintTheme();
+}
+
+/* ---------- Instalar la app (Android: aviso nativo; iPhone: guía de dos pasos) ---------- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toast('¡Listo! Ya tienes el carnet en tu pantalla de inicio'); });
+const UA = navigator.userAgent;
+const isIPad = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isIOS = /iPhone|iPod/.test(UA) || isIPad;
+const isAndroid = /Android/i.test(UA);
+const inAppBrowser = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Telegram|WhatsApp|MicroMessenger|TikTok|musical_ly|GSA\//i.test(UA);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function canShowInstall(){
+  if(isStandalone()) return false;
+  const h = +(lsGet('qt_install_hide')||0); if(h && Date.now() < h) return false;
+  return !!installEvt || isIOS || isAndroid;
+}
+function installBtnHTML(){
+  return `<div id="instslot">${canShowInstall()?`<button class="inst" onclick="doInstall()"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg></span><span class="tx"><b>Instala la app</b><span>Tu carnet en la pantalla del móvil, a un toque</span></span><span class="x" role="button" aria-label="Ahora no" onclick="event.stopPropagation();hideInstall()">✕</span></button>`:''}</div>`;
+}
+function paintInstall(){ const s=$('#instslot'); if(s) s.outerHTML = installBtnHTML(); }
+function hideInstall(){ lsSet('qt_install_hide', String(Date.now()+14*864e5)); paintInstall(); }
+async function doInstall(){
+  if(installEvt){
+    const e = installEvt; installEvt = null;
+    e.prompt(); await e.userChoice.catch(()=>null);
+    paintInstall(); return;
+  }
+  if(isIOS) return iosGuide();
+  androidGuide();
+}
+const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M7 10H5.5v11h13V10H17"/></svg>';
+const ADD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+function iosGuide(){
+  const isSafari = /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA) && !inAppBrowser;
+  const pre = inAppBrowser ? `<li><span>Abre este enlace en <b>Safari</b>: desde aquí el iPhone no deja instalarla. Copia el enlace y pégalo en Safari.</span></li>` : '';
+  const m = modal(`<h2>Instala la app en tu ${isIPad?'iPad':'iPhone'}</h2><p class="muted small">Apple no deja hacerlo con un botón. Son dos toques:</p>
+   <ol class="iosg">${pre}
+    <li><span>Toca <span class="k">···</span> o <span class="k">${SHARE_SVG}</span> ${isIPad?'arriba':'abajo'} y luego <b>Compartir</b>.</span></li>
+    <li><span>Baja y toca <span class="k">${ADD_SVG}</span> <b>Añadir a pantalla de inicio</b>. Después, <b>Añadir</b>.</span></li>
+   </ol>
+   ${inAppBrowser?`<button class="sec full" onclick="copy(APP_URL)">Copiar el enlace</button>`:''}
+   <button class="full mt" onclick="closeModal()">Entendido</button>`);
+  if(isSafari){
+    const a = document.createElement('div'); a.className = 'iosarrow' + (isIPad ? ' top' : '');
+    a.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${isIPad?'M12 3l7 8h-4.5v9h-5v-9H5z':'M12 21l7-8h-4.5V4h-5v9H5z'}"/></svg>`;
+    m.appendChild(a);
+  }
+}
+function androidGuide(){
+  modal(`<h2>Instala la app</h2><p class="muted small">Tu móvil no ha sacado el aviso automático. Hazlo a mano, son dos toques:</p>
+   <ol class="iosg">
+    ${inAppBrowser?`<li><span>Abre este enlace en <b>Chrome</b>: menú <span class="k">⋮</span> y «Abrir en el navegador».</span></li>`:''}
+    <li><span>Toca el menú <span class="k">⋮</span> arriba a la derecha.</span></li>
+    <li><span>Toca <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</span></li>
+   </ol>
+   <p class="muted small">Si ya la tienes instalada, búscala en el móvil como «Carnet Quinta».</p>
+   <button class="full mt" onclick="closeModal()">Entendido</button>`);
 }
 
 /* ---------- arranque ---------- */
@@ -341,6 +441,7 @@ function renderLogin(){
   <button class="full mt" id="b1">Enviarme el código</button>
   <div id="step2" style="display:none"><label>Código que te ha llegado</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
   <button class="full mt" id="b2">Entrar</button><p class="muted small">¿No te llega? Mira en spam o promociones.</p></div></div>
+  ${installBtnHTML()}
   <p class="center"><a class="muted small" href="#comercio" onclick="setTimeout(boot)">¿Tienes un comercio? Únete al carnet</a></p></div>`;
   $('#b1').onclick = () => guard(async()=>{
     const email=$('#em').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Revisa el email');
@@ -415,12 +516,12 @@ async function renderAlta(extra){
 /* ---------- estructura principal ---------- */
 function render(){
   const c = cur();
-  const tabs = [['carnet','Carnet'],['partidos','Partidos'],['juegos','Juegos'],['comercios','Comercios'],['puntos','Puntos']];
+  const tabs = [['carnet','Carnet'],['partidos','Partidos'],['juegos','Juegos'],['comercios','Comercios'],['puntos','Tienda','tienda']];
   if(S.admin) tabs.push(['admin','Gestión']);
   app.innerHTML = `<div class="top"><img src="escudo.jpg" alt=""><div class="t">QUINTA DE TUI<br><span class="muted small">Carnet de socio</span></div>
     ${S.cards.length>1?`<select id="sel">${S.cards.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.first_name)}</option>`).join('')}</select>`:''}</div>
     <div class="wrap" id="main"></div>
-    <nav class="nav" aria-label="Secciones">${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}><span class="pill">${svg(t[0])}</span>${t[1]}</button>`).join('')}</nav>`;
+    <nav class="nav" aria-label="Secciones">${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}><span class="pill">${svg(t[2]||t[0])}</span>${t[1]}</button>`).join('')}</nav>`;
   if($('#sel')) $('#sel').onchange = e => {S.cur=e.target.value; render()};
   document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render();scrollTo(0,0)});
   const v = {carnet:viewCarnet,partidos:viewPartidos,juegos:viewJuegos,comercios:viewComercios,puntos:viewPuntos,admin:viewAdmin}[S.tab];
@@ -465,6 +566,7 @@ async function viewCarnet(el, c){
   ${c.gift_code?`<div class="banner ${[0,1].includes(new Date().getMonth())?'warn':'ok'}"><b>Este carnet es un regalo para ${esc(c.first_name)}.</b> Todavía no lo ha abierto.${c.status==='activo'?'':' Se activará cuando recibamos el pago.'}<br><button class="mt" onclick="printGift('${c.id}')">🎁 Tarjeta regalo para imprimir</button>${[0,1].includes(new Date().getMonth())?'<br><span class="small">Recuérdale que lo abra: solo tiene que escanear el QR de la tarjeta.</span>':''}</div>`:''}
   ${c.shareable?`<button class="sec full" style="margin-bottom:12px" onclick="shareCard('${c.id}')">${svg('familia')}Pasar este carnet al móvil de ${esc(c.first_name)}</button>${c.transfer_code?'<p class="muted small center" style="margin-top:-6px">Enlace preparado: todavía no lo ha abierto.</p>':''}`:''}
   ${c.status==='activo'?`<button class="sec full" style="margin-bottom:12px" onclick="window.open('https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468','_blank','noopener')">${svg('familia')}Dar de alta familiares · 6 € cada uno</button>`:''}
+  ${installBtnHTML()}
   <div class="homebtns">
    <button class="sec hb" onclick="goTab('puntos')"><span class="ico">${svg('puntos')}</span>Canjear puntos</button>
    <button class="sec hb" onclick="openFamilia()"><span class="ico">${svg('familia')}</span>Carnet familiar</button>
@@ -1292,24 +1394,28 @@ async function viewComercios(el){
 
 /* ---------- Puntos y tienda ---------- */
 const eur = n => (+n).toFixed(2).replace('.',',')+' €';
+// Bloque de precio: socio grande y en verde, sin carnet tachado al lado
+const priceCmp = (soc, pub, sm) => +pub > +soc
+  ? `<div class="pc${sm?' sm':''}"><div class="soc"><span>Precio socio</span><b>${eur(soc)}</b><em class="aho">AHORRAS ${eur(pub-soc)}</em></div><div class="pub"><span>Sin carnet</span><s>${eur(pub)}</s></div></div>`
+  : `<div class="pc${sm?' sm':''}"><div class="soc"><span>Precio socio</span><b>${eur(soc)}</b></div></div>`;
 const fmtPts = n => (+n).toLocaleString('es-ES');
 async function viewPuntos(el, c){
   const [pz, led, rd] = await Promise.all([
     sb.from('prizes').select('id,name,description,cost_points,price_eur,price_public,card_url,stock,sponsor,image_url').eq('active',true).order('cost_points'),
     sb.from('points_ledger').select('delta,reason,created_at').eq('member_id',c.id).order('created_at',{ascending:false}).limit(40),
-    sb.from('redemptions').select('id,status,created_at,points_used,euros,paid,pay_method,token,prizes(name)').eq('member_id',c.id).neq('status','anulado').order('created_at',{ascending:false}).limit(20)]);
+    sb.from('redemptions').select('id,status,created_at,points_used,euros,paid,pay_method,token,prizes(name,price_public)').eq('member_id',c.id).neq('status','anulado').order('created_at',{ascending:false}).limit(20)]);
   S.shop = pz.data||[];
   const st = r => r.status==='entregado'?['activo','ENTREGADO']:r.paid?['activo','PAGADO · RECOGER']:r.pay_method==='tarjeta'?['pendiente','PAGAR '+eur(r.euros)+' CON TARJETA']:r.pay_method==='efectivo'?['pendiente',eur(r.euros)+' EN EFECTIVO']:['pendiente','ELEGIR CÓMO PAGAR'];
   el.innerHTML = `<div class="box center"><div class="muted">Tienes</div><div class="big">${fmtPts(c.points)}</div><div class="muted">puntos</div><button class="link mt" onclick="showVentajas()">Ver todas tus ventajas de socio</button></div>
    <div id="lotbox"></div>
    <div class="box"><h3>Tienda</h3><p class="muted small">Precio especial por tener el carnet. Paga con tarjeta o en efectivo; con puntos te sale más barato (en efectivo) o gratis. Se recoge en el pabellón cualquier día de entrenamiento.</p>
-   ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li>${p.image_url?`<div class="shimg" onclick="orderModal(${p.id})"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>`:''}<div class="grow"><b>${esc(p.name)}</b>${p.sponsor?` <span class="muted small">· ${esc(p.sponsor)}</span>`:''}
-     ${p.description?`<div class="muted small">${esc(p.description)}</div>`:''}
-     <div class="small">${p.price_eur!=null?`${p.price_public>p.price_eur?`<div>No socio: <s>${eur(p.price_public)}</s></div><div style="font-size:1.1rem">Socio: <b>${eur(p.price_eur)}</b> <span class="tag activo">AHORRAS ${eur(p.price_public-p.price_eur)}</span></div><div class="muted">o ${fmtPts(p.cost_points)} pts</div>`:`<b>${eur(p.price_eur)}</b> · o ${fmtPts(p.cost_points)} pts`}`:`${fmtPts(p.cost_points)} pts · solo con puntos`}</div>
-     ${c.status==='activo'?`<div class="small"><b>${p.price_eur!=null?(c.points>=p.cost_points?'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ${eur(Math.ceil((p.cost_points-c.points)/50)/2)} en efectivo`):(c.points>=p.cost_points?'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}
-     ${p.stock!=null?`<div class="muted small">Quedan ${p.stock}</div>`:''}</div>
-     <button style="flex:0;white-space:nowrap" ${c.status!=='activo'||p.stock===0||(p.price_eur==null&&c.points<p.cost_points)?'disabled':''} onclick="orderModal(${p.id})">Lo quiero</button></li>`).join('')}</ul>`:'<p class="muted small">Pronto habrá productos.</p>'}</div>
-   ${(rd.data||[]).length?`<div class="box"><h3>Tus pedidos</h3><ul class="list small">${rd.data.map(r=>{const t=st(r);return `<li><div class="grow">${esc(r.prizes?.name)}<div class="muted small">${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''}</div>${r.status==='pendiente'&&!r.paid?`<a class="small" href="pedido/?t=${r.token}">${r.pay_method?'Ver o cambiar el pago':'Elegir cómo pagar'}</a>`:''}</div><span class="tag ${t[0]}">${t[1]}</span></li>`}).join('')}</ul><p class="muted small">Se recogen en el pabellón cualquier día de entrenamiento, enseñando tu carnet. Si pagas en efectivo, se lo das al entrenador allí.</p></div>`:''}
+   ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li class="shop"><div class="sh-top">${p.image_url?`<div class="shimg" onclick="orderModal(${p.id})"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>`:''}<div class="grow"><div class="sh-name">${esc(p.name)}</div>
+     ${p.description||p.sponsor?`<div class="sh-desc">${esc(p.description||'')}${p.description&&p.sponsor?' · ':''}${p.sponsor?esc(p.sponsor):''}</div>`:''}</div></div>
+     ${p.price_eur!=null?priceCmp(p.price_eur,p.price_public,1):''}
+     <div class="sh-foot"><div class="grow small">${p.price_eur!=null?`<span class="muted small">o ${fmtPts(p.cost_points)} pts${p.stock!=null?` · quedan ${p.stock}`:''}</span>`:`<span>${fmtPts(p.cost_points)} pts · solo con puntos${p.stock!=null?` · quedan ${p.stock}`:''}</span>`}
+     ${c.status!=='activo'&&p.price_eur!=null?`<div><b>Activa tu carnet para comprarlo a precio socio.</b></div>`:''}${c.status==='activo'?`<div><b>${p.price_eur!=null?(c.points>=p.cost_points?'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ${eur(Math.ceil((p.cost_points-c.points)/50)/2)} en efectivo`):(c.points>=p.cost_points?'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}</div>
+     <button style="flex:0;white-space:nowrap" ${c.status!=='activo'||p.stock===0||(p.price_eur==null&&c.points<p.cost_points)?'disabled':''} onclick="orderModal(${p.id})">Lo quiero</button></div></li>`).join('')}</ul>`:'<p class="muted small">Pronto habrá productos.</p>'}</div>
+   ${(rd.data||[]).length?`<div class="box"><h3>Tus pedidos</h3><ul class="list small">${rd.data.map(r=>{const t=st(r);return `<li><div class="grow">${esc(r.prizes?.name)}<div class="muted small">${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''}${r.prizes?.price_public>+r.euros?` <span style="color:var(--ok);font-weight:700">· ahorras ${eur(r.prizes.price_public-r.euros)} por ser socio</span>`:''}</div>${r.status==='pendiente'&&!r.paid?`<a class="small" href="pedido/?t=${r.token}">${r.pay_method?'Ver o cambiar el pago':'Elegir cómo pagar'}</a>`:''}</div><span class="tag ${t[0]}">${t[1]}</span></li>`}).join('')}</ul><p class="muted small">Se recogen en el pabellón cualquier día de entrenamiento, enseñando tu carnet. Si pagas en efectivo, se lo das al entrenador allí.</p></div>`:''}
    <div class="box"><h3>Movimientos</h3>${(led.data||[]).length?`<ul class="list small">${led.data.map(l=>`<li><div class="grow">${esc(l.reason)}<div class="muted small">${fmtDate(l.created_at)}</div></div><b>${l.delta>0?'+':''}${l.delta}</b></li>`).join('')}</ul>`:'<p class="muted small">Aún no tienes movimientos. ¡Tira de la ruleta!</p>'}</div>`;
   loadLotBox();
 }
@@ -1318,7 +1424,7 @@ function orderModal(id){
   const onlyPts=p.price_eur==null, card=!onlyPts&&!!p.card_url, mn=p.cost_points%50;
   // efectivo en múltiplos de 0,50 €: los puntos van de 50 en 50
   const max=c.points>=p.cost_points?p.cost_points:Math.max(0,p.cost_points-Math.ceil((p.cost_points-c.points)/50)*50);
-  const precio=onlyPts?'':`<div class="small">${p.price_public>p.price_eur?`<div>Precio no socio: <s>${eur(p.price_public)}</s></div><div style="font-size:1.15rem">Precio socio: <b>${eur(p.price_eur)}</b> <span class="tag activo">AHORRAS ${eur(p.price_public-p.price_eur)}</span></div>`:`<b>${eur(p.price_eur)}</b>`}</div>`;
+  const precio=onlyPts?'':priceCmp(p.price_eur,p.price_public);
   modal(`${p.image_url?`<div class="big-img"><img src="${esc(p.image_url)}" alt=""></div>`:''}<h2>${esc(p.name)}</h2>${p.description?`<p class="muted small">${esc(p.description)}</p>`:''}
    ${onlyPts?`<p>Por <b>${fmtPts(p.cost_points)} puntos</b>.</p>`:`${precio}
    <div class="row mt" id="opm">${card?`<button class="sec" data-m="tarjeta">💳 Con tarjeta</button>`:''}<button class="sec" data-m="efectivo">💶 En efectivo</button></div>
@@ -1331,9 +1437,11 @@ function orderModal(id){
     document.querySelectorAll('#opm button').forEach(b=>b.className=b.dataset.m===met?'':'sec');
     $('#opc').style.display=met==='efectivo'?'':'none';
     if(!met){$('#ope').textContent='';$('#opn').textContent='';return}
-    if(met==='tarjeta'){$('#ope').textContent='Pagas '+eur(p.price_eur);$('#opn').textContent='Te llevamos a Cluber para pagar con tarjeta. Se entrega en el pabellón cualquier día de entrenamiento.';$('#ook').textContent='Pagar con tarjeta';$('#ook').disabled=false;return}
+    // lo que paga y, debajo en verde, lo que se ahorra frente al precio sin carnet
+    const pay=(t,e)=>{$('#ope').innerHTML=esc(t)+(p.price_public>e?`<div class="small" style="color:var(--ok);font-family:inherit">Sin carnet pagarías ${eur(p.price_public)}: ahorras ${eur(p.price_public-e)}</div>`:'')};
+    if(met==='tarjeta'){pay('Pagas '+eur(p.price_eur),p.price_eur);$('#opn').textContent='Te llevamos a Cluber para pagar con tarjeta. Se entrega en el pabellón cualquier día de entrenamiento.';$('#ook').textContent='Pagar con tarjeta';$('#ook').disabled=false;return}
     const v=+$('#op').value, e=(p.cost_points-v)/100;
-    $('#opv').textContent=fmtPts(v)+' puntos'+(v?' = −'+eur(v/100)+' del precio socio':''); $('#ope').textContent=e>0?'Pagas '+eur(e):'¡Gratis!';
+    $('#opv').textContent=fmtPts(v)+' puntos'+(v?' = −'+eur(v/100)+' del precio socio':''); pay(e>0?'Pagas '+eur(e):'¡Gratis!',e);
     $('#opn').textContent=e>0?'Se paga al entrenador en el pabellón, cualquier día de entrenamiento, y te la da en el momento.':'Se recoge en el pabellón cualquier día de entrenamiento.';
     $('#ook').textContent=e>0?'Pedir (pago en efectivo)':'Canjear'; $('#ook').disabled=false};
   if(!onlyPts){$('#op').oninput=upd; document.querySelectorAll('#opm button').forEach(b=>b.onclick=()=>{met=b.dataset.m;upd()}); upd()}
@@ -1345,8 +1453,8 @@ function orderModal(id){
         const r=await rpc('shop_order',{p_member:c.id,p_prize:id,p_points:onlyPts?p.cost_points:met==='tarjeta'?0:+$('#op').value,p_method:met});
         closeModal();
         if(met==='tarjeta'&&r.card_url){ if(w) w.location.href=r.card_url;
-          modal(`<div class="center"><h2>¡${esc(p.name)} apartada!</h2><p>Paga <b>${eur(r.euros)}</b> con tarjeta en Cluber.</p>${w?'':`<a class="full" style="display:block;text-align:center;padding:12px;font-weight:700" href="${esc(r.card_url)}" target="_blank" rel="noopener">Ir a pagar con tarjeta</a>`}<p class="small">Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya. Se entrega en el pabellón cualquier día de entrenamiento.</p><p class="small"><a href="pedido/?t=${r.token}">Si no se abrió Cluber, pulsa aquí</a></p><button class="full" onclick="closeModal()">Vale</button></div>`);
-        } else modal(`<div class="center"><h2>¡Pedido hecho!</h2>${+r.euros?`<p>Te queda por pagar <b>${eur(r.euros)}</b> en efectivo.</p><p class="small">Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento. Enseña tu carnet.</p>`:'<p>Es gratis con tus puntos.</p><p class="small">Se recoge en el pabellón cualquier día de entrenamiento, enseñando tu carnet.</p>'}<button class="full" onclick="closeModal()">Vale</button></div>`);
+          modal(`<div class="center"><h2>¡${esc(p.name)} apartada!</h2><p>Paga <b>${eur(r.euros)}</b> con tarjeta en Cluber.</p>${p.price_public>r.euros?`<p class="small" style="color:var(--ok)"><b>Por ser socio te ahorras ${eur(p.price_public-r.euros)}</b> (sin carnet, ${eur(p.price_public)}).</p>`:''}${w?'':`<a class="full" style="display:block;text-align:center;padding:12px;font-weight:700" href="${esc(r.card_url)}" target="_blank" rel="noopener">Ir a pagar con tarjeta</a>`}<p class="small">Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya. Se entrega en el pabellón cualquier día de entrenamiento.</p><p class="small"><a href="pedido/?t=${r.token}">Si no se abrió Cluber, pulsa aquí</a></p><button class="full" onclick="closeModal()">Vale</button></div>`);
+        } else modal(`<div class="center"><h2>¡Pedido hecho!</h2>${p.price_public>+r.euros?`<p class="small" style="color:var(--ok)"><b>Por ser socio te ahorras ${eur(p.price_public-r.euros)}</b> (sin carnet, ${eur(p.price_public)}).</p>`:''}${+r.euros?`<p>Te queda por pagar <b>${eur(r.euros)}</b> en efectivo.</p><p class="small">Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento. Enseña tu carnet.</p>`:'<p>Es gratis con tus puntos.</p><p class="small">Se recoge en el pabellón cualquier día de entrenamiento, enseñando tu carnet.</p>'}<button class="full" onclick="closeModal()">Vale</button></div>`);
       }catch(e){ if(w) w.close(); throw e }
       await refreshCards(); render();
     });

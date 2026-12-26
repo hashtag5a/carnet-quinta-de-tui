@@ -23,9 +23,15 @@ header b{font:600 18px Oswald,sans-serif;letter-spacing:.02em}
 .foto{border-radius:16px;overflow:hidden;background:#F4EEDF;aspect-ratio:1/1;margin:-4px -4px 14px}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
 h1{font:600 clamp(28px,8vw,36px)/1.05 Oswald,sans-serif;margin:0 0 6px}
-.precio{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
-.precio .socio{font:600 34px Oswald,sans-serif;color:#C2410C}
-.precio s{color:#8A7F6E}
+/* Precio socio grande y en verde; sin carnet tachado al lado */
+.pc{display:flex;align-items:stretch;gap:10px;margin:14px 0 6px}
+.pc .soc{flex:1.6;background:#E0F2E9;border:2px solid #34A36B;border-radius:16px;padding:10px 14px;position:relative}
+.pc .soc span,.pc .pub span{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pc .soc span{color:#166534}
+.pc .soc b{display:block;font:600 40px/1.05 Oswald,sans-serif;color:#166534}
+.pc .pub{flex:1;border:1.5px dashed #C9BFAE;border-radius:16px;padding:10px 12px;color:#6B6253;display:flex;flex-direction:column;justify-content:center}
+.pc .pub s{font:600 24px Oswald,sans-serif}
+.pc .aho{position:absolute;top:-11px;right:10px;background:#166534;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;font-style:normal;letter-spacing:.04em}
 .muted{color:#6B6253}.small{font-size:15px}
 .opciones{display:grid;gap:12px;margin-top:18px}
 button,.cta{font:600 19px Oswald,sans-serif;letter-spacing:.02em;border:0;border-radius:16px;min-height:58px;padding:10px 18px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;color:#1E1A14}
@@ -56,8 +62,11 @@ let O = null;
 
 function render(msg){
   if (!O){ el.innerHTML = `<h1>No encuentro este pedido</h1><p class="muted">Revisa el enlace o escríbenos por WhatsApp.</p>`; return; }
-  const precio = `${O.price_public > O.euros ? `<p class="small muted" style="margin:6px 0 0">Precio no socio: <s>${eur(O.price_public)}</s></p>` : ''}<div class="precio"><span class="socio">${eur(O.euros)}</span><span class="small">precio socio</span>${O.price_public > O.euros ? `<span style="background:#E0F2E9;color:#166534;border-radius:999px;padding:2px 10px;font-weight:700" class="small">Ahorras ${eur(O.price_public - O.euros)}</span>` : ''}</div>
+  // precio socio (o lo que paga tras los puntos) frente al precio sin carnet
+  const soc = O.price_eur != null ? Math.min(+O.price_eur, +O.euros) : +O.euros, pub = +O.price_public || 0;
+  const precio = `<div class="pc"><div class="soc"><span>${O.points_used ? 'Tu precio con puntos' : 'Precio socio'}</span><b>${eur(soc)}</b>${pub > soc ? `<em class="aho">AHORRAS ${eur(pub - soc)}</em>` : ''}</div>${pub > soc ? `<div class="pub"><span>Sin carnet</span><s>${eur(pub)}</s></div>` : ''}</div>
     <p class="small muted">${O.points_used ? `Ya descontados ${O.points_used.toLocaleString('es-ES')} puntos. ` : ''}Precio por tener el carnet #EuSonDeAQuinta.</p>`;
+  const ahorro = pub > soc ? `<p class="small" style="color:#166534;margin:10px 0 0"><b>Por ser socio te ahorraste ${eur(pub - soc)}</b> (sin carnet, ${eur(pub)}).</p>` : '';
   let cuerpo;
   if (O.status === 'entregado') cuerpo = `<div class="estado ok"><b>¡Entregado!</b> Ya lo tienes.</div>`;
   else if (O.status === 'anulado') cuerpo = `<div class="estado err">Este pedido está anulado.</div>`;
@@ -69,7 +78,7 @@ function render(msg){
   else cuerpo = `<p style="margin:16px 0 0"><b>¿Cómo quieres pagar?</b></p>
     <div class="opciones">${O.tarjeta ? `<button class="tarjeta" data-m="tarjeta">💳 Con tarjeta</button>` : ''}<button class="efectivo" data-m="efectivo">💶 En efectivo, en el pabellón</button></div>${ENTREGA}`;
   el.innerHTML = `${O.image_url ? `<div class="foto"><img src="${esc(O.image_url)}" alt=""></div>` : ''}
-    <p class="muted small" style="margin:0 0 4px">Pedido de ${esc(O.nombre)}</p><h1>${esc(O.prize)}</h1>${O.status === 'pendiente' && !O.paid ? precio : ''}${cuerpo}
+    <p class="muted small" style="margin:0 0 4px">Pedido de ${esc(O.nombre)}</p><h1>${esc(O.prize)}</h1>${O.status === 'pendiente' && !O.paid ? precio : O.status !== 'anulado' ? ahorro : ''}${cuerpo}
     ${msg ? `<div class="estado err small">${esc(msg)}</div>` : ''}`;
   el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => elegir(b.dataset.m));
 }
