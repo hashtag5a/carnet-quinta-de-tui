@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="es">
+<html lang="gl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Carnet Quinta de Tui Futsal</title>
+<title>Carné Quinta de Tui Futsal</title>
 <meta name="theme-color" content="#EEE7D6">
-<meta name="description" content="Hazte socio de la Quinta de Tui Futsal: descuentos en Tui, calendario de tu equipo, juegos y premios.">
-<meta property="og:title" content="Carnet de socio · Quinta de Tui Futsal">
-<meta property="og:description" content="Hazte socio en un minuto. Descuentos en Tui, el calendario de tu equipo, juegos y premios. #EUSONDEAQUINTA">
+<meta name="description" content="Faite socio da Quinta de Tui Futsal: descontos en Tui, calendario do teu equipo, xogos e premios.">
+<meta property="og:title" content="Carné de socio · Quinta de Tui Futsal">
+<meta property="og:description" content="Faite socio nun minuto. Descontos en Tui, o calendario do teu equipo, xogos e premios. #EUSONDEAQUINTA">
 <meta property="og:image" content="https://hashtag5a.github.io/carnet-quinta-de-tui/escudo.jpg">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,12 +15,13 @@
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Carnet Quinta">
+<meta name="apple-mobile-web-app-title" content="Carné Quinta">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('qt_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script src="config.js"></script>
+<script src="galego.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -253,7 +254,7 @@ input[type=range]{accent-color:#1a1a1a;width:100%}
 <body>
 <div id="app"><div class="wrap hero"><img src="escudo.jpg" alt=""><p class="muted">Cargando…</p></div></div>
 <div id="toast"></div>
-<button id="themebtn" type="button" aria-label="Cambiar entre modo claro y oscuro" onclick="toggleTheme()"></button>
+<button id="themebtn" type="button" aria-label="Cambiar entre modo claro e escuro" onclick="toggleTheme()"></button>
 <script>
 'use strict';
 const CFG = window.QT_CONFIG;
@@ -267,14 +268,14 @@ const S = {user:null, cards:[], cur:null, teams:[], admin:false, tab:'carnet', a
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg, err){const t=$('#toast');t.textContent=msg;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500)}
 async function rpc(fn, args){const {data,error}=await sb.rpc(fn,args||{}); if(error) throw new Error(cleanErr(error.message)); return data}
-function cleanErr(m){return (m||'Error').replace(/^.*?ERROR:\s*/,'')}
-async function guard(fn){try{return await fn()}catch(e){toast(e.message||String(e),true)}}
-const fmtDate = d => new Date(d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Madrid'});
+function cleanErr(m){return gl((m||'Erro').replace(/^.*?ERROR:\s*/,''))}
+async function guard(fn){try{return await fn()}catch(e){toast(gl(e.message||String(e)),true)}}
+const fmtDate = d => glDia(d);
 const fmtTime = d => new Date(d).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
-const fmtDay = d => d ? new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}) : '';
+const fmtDay = d => d ? glDataLonga(d) : '';
 function qrImg(text, cell){const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(cell||6,2)}
 const cur = () => S.cards.find(c => c.id === S.cur) || S.cards[0];
-const statusTxt = s => ({activo:'ACTIVO',pendiente:'PENDIENTE DE PAGO',caducado:'CADUCADO',baja:'BAJA'}[s]||s);
+const statusTxt = s => ({activo:'ACTIVO',pendiente:'PENDENTE DE PAGAMENTO',caducado:'CADUCADO',baja:'BAIXA'}[s]||s);
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="in">'+html+'</div>';m.addEventListener('click',e=>{if(e.target===m)closeModal()});document.body.appendChild(m);return m}
 function closeModal(){stopScan();document.querySelectorAll('.modal').forEach(m=>m.remove())}
 
@@ -314,7 +315,7 @@ function toggleTheme(){
 /* ---------- Instalar la app (Android: aviso nativo; iPhone: guía de dos pasos) ---------- */
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
-window.addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toast('¡Listo! Ya tienes el carnet en tu pantalla de inicio'); });
+window.addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toast('Listo! Xa tes o carné na túa pantalla de inicio'); });
 const UA = navigator.userAgent;
 const isIPad = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const isIOS = /iPhone|iPod/.test(UA) || isIPad;
@@ -327,7 +328,7 @@ function canShowInstall(){
   return !!installEvt || isIOS || isAndroid;
 }
 function installBtnHTML(){
-  return `<div id="instslot">${canShowInstall()?`<button class="inst" onclick="doInstall()"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg></span><span class="tx"><b>Instala la app</b><span>Tu carnet en la pantalla del móvil, a un toque</span></span><span class="x" role="button" aria-label="Ahora no" onclick="event.stopPropagation();hideInstall()">✕</span></button>`:''}</div>`;
+  return `<div id="instslot">${canShowInstall()?`<button class="inst" onclick="doInstall()"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg></span><span class="tx"><b>Instala a app</b><span>O teu carné na pantalla do móbil, a un toque</span></span><span class="x" role="button" aria-label="Agora non" onclick="event.stopPropagation();hideInstall()">✕</span></button>`:''}</div>`;
 }
 function paintInstall(){ const s=$('#instslot'); if(s) s.outerHTML = installBtnHTML(); }
 function hideInstall(){ lsSet('qt_install_hide', String(Date.now()+14*864e5)); paintInstall(); }
@@ -344,13 +345,13 @@ const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ADD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
 function iosGuide(){
   const isSafari = /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA) && !inAppBrowser;
-  const pre = inAppBrowser ? `<li><span>Abre este enlace en <b>Safari</b>: desde aquí el iPhone no deja instalarla. Copia el enlace y pégalo en Safari.</span></li>` : '';
-  const m = modal(`<h2>Instala la app en tu ${isIPad?'iPad':'iPhone'}</h2><p class="muted small">Apple no deja hacerlo con un botón. Son dos toques:</p>
+  const pre = inAppBrowser ? `<li><span>Abre esta ligazón en <b>Safari</b>: desde aquí o iPhone non deixa instalala. Copia a ligazón e pégaa en Safari.</span></li>` : '';
+  const m = modal(`<h2>Instala a app no teu ${isIPad?'iPad':'iPhone'}</h2><p class="muted small">Apple non deixa facelo cun botón. Son dous toques:</p>
    <ol class="iosg">${pre}
-    <li><span>Toca <span class="k">···</span> o <span class="k">${SHARE_SVG}</span> ${isIPad?'arriba':'abajo'} y luego <b>Compartir</b>.</span></li>
-    <li><span>Baja y toca <span class="k">${ADD_SVG}</span> <b>Añadir a pantalla de inicio</b>. Después, <b>Añadir</b>.</span></li>
+    <li><span>Toca <span class="k">···</span> ou <span class="k">${SHARE_SVG}</span> ${isIPad?'arriba':'abaixo'} e logo <b>Compartir</b>.</span></li>
+    <li><span>Baixa e toca <span class="k">${ADD_SVG}</span> <b>Engadir á pantalla de inicio</b> (ou «Añadir a pantalla de inicio»). Despois, <b>Engadir</b>.</span></li>
    </ol>
-   ${inAppBrowser?`<button class="sec full" onclick="copy(APP_URL)">Copiar el enlace</button>`:''}
+   ${inAppBrowser?`<button class="sec full" onclick="copy(APP_URL)">Copiar a ligazón</button>`:''}
    <button class="full mt" onclick="closeModal()">Entendido</button>`);
   if(isSafari){
     const a = document.createElement('div'); a.className = 'iosarrow' + (isIPad ? ' top' : '');
@@ -359,13 +360,13 @@ function iosGuide(){
   }
 }
 function androidGuide(){
-  modal(`<h2>Instala la app</h2><p class="muted small">Tu móvil no ha sacado el aviso automático. Hazlo a mano, son dos toques:</p>
+  modal(`<h2>Instala a app</h2><p class="muted small">O teu móbil non sacou o aviso automático. Faino a man, son dous toques:</p>
    <ol class="iosg">
-    ${inAppBrowser?`<li><span>Abre este enlace en <b>Chrome</b>: menú <span class="k">⋮</span> y «Abrir en el navegador».</span></li>`:''}
-    <li><span>Toca el menú <span class="k">⋮</span> arriba a la derecha.</span></li>
-    <li><span>Toca <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</span></li>
+    ${inAppBrowser?`<li><span>Abre esta ligazón en <b>Chrome</b>: menú <span class="k">⋮</span> e «Abrir no navegador».</span></li>`:''}
+    <li><span>Toca o menú <span class="k">⋮</span> arriba á dereita.</span></li>
+    <li><span>Toca <b>Instalar aplicación</b> ou <b>Engadir á pantalla de inicio</b> (ou «Añadir a pantalla de inicio»).</span></li>
    </ol>
-   <p class="muted small">Si ya la tienes instalada, búscala en el móvil como «Carnet Quinta».</p>
+   <p class="muted small">Se xa a tes instalada, búscaa no móbil como «Carné Quinta».</p>
    <button class="full mt" onclick="closeModal()">Entendido</button>`);
 }
 
@@ -398,18 +399,18 @@ async function afterLogin(){
   if(g){ssDel('qt_gift'); try{const r=await rpc('claim_gift',{p_code:g}); S.cur=r.id; S.giftOpened=r.transfer?'transfer':'gift'}catch(e){toast(e.message,true)}}
   await loadAll();
   const story = ssGet('qt_story');
-  if(story && S.cards.length){ssDel('qt_story'); modal(storyHTML(story)+'<button class="full mt" onclick="closeModal()">Ir a mi carnet</button>')}
-  if(S.giftOpened){const c=cur(); modal(`<div class="center"><img src="escudo.jpg" style="width:110px;border-radius:50%"><h2>¡Bienvenido a la Quinta, ${esc(c.first_name)}!</h2><p>${S.giftOpened==='transfer'?'Tu carnet ya está en tu móvil.':'Este carnet es un regalo.'} Eres socio nº ${c.member_no}.</p><p class="muted small">Elige en «Partidos» los equipos que quieres seguir.</p><button class="full" onclick="closeModal()">Ver mi carnet</button></div>`); S.giftOpened=false}
+  if(story && S.cards.length){ssDel('qt_story'); modal(storyHTML(story)+'<button class="full mt" onclick="closeModal()">Ir ao meu carné</button>')}
+  if(S.giftOpened){const c=cur(); modal(`<div class="center"><img src="escudo.jpg" style="width:110px;border-radius:50%"><h2>Benvido á Quinta, ${esc(c.first_name)}!</h2><p>${S.giftOpened==='transfer'?'O teu carné xa está no teu móbil.':'Este carné é un regalo.'} Es o socio nº ${c.member_no}.</p><p class="muted small">Escolle en «Partidos» os equipos que queres seguir.</p><button class="full" onclick="closeModal()">Ver o meu carné</button></div>`); S.giftOpened=false}
 }
 
 /* ---------- finales de las historias de los WhatsApp ---------- */
 const STORIES = {
-  gol:{t:'Era su abuelo.',p:['Socio número 12.','Esa mañana se levantó temprano, cogió el coche y se sentó en la grada sin avisar a nadie.','Cuando su nieto lo vio, se olvidó de seguir celebrando. Subió corriendo a abrazarlo.','El abuelo sumó unos puntos en su carnet. Su nieto, un recuerdo para toda la vida.'],c:'Hazte socio y no te pierdas ningún gol.'},
-  calendario:{t:'En su móvil estaba todo.',p:['Hora, pabellón y rival del partido de mañana. Y el resultado del sábado pasado.','Sin buscar entre 214 mensajes. Sin esperar a que alguien conteste.','Es el carnet de socio de la Quinta. Eliges el equipo de tu hijo y lo tienes siempre a mano.'],c:'Los avisos oficiales siguen llegando por el grupo del equipo. El carnet no lo sustituye: lo tiene todo ordenado.'},
-  aficionado:{t:'Gol.',p:['El señor de la gorra es socio número 31.','No tiene a nadie en la pista. Pero con su carnet ayuda a que jueguen 224 chavales en un club donde juegan todos.','Y de paso, ahorra en los comercios de Tui.'],c:'No hace falta tener un hijo en la Quinta para ser de la Quinta.'},
-  ruleta:{t:'+10 puntos.',p:['No era el regalo de la semana. Esta vez no.','Pero mañana es el día siete. Y el día siete vale doble.','Ya ha puesto la alarma.'],c:'Con el carnet de socio, los niños juegan cada día, suman puntos y los cambian por premios del club.'},
-  navidad:{t:'«¿A qué hora juegas el sábado?»',p:['Dentro del sobre estaba su carnet de socio de la Quinta. Con su nombre.','Y una nota con letra torcida: «Para que no te pierdas ningún gol».'],c:'Regala un carnet estas Navidades. Con el pack familiar, cada carnet más cuesta 6 €, y te damos una tarjeta regalo lista para imprimir.'},
-  loteria:{t:'Esto es una historia.',p:['No sabemos si este año tocará.','Pero si te haces socio antes del 20 de diciembre, llevas 5 € del número de la Quinta.','Y la lotería de la Quinta solo la pueden comprar los socios.'],c:'Una participación por alta, para el titular adulto.'}
+  gol:{t:'Era o seu avó.',p:['Socio número 12.','Aquela mañá ergueuse cedo, colleu o coche e sentou na bancada sen avisar a ninguén.','Cando o seu neto o viu, esqueceu seguir celebrando. Subiu correndo abrazalo.','O avó sumou uns puntos no seu carné. O seu neto, un recordo para toda a vida.'],c:'Faite socio e non perdas ningún gol.'},
+  calendario:{t:'No seu móbil estaba todo.',p:['Hora, pavillón e rival do partido de mañá. E o resultado do sábado pasado.','Sen buscar entre 214 mensaxes. Sen agardar a que alguén conteste.','É o carné de socio da Quinta. Escolles o equipo do teu fillo e telo sempre á man.'],c:'Os avisos oficiais seguen chegando polo grupo do equipo. O carné non o substitúe: teno todo ordenado.'},
+  aficionado:{t:'Gol.',p:['O señor da gorra é o socio número 31.','Non ten a ninguén na pista. Pero co seu carné axuda a que xoguen 224 rapaces nun club onde xogan todos.','E de paso, aforra nos comercios de Tui.'],c:'Non fai falta ter un fillo na Quinta para ser da Quinta.'},
+  ruleta:{t:'+10 puntos.',p:['Non era o regalo da semana. Esta vez non.','Pero mañá é o día sete. E o día sete vale dobre.','Xa puxo a alarma.'],c:'Co carné de socio, os nenos xogan cada día, suman puntos e cámbianos por premios do club.'},
+  navidad:{t:'«A que hora xogas o sábado?»',p:['Dentro do sobre estaba o seu carné de socio da Quinta. Co seu nome.','E unha nota con letra torta: «Para que non perdas ningún gol».'],c:'Regala un carné este Nadal. Co paquete familiar, cada carné máis custa 6 €, e dámosche unha tarxeta regalo lista para imprimir.'},
+  loteria:{t:'Isto é unha historia.',p:['Non sabemos se este ano tocará.','Pero se te fas socio antes do 20 de decembro, levas 5 € do número da Quinta.','E a lotería da Quinta só a poden mercar os socios.'],c:'Unha participación por alta, para o titular adulto.'}
 };
 function storyHTML(k){const s=STORIES[k]; if(!s) return '';
   return `<div class="box"><h2>${esc(s.t)}</h2>${s.p.map(x=>`<p>${esc(x)}</p>`).join('')}<p><b>${esc(s.c)}</b></p></div>`}
@@ -432,28 +433,28 @@ async function loadAll(){
 /* ---------- login por código al email ---------- */
 function renderLogin(){
   const story = ssGet('qt_story'), gift = ssGet('qt_gift');
-  app.innerHTML = `<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo"><h1>Carnet de socio</h1><p class="muted">Quinta de Tui Futsal</p></div>
+  app.innerHTML = `<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo"><h1>Carné de socio</h1><p class="muted">Quinta de Tui Futsal</p></div>
   ${story?storyHTML(story):''}<div id="giftintro"></div>
-  <div class="box"><h2>${gift?'Abre tu carnet':'Entra o hazte socio'}</h2><p class="muted small">Te mandamos un código a tu email. Sin contraseñas.</p>
-  <label>Tu email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="tu@email.com">
-  <button class="full mt" id="b1">Enviarme el código</button>
-  <div id="step2" style="display:none"><label>Código que te ha llegado</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
-  <button class="full mt" id="b2">Entrar</button><p class="muted small">¿No te llega? Mira en spam o promociones.</p></div></div>
+  <div class="box"><h2>${gift?'Abre o teu carné':'Entra ou faite socio'}</h2><p class="muted small">Mandámosche un código ao teu correo electrónico. Sen contrasinais.</p>
+  <label>O teu correo electrónico</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="ti@correo.com">
+  <button class="full mt" id="b1">Enviarme o código</button>
+  <div id="step2" style="display:none"><label>Código que che chegou</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
+  <button class="full mt" id="b2">Entrar</button><p class="muted small">Non che chega? Mira no correo lixo ou en promocións.</p></div></div>
   ${installBtnHTML()}
-  <p class="center"><a class="muted small" href="#comercio" onclick="setTimeout(boot)">¿Tienes un comercio? Únete al carnet</a></p></div>`;
+  <p class="center"><a class="muted small" href="#comercio" onclick="setTimeout(boot)">Tes un comercio? Únete ao carné</a></p></div>`;
   $('#b1').onclick = () => guard(async()=>{
-    const email=$('#em').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Revisa el email');
+    const email=$('#em').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Revisa o correo electrónico');
     $('#b1').disabled=true;
     const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
-    $('#b1').disabled=false; if(error) throw new Error(error.message);
+    $('#b1').disabled=false; if(error) throw new Error(gl(error.message));
     $('#step2').style.display='block'; $('#b1').textContent='Reenviar código'; $('#otp').focus(); toast('Código enviado');
   });
   $('#b2').onclick = () => guard(async()=>{
     const {data,error}=await sb.auth.verifyOtp({email:$('#em').value.trim().toLowerCase(),token:$('#otp').value.trim(),type:'email'});
-    if(error) throw new Error('Código incorrecto o caducado');
+    if(error) throw new Error('Código incorrecto ou caducado');
     S.user=data.user; await afterLogin();
   });
-  if(gift) rpc('gift_info',{p_code:gift}).then(g=>{ if(g) $('#giftintro').innerHTML=g.transfer?`<div class="banner ok"><b>${esc(g.first_name)}, tu carnet de socio de la Quinta te está esperando.</b><br>Entra con tu email y pasará a tu móvil. No tienes que rellenar nada más.</div>`:`<div class="banner ok"><b>${esc(g.first_name)}, te han regalado el carnet de socio de la Quinta.</b><br>Entra con tu email para abrirlo. No tienes que rellenar nada más.</div>`}).catch(()=>{});
+  if(gift) rpc('gift_info',{p_code:gift}).then(g=>{ if(g) $('#giftintro').innerHTML=g.transfer?`<div class="banner ok"><b>${esc(g.first_name)}, o teu carné de socio da Quinta estate agardando.</b><br>Entra co teu correo electrónico e pasará ao teu móbil. Non tes que cubrir nada máis.</div>`:`<div class="banner ok"><b>${esc(g.first_name)}, regaláronche o carné de socio da Quinta.</b><br>Entra co teu correo electrónico para abrilo. Non tes que cubrir nada máis.</div>`}).catch(()=>{});
 }
 
 /* ---------- alta de socios ---------- */
@@ -467,39 +468,39 @@ async function renderAlta(extra){
   }
   const hasCards = S.cards.length>0;
   const story = ssGet('qt_story');
-  app.innerHTML = `<div class="wrap"><div class="hero" style="padding-top:8px"><img src="escudo.jpg" style="width:90px"><h1>${hasCards?'Añadir carnets':'Hazte socio'}</h1></div>
+  app.innerHTML = `<div class="wrap"><div class="hero" style="padding-top:8px"><img src="escudo.jpg" style="width:90px"><h1>${hasCards?'Engadir carnés':'Faite socio'}</h1></div>
   ${story&&!hasCards?storyHTML(story):''}
-  ${prefill.length?`<div class="banner ok">Ya te teníamos en el club: hemos rellenado tus datos. Revísalos y confirma.</div>`:''}
-  <div class="box"><p class="muted small">Un carnet por persona. ${hasCards?'Cada carnet más de tu familia cuesta '+pr.familiar+' €.':'El primero cuesta '+pr.individual+' € al año y cada uno más de tu familia, '+pr.familiar+' €.'} Si es menor de 14 años, el alta la hace su padre o su madre.</p>
-  <div id="people"></div><button class="sec full" id="addp">+ Añadir otra persona de la familia</button></div>
-  ${hasCards?'':`<div class="box"><h3>Socio protector (opcional)</h3><p class="muted small">Si quieres ayudar más al club, tu carnet puede ser de protector. Saldrás en el muro de agradecimiento.</p>
+  ${prefill.length?`<div class="banner ok">Xa te tiñamos no club: cubrimos os teus datos. Revísaos e confirma.</div>`:''}
+  <div class="box"><p class="muted small">Un carné por persoa. ${hasCards?'Cada carné máis da túa familia custa '+pr.familiar+' €.':'O primeiro custa '+pr.individual+' € ao ano e cada un máis da túa familia, '+pr.familiar+' €.'} Se é menor de 14 anos, a alta faina seu pai ou súa nai.</p>
+  <div id="people"></div><button class="sec full" id="addp">+ Engadir outra persoa da familia</button></div>
+  ${hasCards?'':`<div class="box"><h3>Socio protector (opcional)</h3><p class="muted small">Se queres axudar máis o club, o teu carné pode ser de protector. Sairás no muro de agradecemento.</p>
   <div class="chips" id="prot"><button class="chip on" data-v="">Normal</button>${(pr.protector||[]).map(v=>`<button class="chip" data-v="${v}">Protector ${v} €</button>`).join('')}</div></div>`}
-  <div class="box">${hasCards?'':`<label>¿Te ha invitado un socio? Su número de socio</label><input id="ref" inputmode="numeric" value="${esc(lsGet('qt_ref')||'')}" placeholder="Opcional">`}
-  <label>Tu teléfono móvil</label><input id="tel" type="tel" inputmode="tel" placeholder="600 000 000" value="${esc((prefill[0]||{}).phone||'')}">
-  <div class="chk"><input type="checkbox" id="cc"><span>Quiero recibir noticias, avisos y ventajas del club por email y en la app.</span></div>
-  <div class="chk"><input type="checkbox" id="pp"><span>He leído y acepto el tratamiento de mis datos por Quinta de Tui Futsal para gestionar el carnet de socio.</span></div>
+  <div class="box">${hasCards?'':`<label>Convidoute un socio? O seu número de socio</label><input id="ref" inputmode="numeric" value="${esc(lsGet('qt_ref')||'')}" placeholder="Opcional">`}
+  <label>O teu teléfono móbil</label><input id="tel" type="tel" inputmode="tel" placeholder="600 000 000" value="${esc((prefill[0]||{}).phone||'')}">
+  <div class="chk"><input type="checkbox" id="cc"><span>Quero recibir novas, avisos e vantaxes do club por correo electrónico e na app.</span></div>
+  <div class="chk"><input type="checkbox" id="pp"><span>Lin e acepto o tratamento dos meus datos por Quinta de Tui Futsal para xestionar o carné de socio.</span></div>
   <div id="total" class="big mt"></div>
   <button class="full mt" id="go">Confirmar alta</button>
-  ${hasCards?'<button class="link full" onclick="altaPeople=[];render()">Cancelar</button>':'<button class="link full" onclick="logout()">Salir</button>'}</div></div>`;
+  ${hasCards?'<button class="link full" onclick="altaPeople=[];render()">Cancelar</button>':'<button class="link full" onclick="logout()">Saír</button>'}</div></div>`;
   let protector = '';
   const draw = () => {
-    $('#people').innerHTML = altaPeople.map((p,i)=>`<div class="person"><div class="row"><b>Persona ${i+1}</b>${altaPeople.length>1?`<button class="link" style="flex:0" onclick="altaPeople.splice(${i},1);renderAltaKeep()">Quitar</button>`:''}</div>
-      <div class="grid2"><div><label>Nombre</label><input data-i="${i}" data-k="first_name" value="${esc(p.first_name)}"></div><div><label>Apellidos</label><input data-i="${i}" data-k="last_name" value="${esc(p.last_name)}"></div></div>
-      <div class="grid2"><div><label>Fecha de nacimiento</label><input type="date" data-i="${i}" data-k="birth_date" value="${esc(p.birth_date)}"></div>
-      <div><label>Relación con el club</label><select data-i="${i}" data-k="relation">${['jugador','familiar','aficionado'].map(r=>`<option ${p.relation===r?'selected':''}>${r}</option>`).join('')}</select></div></div>
-      <div class="chk"><input type="checkbox" data-i="${i}" data-k="gift" ${p.gift?'checked':''}><span>Es un regalo para otra persona. Te damos una tarjeta regalo para imprimir y su carnet se abre con un QR.</span></div>
-      <label>Equipos que sigue</label><div class="chips">${S.teams.map(t=>`<button class="chip ${p.teams.includes(t.id)?'on':''}" data-i="${i}" data-t="${t.id}">${esc(t.name)}</button>`).join('')||'<span class="muted small">Aún no hay equipos cargados</span>'}</div></div>`).join('');
+    $('#people').innerHTML = altaPeople.map((p,i)=>`<div class="person"><div class="row"><b>Persoa ${i+1}</b>${altaPeople.length>1?`<button class="link" style="flex:0" onclick="altaPeople.splice(${i},1);renderAltaKeep()">Quitar</button>`:''}</div>
+      <div class="grid2"><div><label>Nome</label><input data-i="${i}" data-k="first_name" value="${esc(p.first_name)}"></div><div><label>Apelidos</label><input data-i="${i}" data-k="last_name" value="${esc(p.last_name)}"></div></div>
+      <div class="grid2"><div><label>Data de nacemento</label><input type="date" data-i="${i}" data-k="birth_date" value="${esc(p.birth_date)}"></div>
+      <div><label>Relación co club</label><select data-i="${i}" data-k="relation">${['jugador','familiar','aficionado'].map(r=>`<option value="${r}" ${p.relation===r?'selected':''}>${{jugador:'xogador',familiar:'familiar',aficionado:'afeccionado'}[r]}</option>`).join('')}</select></div></div>
+      <div class="chk"><input type="checkbox" data-i="${i}" data-k="gift" ${p.gift?'checked':''}><span>É un regalo para outra persoa. Dámosche unha tarxeta regalo para imprimir e o seu carné ábrese cun QR.</span></div>
+      <label>Equipos que segue</label><div class="chips">${S.teams.map(t=>`<button class="chip ${p.teams.includes(t.id)?'on':''}" data-i="${i}" data-t="${t.id}">${esc(t.name)}</button>`).join('')||'<span class="muted small">Aínda non hai equipos cargados</span>'}</div></div>`).join('');
     $('#people').querySelectorAll('input,select').forEach(el=>el.oninput=()=>{altaPeople[+el.dataset.i][el.dataset.k]=el.type==='checkbox'?el.checked:el.value});
     $('#people').querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{const p=altaPeople[+el.dataset.i],t=+el.dataset.t;p.teams=p.teams.includes(t)?p.teams.filter(x=>x!==t):[...p.teams,t];draw()});
     const n=altaPeople.length; const first = hasCards?pr.familiar:(protector?+protector:pr.individual);
-    $('#total').textContent = (first + (n-1)*pr.familiar) + ' € / año';
+    $('#total').textContent = (first + (n-1)*pr.familiar) + ' € / ano';
   };
   window.renderAltaKeep = draw;
   draw();
   $('#addp').onclick = () => {altaPeople.push({first_name:'',last_name:(altaPeople[0]||{}).last_name||'',birth_date:'',relation:'jugador',teams:[]});draw()};
   if($('#prot')) $('#prot').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{protector=b.dataset.v;$('#prot').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));draw()});
   $('#go').onclick = () => guard(async()=>{
-    if(!$('#pp').checked) throw new Error('Tienes que aceptar el tratamiento de datos');
+    if(!$('#pp').checked) throw new Error('Tes que aceptar o tratamento de datos');
     const phone=$('#tel').value.trim();
     const items = altaPeople.map(p=>({...p,phone}));
     $('#go').disabled=true;
@@ -507,166 +508,166 @@ async function renderAlta(extra){
     try{ await rpc('register_members',{p_items:items.map(p=>p.gift?{...p,phone:''}:p),p_consent:$('#cc').checked,p_protector:protector?+protector:null,p_referral:ref}); }
     finally{ $('#go').disabled=false }
     const gifts = items.some(p=>p.gift); altaPeople=[]; ssDel('qt_story'); S.tab='carnet'; await loadAll();
-    toast(gifts?'¡Alta hecha! La tarjeta regalo la tienes en el carnet del regalado.':'¡Alta hecha!');
+    toast(gifts?'Alta feita! A tarxeta regalo tela no carné da persoa agasallada.':'Alta feita!');
   });
 }
 
 /* ---------- estructura principal ---------- */
 function render(){
   const c = cur();
-  const tabs = [['carnet','Carnet'],['partidos','Partidos'],['juegos','Juegos'],['comercios','Comercios'],['puntos','Tienda','tienda']];
-  if(S.admin) tabs.push(['admin','Gestión']);
-  app.innerHTML = `<div class="top"><img src="escudo.jpg" alt=""><div class="t">QUINTA DE TUI<br><span class="muted small">Carnet de socio</span></div>
+  const tabs = [['carnet','Carné'],['partidos','Partidos'],['juegos','Xogos'],['comercios','Comercios'],['puntos','Tenda','tienda']];
+  if(S.admin) tabs.push(['admin','Xestión']);
+  app.innerHTML = `<div class="top"><img src="escudo.jpg" alt=""><div class="t">QUINTA DE TUI<br><span class="muted small">Carné de socio</span></div>
     ${S.cards.length>1?`<select id="sel">${S.cards.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.first_name)}</option>`).join('')}</select>`:''}</div>
     <div class="wrap" id="main"></div>
-    <nav class="nav" aria-label="Secciones">${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}><span class="pill">${svg(t[2]||t[0])}</span>${t[1]}</button>`).join('')}</nav>`;
+    <nav class="nav" aria-label="Seccións">${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}><span class="pill">${svg(t[2]||t[0])}</span>${t[1]}</button>`).join('')}</nav>`;
   if($('#sel')) $('#sel').onchange = e => {S.cur=e.target.value; render()};
   document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render();scrollTo(0,0)});
   const v = {carnet:viewCarnet,partidos:viewPartidos,juegos:viewJuegos,comercios:viewComercios,puntos:viewPuntos,admin:viewAdmin}[S.tab];
   if(!c && S.tab!=='admin') return viewNoCard();
   guard(()=>v($('#main'), c));
 }
-function viewNoCard(){ $('#main').innerHTML=`<div class="box center"><p>Todavía no tienes carnet.</p><button onclick="renderAlta()">Hacerme socio</button></div>` }
+function viewNoCard(){ $('#main').innerHTML=`<div class="box center"><p>Aínda non tes carné.</p><button onclick="renderAlta()">Facerme socio</button></div>` }
 async function logout(){await sb.auth.signOut(); location.reload()}
 async function refreshCards(){S.cards = await rpc('my_cards')}
 
 /* ---------- Carnet ---------- */
 async function viewCarnet(el, c){
-  const pago = (S.settings.pago||{}).texto || 'El club te indicará cómo hacer el pago. En cuanto lo recibamos, tu carnet se activa.';
+  const pago = (S.settings.pago||{}).texto || 'O club indicarache como facer o pagamento. En canto o recibamos, o teu carné actívase.';
   const days = c.paid_until ? Math.ceil((new Date(c.paid_until+'T23:59:59') - new Date())/864e5) : null;
   el.innerHTML = `
-  ${c.birthday?`<div class="banner ok">🎂 ¡Feliz cumpleaños, ${esc(c.first_name)}! Te hemos regalado ${(S.settings.puntos||{}).cumple||25} puntos.</div>`:''}
-  ${c.status==='pendiente'?`<div class="banner warn"><b>Carnet pendiente de pago: ${(+c.price).toFixed(0)} €</b><br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
-  ${c.status==='caducado'?`<div class="banner bad"><b>Tu carnet ha caducado.</b> Renuévalo para no perder tus puntos ni tus ventajas.<br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
-  ${c.status==='activo'&&days!==null&&days<=30?`<div class="banner warn">Tu carnet caduca en ${days} día${days===1?'':'s'}. Renuévalo para seguir con tus ventajas.<br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
+  ${c.birthday?`<div class="banner ok">🎂 Feliz aniversario, ${esc(c.first_name)}! Regalámosche ${(S.settings.puntos||{}).cumple||25} puntos.</div>`:''}
+  ${c.status==='pendiente'?`<div class="banner warn"><b>Carné pendente de pagamento: ${(+c.price).toFixed(0)} €</b><br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
+  ${c.status==='caducado'?`<div class="banner bad"><b>O teu carné caducou.</b> Renóvao para non perder os teus puntos nin as túas vantaxes.<br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
+  ${c.status==='activo'&&days!==null&&days<=30?`<div class="banner warn">O teu carné caduca en ${days} día${days===1?'':'s'}. Renóvao para seguir coas túas vantaxes.<br>${esc(pago).replace(/\{numero\}/g,c.member_no)}</div>`:''}
   <div class="carnet" style="${c.status==='activo'?'':'filter:grayscale(1);opacity:.75'}"><img class="crest" src="escudo.jpg" alt="">
     <div class="club">QUINTA DE TUI FUTSAL · ${c.is_protector?'SOCIO PROTECTOR':'SOCIO'}${c.founder?' · FUNDADOR':''}</div>
     <div class="name">${esc(c.first_name)} ${esc(c.last_name)}</div>
     <div class="no">Nº ${c.member_no} · <span class="tag ${c.status}">${statusTxt(c.status)}</span></div>
-    ${c.paid_until?`<div class="muted small" style="margin-top:4px">Válido hasta el ${fmtDay(c.paid_until)}</div>`:''}
-    <div class="qr"><img src="${qrImg('QUINTA-SOCIO-'+c.member_no,5)}" alt="QR del carnet"></div>
+    ${c.paid_until?`<div class="muted small" style="margin-top:4px">Válido ata o ${fmtDay(c.paid_until)}</div>`:''}
+    <div class="qr"><img src="${qrImg('QUINTA-SOCIO-'+c.member_no,5)}" alt="QR do carné"></div>
     <div class="pts"><b>${c.points}</b><span class="muted small">puntos</span></div>
   </div>
-  ${c.gift_code?`<div class="banner ${[0,1].includes(new Date().getMonth())?'warn':'ok'}"><b>Este carnet es un regalo para ${esc(c.first_name)}.</b> Todavía no lo ha abierto.${c.status==='activo'?'':' Se activará cuando recibamos el pago.'}<br><button class="mt" onclick="printGift('${c.id}')">🎁 Tarjeta regalo para imprimir</button>${[0,1].includes(new Date().getMonth())?'<br><span class="small">Recuérdale que lo abra: solo tiene que escanear el QR de la tarjeta.</span>':''}</div>`:''}
-  ${c.shareable?`<button class="sec full" style="margin-bottom:12px" onclick="shareCard('${c.id}')">${svg('familia')}Pasar este carnet al móvil de ${esc(c.first_name)}</button>${c.transfer_code?'<p class="muted small center" style="margin-top:-6px">Enlace preparado: todavía no lo ha abierto.</p>':''}`:''}
-  ${c.status==='activo'?`<button class="sec full" style="margin-bottom:12px" onclick="window.open('https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468','_blank','noopener')">${svg('familia')}Dar de alta familiares · 6 € cada uno</button>`:''}
+  ${c.gift_code?`<div class="banner ${[0,1].includes(new Date().getMonth())?'warn':'ok'}"><b>Este carné é un regalo para ${esc(c.first_name)}.</b> Aínda non o abriu.${c.status==='activo'?'':' Activarase cando recibamos o pagamento.'}<br><button class="mt" onclick="printGift('${c.id}')">🎁 Tarxeta regalo para imprimir</button>${[0,1].includes(new Date().getMonth())?'<br><span class="small">Recórdalle que o abra: só ten que escanear o QR da tarxeta.</span>':''}</div>`:''}
+  ${c.shareable?`<button class="sec full" style="margin-bottom:12px" onclick="shareCard('${c.id}')">${svg('familia')}Pasar este carné ao móbil de ${esc(c.first_name)}</button>${c.transfer_code?'<p class="muted small center" style="margin-top:-6px">Ligazón preparada: aínda non a abriu.</p>':''}`:''}
+  ${c.status==='activo'?`<button class="sec full" style="margin-bottom:12px" onclick="window.open('https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e6f9c8b67130989468','_blank','noopener')">${svg('familia')}Dar de alta familiares · 6 € cada un</button>`:''}
   ${installBtnHTML()}
   <div class="homebtns">
-   <button class="sec hb" onclick="goTab('puntos')"><span class="ico">${svg('puntos')}</span>Canjear puntos</button>
-   <button class="sec hb" onclick="openFamilia()"><span class="ico">${svg('familia')}</span>Carnet familiar</button>
-   <button class="sec hb" onclick="openAmigo()"><span class="ico">${svg('amigo')}</span>Trae a un amigo</button>
+   <button class="sec hb" onclick="goTab('puntos')"><span class="ico">${svg('puntos')}</span>Trocar puntos</button>
+   <button class="sec hb" onclick="openFamilia()"><span class="ico">${svg('familia')}</span>Carné familiar</button>
+   <button class="sec hb" onclick="openAmigo()"><span class="ico">${svg('amigo')}</span>Trae un amigo</button>
   </div>
-  <button class="full hblong" onclick="openMasPuntos()"><span class="ico">${svg('mas')}</span>Consigue más puntos</button>
-  <p class="center"><button class="link" onclick="logout()">Cerrar sesión</button> ${S.admin?'':'<button class="link" onclick="claimAdmin()">Soy administrador</button>'}</p>`;
+  <button class="full hblong" onclick="openMasPuntos()"><span class="ico">${svg('mas')}</span>Consegue máis puntos</button>
+  <p class="center"><button class="link" onclick="logout()">Pechar sesión</button> ${S.admin?'':'<button class="link" onclick="claimAdmin()">Soy administrador</button>'}</p>`;
 }
 const goTab = t => { closeModal(); S.tab=t; render(); scrollTo(0,0); };
 function openFamilia(){
   const sh=S.cards.filter(x=>x.shareable);
   if(!sh.length){ altaPeople=[]; renderAlta(true); return; }
-  modal(`<h2>Carnet familiar</h2><p class="muted small">Cualquier persona de tu familia: ${(S.settings.precios||{}).familiar||6} € al año, colgando de tu carnet.</p>
-   <button class="full" onclick="closeModal();altaPeople=[];renderAlta(true)">${svg('familia')}Añadir un familiar</button>
-   <h3 class="mt">Pasar un carnet a su móvil</h3><p class="muted small">Para que lo lleve en su propio teléfono, con sus puntos. Genera un enlace que tiene que abrir esa persona en su móvil, entrando con su email.</p>
-   ${sh.map(x=>`<button class="sec full mt" onclick="closeModal();shareCard('${x.id}')">${esc(x.first_name)}${x.transfer_code?' · enlace pendiente de abrir':''}</button>`).join('')}
-   <button class="sec full mt" onclick="closeModal()">Cerrar</button>`);
+  modal(`<h2>Carné familiar</h2><p class="muted small">Calquera persoa da túa familia: ${(S.settings.precios||{}).familiar||6} € ao ano, ligada ao teu carné.</p>
+   <button class="full" onclick="closeModal();altaPeople=[];renderAlta(true)">${svg('familia')}Engadir un familiar</button>
+   <h3 class="mt">Pasar un carné ao seu móbil</h3><p class="muted small">Para que o leve no seu propio teléfono, cos seus puntos. Xera unha ligazón que ten que abrir esa persoa no seu móbil, entrando co seu correo electrónico.</p>
+   ${sh.map(x=>`<button class="sec full mt" onclick="closeModal();shareCard('${x.id}')">${esc(x.first_name)}${x.transfer_code?' · ligazón pendente de abrir':''}</button>`).join('')}
+   <button class="sec full mt" onclick="closeModal()">Pechar</button>`);
 }
 function openAmigo(){
-  modal(`<div id="refbox"><p class="muted center">Cargando…</p></div><button class="sec full mt" onclick="closeModal()">Cerrar</button>`);
-  loadRefBox().then(()=>{ const b=$('#refbox'); if(b&&b.textContent.includes('Cargando')) b.innerHTML='<h3>Trae a un amigo</h3><p class="muted small">Activa tu carnet para invitar a tus amigos.</p>'; });
+  modal(`<div id="refbox"><p class="muted center">Cargando…</p></div><button class="sec full mt" onclick="closeModal()">Pechar</button>`);
+  loadRefBox().then(()=>{ const b=$('#refbox'); if(b&&b.textContent.includes('Cargando')) b.innerHTML='<h3>Trae un amigo</h3><p class="muted small">Activa o teu carné para convidar os teus amigos.</p>'; });
 }
 function openMasPuntos(){
   const P=S.settings.puntos||{}, on=k=>typeof gameOn==='function'?gameOn(k):true;
   const row=(ico,t,pts,go)=>`<li><span class="ico sm">${svg(ico)}</span><div class="grow"><b>${t}</b></div><b class="ptsb">${pts}</b>${go?`<button class="sec" style="flex:0;min-height:38px;padding:6px 12px" onclick="${go}">Ir</button>`:''}</li>`;
-  modal(`<h2>Consigue más puntos</h2>
+  modal(`<h2>Consegue máis puntos</h2>
    <button class="full" onclick="closeModal();openScanner()">${svg('scan')}Escanear QR</button>
    <ul class="list mt">
-    ${row('comercios','Entra en un comercio y escanea su QR','+'+(P.comercio_entrada||10),"goTab('comercios')")}
-    ${row('comercios','Compra en un comercio y escanea el QR del mostrador','+'+(P.comercio_venta||25),"goTab('comercios')")}
-    ${row('partidos','Ve a un partido en casa y escanea el cartel','+'+(P.asistencia||10),"goTab('partidos')")}
-    ${on('puzle')?row('juegos','Puzle del día','+'+(P.puzle||3),"goTab('juegos')"):''}
-    ${on('penaltis')?row('porteria','Penaltis','hasta +'+(5*(P.penaltis_gol||1)+(P.penaltis_pleno||3)),"goTab('juegos')"):''}
-    ${on('toques')?row('toques','Toques','hasta +'+(P.toques_max||8),"goTab('juegos')"):''}
-    ${on('portero')?row('porteria','Portero','hasta +'+(P.portero_max||5),"goTab('juegos')"):''}
-    ${on('regate')?row('regate','Regate','hasta +'+(P.regate_max||5),"goTab('juegos')"):''}
-    ${on('diana')?row('diana','Diana','hasta +'+(P.diana_max||5),"goTab('juegos')"):''}
+    ${row('comercios','Entra nun comercio e escanea o seu QR','+'+(P.comercio_entrada||10),"goTab('comercios')")}
+    ${row('comercios','Merca nun comercio e escanea o QR do mostrador','+'+(P.comercio_venta||25),"goTab('comercios')")}
+    ${row('partidos','Vai a un partido na casa e escanea o cartel','+'+(P.asistencia||10),"goTab('partidos')")}
+    ${on('puzle')?row('juegos','Crebacabezas do día','+'+(P.puzle||3),"goTab('juegos')"):''}
+    ${on('penaltis')?row('porteria','Penaltis','ata +'+(5*(P.penaltis_gol||1)+(P.penaltis_pleno||3)),"goTab('juegos')"):''}
+    ${on('toques')?row('toques','Toques','ata +'+(P.toques_max||8),"goTab('juegos')"):''}
+    ${on('portero')?row('porteria','Porteiro','ata +'+(P.portero_max||5),"goTab('juegos')"):''}
+    ${on('regate')?row('regate','Regate','ata +'+(P.regate_max||5),"goTab('juegos')"):''}
+    ${on('diana')?row('diana','Diana','ata +'+(P.diana_max||5),"goTab('juegos')"):''}
     ${on('ruleta')?row('juegos','Ruleta diaria','+1 a +25',"goTab('juegos')"):''}
-    ${on('porra')?row('partidos','Acierta la porra','+'+(P.porra_exacto||10),"goTab('juegos')"):''}
-    ${row('amigo','Trae a un amigo','',"closeModal();openAmigo()")}
-    ${row('regalo','Tu cumpleaños','+'+(P.cumple||25),'')}
+    ${on('porra')?row('partidos','Acerta a porra','+'+(P.porra_exacto||10),"goTab('juegos')"):''}
+    ${row('amigo','Trae un amigo','',"closeModal();openAmigo()")}
+    ${row('regalo','O teu aniversario','+'+(P.cumple||25),'')}
    </ul>
-   <button class="sec full mt" onclick="closeModal()">Cerrar</button>`);
+   <button class="sec full mt" onclick="closeModal()">Pechar</button>`);
 }
 function showVentajas(){
   const pct=(S.settings.club||{}).campus_descuento||5;
-  modal(`<h2>Tus ventajas</h2><ul class="list">
-   <li>Descuentos en los comercios adheridos</li><li>${pct}% de descuento en el campus Toñín Martín</li>
-   <li>Descuento en chándal, mochilas y prendas oficiales</li><li>Preventa de merchandising del club</li>
-   <li>Precio de socio en la cantina</li><li>Juegos, porra y premios con tus puntos</li><li>Prioridad en torneos y eventos</li></ul>
-   <button class="full mt" onclick="closeModal()">Cerrar</button>`);
+  modal(`<h2>As túas vantaxes</h2><ul class="list">
+   <li>Descontos nos comercios adheridos</li><li>${pct} % de desconto no campus Toñín Martín</li>
+   <li>Desconto en chándal, mochilas e roupa oficial</li><li>Venda anticipada de produtos do club</li>
+   <li>Prezo de socio na cantina</li><li>Xogos, porra e premios cos teus puntos</li><li>Prioridade en torneos e eventos</li></ul>
+   <button class="full mt" onclick="closeModal()">Pechar</button>`);
 }
 async function loadRefBox(){
   const r = await rpc('my_referrals').catch(()=>null); const el=$('#refbox'); if(!r||!el) return;
   const link = APP_URL+'#invita-'+r.code, hitos=r.hitos||[], next=hitos.find(h=>r.count<h[0]);
-  el.innerHTML = `<div class="box"><h3>Trae a un amigo</h3><p class="small">Por cada persona que se haga socia con tu número, <b>${r.puntos} puntos para ti y ${r.puntos} para ella</b> cuando pague. Los carnets de tu propia familia no cuentan.</p>
-   <p>Tu número de socio: <b>${r.code}</b></p>
-   <div class="row"><button class="sec" onclick="shareInvite('${esc(link)}')">Compartir invitación</button></div>
-   <p class="small mt">Has traído <b>${r.count}</b> socio${r.count===1?'':'s'}${r.pending?` (y ${r.pending} pendiente${r.pending===1?'':'s'} de pago)`:''}.${next?` Te faltan ${next[0]-r.count} para: ${esc(next[1])}.`:''}</p>
-   <ul class="list small">${hitos.map(h=>{const w=(r.rewards||[]).find(x=>x.milestone===h[0]);return `<li><div class="grow">${h[0]} socios: ${esc(h[1])}</div>${w?`<span class="tag ${w.delivered?'activo':'pendiente'}">${w.delivered?'CONSEGUIDO':'RECÓGELO EN EL CLUB'}</span>`:''}</li>`}).join('')}</ul></div>`;
+  el.innerHTML = `<div class="box"><h3>Trae un amigo</h3><p class="small">Por cada persoa que se faga socia co teu número, <b>${r.puntos} puntos para ti e ${r.puntos} para ela</b> cando pague. Os carnés da túa propia familia non contan.</p>
+   <p>O teu número de socio: <b>${r.code}</b></p>
+   <div class="row"><button class="sec" onclick="shareInvite('${esc(link)}')">Compartir convite</button></div>
+   <p class="small mt">Trouxeches <b>${r.count}</b> socio${r.count===1?'':'s'}${r.pending?` (e ${r.pending} pendente${r.pending===1?'':'s'} de pagamento)`:''}.${next?` ${next[0]-r.count===1?'Fáltache 1':`Fáltanche ${next[0]-r.count}`} para: ${esc(gl(next[1]))}.`:''}</p>
+   <ul class="list small">${hitos.map(h=>{const w=(r.rewards||[]).find(x=>x.milestone===h[0]);return `<li><div class="grow">${h[0]} socios: ${esc(gl(h[1]))}</div>${w?`<span class="tag ${w.delivered?'activo':'pendiente'}">${w.delivered?'CONSEGUIDO':'RECÓLLEO NO CLUB'}</span>`:''}</li>`}).join('')}</ul></div>`;
 }
 function shareInvite(link){
-  const text='Hazte socio de la Quinta de Tui Futsal con mi número y nos llevamos puntos los dos: '+link;
-  if(navigator.share) navigator.share({text}).catch(()=>{}); else {navigator.clipboard?.writeText(text); toast('Invitación copiada')}
+  const text='Faite socio da Quinta de Tui Futsal co meu número e levamos puntos os dous: '+link;
+  if(navigator.share) navigator.share({text}).catch(()=>{}); else {navigator.clipboard?.writeText(text); toast('Convite copiado')}
 }
 async function loadLotBox(){
   const L=S.settings.loteria||{}, el=$('#lotbox'); if(!el||!L.activa) return;
   const open = new Date().toISOString().slice(0,10) <= L.hasta;
   const {data} = await sb.from('lottery').select('id,kind,qty,amount,status,created_at').order('created_at');
   const mine=data||[]; if(!open && !mine.length) return;
-  const st={pendiente:'PENDIENTE',pagada:'PAGADA',entregada:'ENTREGADA'};
-  el.innerHTML=`<div class="box"><h3>🎄 Lotería de Navidad de la Quinta</h3>${L.numero?`<p>Número: <b>${esc(L.numero)}</b></p>`:''}
-   <p class="small">Solo para socios. Participaciones de ${L.importe} €. Sorteo el 22 de diciembre.</p>
-   ${mine.length?`<ul class="list small">${mine.map(l=>`<li><div class="grow">${l.kind==='regalo'?'Participación de regalo por hacerte socio':l.qty+' participación'+(l.qty>1?'es':'')+' · '+(+l.amount).toFixed(0)+' €'}</div><span class="tag ${l.status==='entregada'?'activo':'pendiente'}">${st[l.status]||l.status}</span></li>`).join('')}</ul><p class="muted small">Las participaciones se recogen en el club.</p>`:''}
-   ${open&&S.cards.some(x=>x.status==='activo')?`<div class="row mt"><select id="lq" style="flex:0 0 90px">${[1,2,3,4,5,10].map(n=>`<option>${n}</option>`).join('')}</select><button onclick="buyLottery()">Pedir participaciones</button></div>`:open?'<p class="muted small">Activa tu carnet para pedir participaciones.</p>':''}</div>`;
+  const st={pendiente:'PENDENTE',pagada:'PAGADA',entregada:'ENTREGADA'};
+  el.innerHTML=`<div class="box"><h3>🎄 Lotería de Nadal da Quinta</h3>${L.numero?`<p>Número: <b>${esc(L.numero)}</b></p>`:''}
+   <p class="small">Só para socios. Participacións de ${L.importe} €. Sorteo o 22 de decembro.</p>
+   ${mine.length?`<ul class="list small">${mine.map(l=>`<li><div class="grow">${l.kind==='regalo'?'Participación de regalo por facerte socio':l.qty+' participación'+(l.qty>1?'s':'')+' · '+(+l.amount).toFixed(0)+' €'}</div><span class="tag ${l.status==='entregada'?'activo':'pendiente'}">${st[l.status]||l.status}</span></li>`).join('')}</ul><p class="muted small">As participacións recóllense no club.</p>`:''}
+   ${open&&S.cards.some(x=>x.status==='activo')?`<div class="row mt"><select id="lq" style="flex:0 0 90px">${[1,2,3,4,5,10].map(n=>`<option>${n}</option>`).join('')}</select><button onclick="buyLottery()">Pedir participacións</button></div>`:open?'<p class="muted small">Activa o teu carné para pedir participacións.</p>':''}</div>`;
 }
 function buyLottery(){const q=+$('#lq').value, L=S.settings.loteria||{};
-  modal(`<h3>Pedir ${q} participación${q>1?'es':''}</h3><p>Total: <b>${q*L.importe} €</b>. Las pagas y recoges en el club.</p><div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="lok">Pedir</button></div>`);
-  $('#lok').onclick=()=>guard(async()=>{await rpc('lottery_request',{p_qty:q});closeModal();toast('Pedido hecho');loadLotBox()});
+  modal(`<h3>Pedir ${q} participación${q>1?'s':''}</h3><p>Total: <b>${q*L.importe} €</b>. Págalas e recóllelas no club.</p><div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="lok">Pedir</button></div>`);
+  $('#lok').onclick=()=>guard(async()=>{await rpc('lottery_request',{p_qty:q});closeModal();toast('Pedido feito');loadLotBox()});
 }
 function shareCard(id){guard(async()=>{
   const c=S.cards.find(x=>x.id===id); const code=await rpc('share_card',{p_member:id}); c.transfer_code=code;
   const url=APP_URL+'#regalo-'+code;
-  const txt=`${c.first_name}, aquí tienes tu carnet de socio de la Quinta. Ábrelo, entra con tu email y ya lo tienes en tu móvil: ${url}`;
-  modal(`<div class="center"><h2>Pasar el carnet de ${esc(c.first_name)}</h2>
-   <p class="small">Que lo escanee con su móvil, o mándale el enlace. Entra con su email y el carnet pasa a su cuenta, con sus puntos.</p>
-   <div style="background:#fff;border-radius:12px;padding:10px;display:inline-block"><img src="${qrImg(url,6)}" alt="QR para pasar el carnet" style="width:200px;display:block"></div>
+  const txt=`${c.first_name}, aquí tes o teu carné de socio da Quinta. Ábreo, entra co teu correo electrónico e xa o tes no teu móbil: ${url}`;
+  modal(`<div class="center"><h2>Pasar o carné de ${esc(c.first_name)}</h2>
+   <p class="small">Que o escanee co seu móbil, ou mándalle a ligazón. Entra co seu correo electrónico e o carné pasa á súa conta, cos seus puntos.</p>
+   <div style="background:#fff;border-radius:12px;padding:10px;display:inline-block"><img src="${qrImg(url,6)}" alt="QR para pasar o carné" style="width:200px;display:block"></div>
    <a class="mt" style="display:block" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button class="full">Enviar por WhatsApp</button></a>
-   <button class="sec full mt" onclick="copy('${esc(url)}')">Copiar enlace</button>
-   <p class="muted small">Cuando lo abra, este carnet dejará de verse en tu móvil.</p>
-   <button class="link full" onclick="closeModal();render()">Cerrar</button></div>`);
+   <button class="sec full mt" onclick="copy('${esc(url)}')">Copiar ligazón</button>
+   <p class="muted small">Cando o abra, este carné deixará de verse no teu móbil.</p>
+   <button class="link full" onclick="closeModal();render()">Pechar</button></div>`);
 })}
 function printGift(id){
   const c=S.cards.find(x=>x.id===id); if(!c) return;
   const url=APP_URL+'#regalo-'+c.gift_code;
-  const w=window.open('','_blank'); if(!w) return toast('Permite las ventanas emergentes para imprimir',true);
-  w.document.write(`<html><head><title>Tarjeta regalo</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#fff}
+  const w=window.open('','_blank'); if(!w) return toast('Permite as ventás emerxentes para imprimir',true);
+  w.document.write(`<html><head><title>Tarxeta regalo</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#fff}
    .card{width:180mm;margin:15mm auto;border:2px solid #111;border-radius:8mm;overflow:hidden;display:flex}
    .l{background:#0d0d0d;color:#e8e0cc;padding:10mm;width:85mm;text-align:center}.l img{width:55mm;border-radius:50%}
    .r{padding:10mm;flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}.r img{width:45mm;margin:4mm auto}
    h1{font-size:20pt;margin:4mm 0}h2{font-size:13pt;font-weight:500;margin:0}p{font-size:11pt}</style></head><body>
    <div class="card"><div class="l"><img src="${APP_URL.replace(/[^/]*$/,'')}escudo.jpg"><h2>QUINTA DE TUI FUTSAL</h2><h1>Para ${esc(c.first_name)}</h1><p>Socio nº ${c.member_no}</p></div>
-   <div class="r"><h2>Te han regalado el carnet de socio</h2><img src="${qrImg(url,8)}"><p>Escanea el código con el móvil para abrir tu carnet.<br>Para que no te pierdas ningún gol.</p></div></div>
+   <div class="r"><h2>Regaláronche o carné de socio</h2><img src="${qrImg(url,8)}"><p>Escanea o código co móbil para abrir o teu carné.<br>Para que non perdas ningún gol.</p></div></div>
    <script>setTimeout(()=>print(),600)<\/script></body></html>`);
   w.document.close();
 }
-async function claimAdmin(){guard(async()=>{const ok=await rpc('claim_first_admin'); if(ok){toast('Ya eres administrador');S.admin=true;S.tab='admin';render()} else toast('Ya hay un administrador. Pídele acceso.',true)})}
+async function claimAdmin(){guard(async()=>{const ok=await rpc('claim_first_admin'); if(ok){toast('Xa es administrador');S.admin=true;S.tab='admin';render()} else toast('Xa hai un administrador. Pídelle acceso.',true)})}
 
 /* ---------- Escáner QR ---------- */
 let scanStream=null, scanRAF=null;
 function openScanner(){
-  const c=cur(); if(c.status!=='activo') return toast('Tu carnet tiene que estar activo para sumar puntos',true);
+  const c=cur(); if(c.status!=='activo') return toast('O teu carné ten que estar activo para sumar puntos',true);
   modal(`<h2>Escanear QR</h2><video id="vid" playsinline muted></video><canvas id="cv" style="display:none"></canvas>
-   <p class="muted small">Apunta al QR del mostrador o del cartel del partido.</p>
-   <label>¿No funciona la cámara? Escribe el código</label><div class="row"><input id="manual" placeholder="código"><button style="flex:0" onclick="manualScan()">OK</button></div>
-   <button class="sec full mt" onclick="closeModal()">Cerrar</button>`);
+   <p class="muted small">Apunta ao QR do mostrador ou do cartel do partido.</p>
+   <label>Non funciona a cámara? Escribe o código</label><div class="row"><input id="manual" placeholder="código"><button style="flex:0" onclick="manualScan()">OK</button></div>
+   <button class="sec full mt" onclick="closeModal()">Pechar</button>`);
   navigator.mediaDevices?.getUserMedia({video:{facingMode:'environment'}}).then(st=>{
     scanStream=st; const v=$('#vid'); if(!v) return stopScan(); v.srcObject=st; v.play();
     const cv=$('#cv'), ctx=cv.getContext('2d',{willReadFrequently:true});
@@ -676,24 +677,24 @@ function openScanner(){
         if(r&&r.data){const m=r.data.match(/[#?&]([cpv])=([0-9a-f]+)/i); if(m){closeModal();return doScan(m[1]+':'+m[2])}}}
       scanRAF=requestAnimationFrame(tick)};
     tick();
-  }).catch(()=>toast('No se pudo abrir la cámara. Escribe el código.',true));
+  }).catch(()=>toast('Non se puido abrir a cámara. Escribe o código.',true));
 }
 function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}cancelAnimationFrame(scanRAF)}
 function manualScan(){const v=$('#manual').value.trim();closeModal();doScan(v.includes(':')?v:'c:'+v)}
 async function doScan(code){
   const c=cur(); if(!c) return;
   guard(async()=>{const r=await rpc('scan_code',{p_member:c.id,p_code:code});
-    modal(`<div class="center"><div class="big">+${r.points}</div><p>${esc(r.text)}</p><button class="full" onclick="closeModal()">¡Genial!</button></div>`);
+    modal(`<div class="center"><div class="big">+${r.points}</div><p>${esc(gl(r.text))}</p><button class="full" onclick="closeModal()">Xenial!</button></div>`);
     await refreshCards(); render();});
 }
 
 /* ---------- Partidos ---------- */
 async function viewPartidos(el, c){
   const ids = c.teams||[];
-  el.innerHTML = `<div class="box"><h3>Equipos que sigues</h3><div class="chips" id="tch">${S.teams.map(t=>`<button class="chip ${ids.includes(t.id)?'on':''}" data-t="${t.id}">${esc(t.name)}</button>`).join('')||'<span class="muted small">Todavía no hay equipos cargados.</span>'}</div></div><div id="ml"><p class="muted">Cargando…</p></div>`;
+  el.innerHTML = `<div class="box"><h3>Equipos que segues</h3><div class="chips" id="tch">${S.teams.map(t=>`<button class="chip ${ids.includes(t.id)?'on':''}" data-t="${t.id}">${esc(t.name)}</button>`).join('')||'<span class="muted small">Aínda non hai equipos cargados.</span>'}</div></div><div id="ml"><p class="muted">Cargando…</p></div>`;
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>guard(async()=>{const t=+b.dataset.t; const n=ids.includes(t)?ids.filter(x=>x!==t):[...ids,t];
     await rpc('set_member_teams',{p_member:c.id,p_teams:n}); c.teams=n; render()}));
-  if(!ids.length){$('#ml').innerHTML='<p class="muted center">Elige uno o varios equipos para ver su calendario y sus resultados.</p>';return}
+  if(!ids.length){$('#ml').innerHTML='<p class="muted center">Escolle un ou varios equipos para ver o seu calendario e os seus resultados.</p>';return}
   const from=new Date(Date.now()-21*864e5).toISOString(), to=new Date(Date.now()+35*864e5).toISOString();
   const {data,error}=await sb.from('matches').select('id,team_id,starts_at,is_home,rival,venue,goals_for,goals_against,finished,time_tbc').in('team_id',ids).gte('starts_at',from).lte('starts_at',to).order('starts_at');
   if(error) throw error;
@@ -703,11 +704,11 @@ async function viewPartidos(el, c){
   const next=data.filter(m=>!m.finished&&new Date(m.starts_at)>=d0), past=data.filter(m=>m.finished).reverse();
   const li=m=>`<li class="match"><div class="grow"><div class="date">${fmtDate(m.starts_at)} · ${m.time_tbc?'hora por confirmar':fmtTime(m.starts_at)} · ${esc(tn[m.team_id])}</div>
      <div><b>${m.is_home?'Quinta':esc(m.rival)}</b> - <b>${m.is_home?esc(m.rival):'Quinta'}</b></div>${m.venue?`<div class="muted small">${esc(m.venue)}</div>`:''}</div>
-     ${m.finished?`<div class="score">${m.is_home?m.goals_for:m.goals_against} - ${m.is_home?m.goals_against:m.goals_for}</div>`:`<span class="tag" style="border:1px solid var(--line)">${m.is_home?'CASA':'FUERA'}</span>`}</li>`;
-  $('#ml').innerHTML = `<div class="box"><h3>Próximos partidos</h3>${next.length?`<ul class="list">${next.map(li).join('')}</ul>`:'<p class="muted small">El calendario se publica el miércoles.</p>'}</div>
-   <div class="box"><h3>Resultados</h3>${past.length?`<ul class="list">${past.map(li).join('')}</ul>`:'<p class="muted small">Sin resultados recientes.</p>'}</div>
+     ${m.finished?`<div class="score">${m.is_home?m.goals_for:m.goals_against} - ${m.is_home?m.goals_against:m.goals_for}</div>`:`<span class="tag" style="border:1px solid var(--line)">${m.is_home?'NA CASA':'FÓRA'}</span>`}</li>`;
+  $('#ml').innerHTML = `<div class="box"><h3>Próximos partidos</h3>${next.length?`<ul class="list">${next.map(li).join('')}</ul>`:'<p class="muted small">O calendario publícase o mércores.</p>'}</div>
+   <div class="box"><h3>Resultados</h3>${past.length?`<ul class="list">${past.map(li).join('')}</ul>`:'<p class="muted small">Sen resultados recentes.</p>'}</div>
    <div id="clas"></div>
-   <p class="muted small center">En los partidos en casa, escanea el cartel del pabellón para sumar puntos. El del senior preferente vale doble.</p>`;
+   <p class="muted small center">Nos partidos na casa, escanea o cartel do pavillón para sumar puntos. O do sénior preferente vale dobre.</p>`;
   loadStandings(ids, tn);
 }
 async function loadStandings(ids, tn){
@@ -718,8 +719,8 @@ async function loadStandings(ids, tn){
   el.innerHTML=`<div class="box"><h3>Clasificación</h3>${ord.length>1?`<div class="chips" id="clt">${ord.map((i,k)=>`<button class="chip ${k?'':'on'}" data-c="${i}">${esc(tn[i]||'')}</button>`).join('')}</div>`:''}<div id="clb"></div></div>`;
   const show=id=>{const d=data.find(x=>x.team_id===id); if(!d) return;
     const me=r=>r.team===d.our_name||(/QUINTA/i.test(r.team)&&r.team.replace(/\s+/g,' ')===String(d.our_name||'').replace(/\s+/g,' '));
-    $('#clb').innerHTML=`<p class="muted small" style="margin:6px 0">${esc(d.competition||'')} · jornada ${d.jornada}</p>
-     <div style="overflow-x:auto"><table class="clas"><thead><tr><th></th><th style="text-align:left">Equipo</th><th>Pts</th><th>J</th><th>G</th><th>E</th><th>P</th><th>DG</th></tr></thead><tbody>
+    $('#clb').innerHTML=`<p class="muted small" style="margin:6px 0">${esc(d.competition||'')} · xornada ${d.jornada}</p>
+     <div style="overflow-x:auto"><table class="clas"><thead><tr><th></th><th style="text-align:left">Equipo</th><th>Pts</th><th>X</th><th>G</th><th>E</th><th>P</th><th>DG</th></tr></thead><tbody>
      ${d.rows.map(r=>`<tr class="${me(r)?'me':''}"><td>${r.pos}</td><td class="tn">${esc(short(r.team))}</td><td><b>${r.pts}</b></td><td>${r.j}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf-r.gc>0?'+':''}${r.gf-r.gc}</td></tr>`).join('')}</tbody></table></div>`;
     document.querySelectorAll('#clt .chip').forEach(b=>b.classList.toggle('on',+b.dataset.c===id));};
   document.querySelectorAll('#clt .chip').forEach(b=>b.onclick=()=>show(+b.dataset.c));
@@ -732,16 +733,16 @@ async function loadMissions(c){
   const box=$('#mis'); if(!box||!r||!r.active||!(r.missions||[]).length) return;
   const d=new Date(r.ends+'T12:00:00'), left=Math.max(0,Math.ceil((d-Date.now())/864e5));
   box.style.display='';
-  box.innerHTML=`<div style="display:flex;gap:8px;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Misiones de la semana</h3><span class="muted small" style="white-space:nowrap">${left>1?`quedan ${left} días`:left===1?'queda 1 día':'último día'}</span></div>
-   <p class="muted small" style="margin:4px 0 10px">+${r.per} por misión y +${r.bonus} si haces las ${r.missions.length}.</p>
-   ${r.missions.map(m=>{const ok=m.progress>=m.goal;return `<div style="margin:8px 0"><div style="display:flex;gap:8px;justify-content:space-between"><span style="flex:1">${ok?"✓ ":""}${esc(m.text)}</span><span class="muted small">${m.progress}/${m.goal}</span></div>
+  box.innerHTML=`<div style="display:flex;gap:8px;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Misións da semana</h3><span class="muted small" style="white-space:nowrap">${left>1?`quedan ${left} días`:left===1?'queda 1 día':'último día'}</span></div>
+   <p class="muted small" style="margin:4px 0 10px">+${r.per} por misión e +${r.bonus} se fas as ${r.missions.length}.</p>
+   ${r.missions.map(m=>{const ok=m.progress>=m.goal;return `<div style="margin:8px 0"><div style="display:flex;gap:8px;justify-content:space-between"><span style="flex:1">${ok?"✓ ":""}${esc(gl(m.text))}</span><span class="muted small">${m.progress}/${m.goal}</span></div>
      <div style="height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px"><div style="height:100%;width:${Math.round(100*m.progress/m.goal)}%;background:var(--ok)"></div></div></div>`}).join('')}
-   ${r.all_done?'<p class="center small" style="margin:10px 0 0"><b>¡Semana completada!</b> El lunes llegan misiones nuevas.</p>':''}`;
-  if(r.awarded>0){ modal(`<div class="center"><div class="big">+${r.awarded}</div><p>${r.all_done?'¡Has completado las misiones de la semana!':'¡Misión cumplida!'}</p><button class="full" onclick="closeModal()">¡Genial!</button></div>`); await refreshCards(); }
+   ${r.all_done?'<p class="center small" style="margin:10px 0 0"><b>Semana completada!</b> O luns chegan misións novas.</p>':''}`;
+  if(r.awarded>0){ modal(`<div class="center"><div class="big">+${r.awarded}</div><p>${r.all_done?'Completaches as misións da semana!':'Misión cumprida!'}</p><button class="full" onclick="closeModal()">Xenial!</button></div>`); await refreshCards(); }
 }
 
 /* ---------- Reto por equipos ---------- */
-const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MESES=['xaneiro','febreiro','marzo','abril','maio','xuño','xullo','agosto','setembro','outubro','novembro','decembro'];
 async function loadReto(c){
   let r; try{ r=await rpc('reto_ranking',{p_member:c.id}) }catch(e){ return }
   const box=$('#reto'); if(!box||!r||!r.active||!(r.teams||[]).length) return;
@@ -750,32 +751,32 @@ async function loadReto(c){
   const top=r.teams.filter(t=>t.pts>0||t.id===r.mine).slice(0,8), mi=r.teams.findIndex(t=>t.id===r.mine);
   if(r.mine&&!top.some(t=>t.id===r.mine)) top.push(r.teams[mi]);
   box.innerHTML=`<h3 style="margin:0 0 4px">Reto por equipos · ${mes}</h3>
-   <p class="muted small" style="margin:0 0 10px">Tus puntos del mes suman para tu equipo (hasta ${r.cap} por socio).${r.premio?` El equipo que gane se lleva: <b>${esc(r.premio)}</b>.`:''}</p>
+   <p class="muted small" style="margin:0 0 10px">Os teus puntos do mes suman para o teu equipo (ata ${r.cap} por socio).${r.premio?` O equipo que gañe leva: <b>${esc(r.premio)}</b>.`:''}</p>
    ${top.length&&top.some(t=>t.pts>0)?top.map(t=>{const pos=r.teams.indexOf(t)+1,me=t.id===r.mine;return `<div style="display:flex;align-items:center;gap:8px;margin:7px 0${me?';font-weight:700':''}">
      <span style="width:18px;text-align:right">${pos}</span><span style="width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)}</span>
      <div style="flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="height:100%;width:${Math.round(100*t.pts/max)}%;background:${me?'var(--ok)':'var(--muted)'}"></div></div>
-     <span class="small" style="width:44px;text-align:right">${t.pts}</span></div>`}).join(''):'<p class="muted small">Todavía nadie ha sumado puntos este mes. ¡Empieza tú!</p>'}
-   <label class="small muted" style="display:block;margin-top:10px">${r.mine?'Juegas con':'Elige con qué equipo juegas el reto'}</label>
+     <span class="small" style="width:44px;text-align:right">${t.pts}</span></div>`}).join(''):'<p class="muted small">Aínda ninguén sumou puntos este mes. Empeza ti!</p>'}
+   <label class="small muted" style="display:block;margin-top:10px">${r.mine?'Xogas con':'Escolle con que equipo xogas o reto'}</label>
    <select id="retot"><option value="">—</option>${r.teams.slice().sort((a,b)=>(S.teams.findIndex(x=>x.id===a.id))-(S.teams.findIndex(x=>x.id===b.id))).map(t=>`<option value="${t.id}" ${t.id===r.mine?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`;
-  $('#retot').onchange=e=>guard(async()=>{ if(!e.target.value) return; try{ await rpc('set_reto_team',{p_member:c.id,p_team:+e.target.value}); toast('¡Ya juegas con tu equipo!') } finally { loadReto(c) } });
+  $('#retot').onchange=e=>guard(async()=>{ if(!e.target.value) return; try{ await rpc('set_reto_team',{p_member:c.id,p_team:+e.target.value}); toast('Xa xogas co teu equipo!') } finally { loadReto(c) } });
 }
 
 /* ---------- Juegos: ruleta y porra ---------- */
-const JUEGOS=[['puzle','Puzle del día','Patrocinadores y colaboradores, con cinco formatos'],['penaltis','Penaltis','Cinco tiros contra el portero'],['toques','Toques','Que no caiga el balón'],['portero','Portero','Para todos los tiros que puedas'],['regate','Regate','Esquiva conos y defensas'],['diana','Diana','Chuta a las dianas en 30 segundos'],['ruleta','Ruleta diaria','Una tirada al día'],['porra','Porra del primer equipo','Pronóstico de cada partido']];
+const JUEGOS=[['puzle','Crebacabezas do día','Patrocinadores e colaboradores, con cinco formatos'],['penaltis','Penaltis','Cinco tiros contra o porteiro'],['toques','Toques','Que non caia o balón'],['portero','Porteiro','Para todos os tiros que poidas'],['regate','Regate','Esquiva conos e defensas'],['diana','Diana','Chuta ás dianas en 30 segundos'],['ruleta','Ruleta diaria','Unha tirada ao día'],['porra','Porra do primeiro equipo','Prognóstico de cada partido']];
 const gameOn = k => (S.settings.juegos||{})[k] !== false;
 async function viewJuegos(el, c){
   const segs = ((S.settings.puntos||{}).ruleta||[[1],[2],[3],[5],[10],[25]]).map(s=>s[0]);
   const pzP=pzPoints(), on=gameOn;
-  if(!JUEGOS.some(j=>on(j[0]))){ el.innerHTML='<div class="box center"><h2>Juegos</h2><p class="muted">Ahora mismo no hay juegos activos. Vuelve pronto.</p></div>'; return; }
-  el.innerHTML = `<div class="box" id="mis" style="display:none"></div><div class="box" id="reto" style="display:none"></div>${on('puzle')?`<div class="box pzday"><img id="pzthumb" alt="" src="${puzzleOfDay().logo}"><div class="grow"><h2 style="margin:0 0 4px">Puzle del día</h2><p class="muted small" style="margin:0">Hoy: <b>${PZ_MODES[pzModeOfDay()].name}</b>, de ${esc(puzzleOfDay().name)}. ${pzP.f} puntos en fácil, ${pzP.d} en difícil y +${pzP.r} si lo haces rápido.</p></div></div>
-    <div class="grid2" style="margin:-4px 0 14px"><button id="pzgo">Jugar</button><button class="sec" id="pzfree">Otro puzle</button></div>`:''}
+  if(!JUEGOS.some(j=>on(j[0]))){ el.innerHTML='<div class="box center"><h2>Xogos</h2><p class="muted">Agora mesmo non hai xogos activos. Volve pronto.</p></div>'; return; }
+  el.innerHTML = `<div class="box" id="mis" style="display:none"></div><div class="box" id="reto" style="display:none"></div>${on('puzle')?`<div class="box pzday"><img id="pzthumb" alt="" src="${puzzleOfDay().logo}"><div class="grow"><h2 style="margin:0 0 4px">Crebacabezas do día</h2><p class="muted small" style="margin:0">Hoxe: <b>${PZ_MODES[pzModeOfDay()].name}</b>, de ${esc(puzzleOfDay().name)}. ${pzP.f} puntos en fácil, ${pzP.d} en difícil e +${pzP.r} se o fas rápido.</p></div></div>
+    <div class="grid2" style="margin:-4px 0 14px"><button id="pzgo">Xogar</button><button class="sec" id="pzfree">Outro crebacabezas</button></div>`:''}
     ${on('penaltis')||on('toques')?`<div class="tiles">${on('penaltis')?`<button class="sec tile" id="gpen"><span class="ico">${svg('porteria')}</span>Penaltis<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts('penaltis')}</span></button>`:''}
      ${on('toques')?`<button class="sec tile" id="gtoq"><span class="ico">${svg('toques')}</span>Toques<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts('toques')}</span></button>`:''}</div>`:''}
     ${['portero','regate','diana'].some(on)?`<div class="tiles">${[['portero','porteria'],['regate','regate'],['diana','diana']].filter(x=>on(x[0])).map(([k,ic])=>`<button class="sec tile" data-game="${k}"><span class="ico">${svg(ic)}</span>${GAMES[k].name}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${gamePts(k)}</span></button>`).join('')}</div>`:''}
-    ${on('ruleta')?`<div class="box center"><h2>Ruleta diaria</h2><p class="muted small">Una tirada al día. Si tiras 7 días seguidos, la del séptimo vale doble. Y una vez por semana, un día que nadie sabe, alguien se lleva un regalo.</p>
+    ${on('ruleta')?`<div class="box center"><h2>Ruleta diaria</h2><p class="muted small">Unha tirada ao día. Se tiras 7 días seguidos, a do sétimo vale dobre. E unha vez por semana, un día que ninguén sabe, alguén leva un regalo.</p>
     <div class="wheelbox"><div class="pointer"></div>${wheelSVG(segs)}</div>
-    <button class="full" id="spin" ${c.spun_today||c.status!=='activo'?'disabled':''}>${c.spun_today?'Vuelve mañana':c.status!=='activo'?'Activa tu carnet para jugar':'¡Tirar!'}</button></div>`:''}
-    ${on('porra')?`<div class="box" id="porra"><h2>Porra del primer equipo</h2><p class="muted">Cargando…</p></div>
+    <button class="full" id="spin" ${c.spun_today||c.status!=='activo'?'disabled':''}>${c.spun_today?'Volve mañá':c.status!=='activo'?'Activa o teu carné para xogar':'Tirar!'}</button></div>`:''}
+    ${on('porra')?`<div class="box" id="porra"><h2>Porra do primeiro equipo</h2><p class="muted">Cargando…</p></div>
     <div class="box" id="rank"></div>`:''}`;
   loadMissions(c); loadReto(c);
   if($('#pzgo')) $('#pzgo').onclick=()=>openPuzzle(puzzleOfDay(),true,1);
@@ -788,28 +789,28 @@ async function viewJuegos(el, c){
     const n=segs.length, a=360/n, target = 360*6 + (360 - (r.segment*a + a/2));
     const w=$('.wheelbox svg'); w.style.transform=`rotate(${target}deg)`;
     setTimeout(async()=>{
-      modal(`<div class="center"><div class="big">+${r.points}</div><p>${r.streak_bonus?'¡Racha de 7 días: puntos dobles!':'puntos para tu carnet'}</p>
-        ${r.gift?`<div class="banner ok"><b>🎁 ¡TE HA TOCADO EL REGALO DE LA SEMANA!</b><br>${esc(r.gift)}${r.sponsor?' · gracias a '+esc(r.sponsor):''}<br><span class="small">El club se pondrá en contacto contigo para dártelo.</span></div>`:''}
-        <button class="full" onclick="closeModal()">¡Bien!</button></div>`);
+      modal(`<div class="center"><div class="big">+${r.points}</div><p>${r.streak_bonus?'7 días seguidos: puntos dobres!':'puntos para o teu carné'}</p>
+        ${r.gift?`<div class="banner ok"><b>🎁 TOCOUCHE O REGALO DA SEMANA!</b><br>${esc(r.gift)}${r.sponsor?' · grazas a '+esc(r.sponsor):''}<br><span class="small">O club porase en contacto contigo para darcho.</span></div>`:''}
+        <button class="full" onclick="closeModal()">Ben!</button></div>`);
       await refreshCards();
     },4700);
   });
   if(!on('porra')) return;
   const p = await rpc('porra_current');
-  if(!p){$('#porra').innerHTML='<h2>Porra del primer equipo</h2><p class="muted small">No hay partido próximo del primer equipo cargado.</p>'}
+  if(!p){$('#porra').innerHTML='<h2>Porra do primeiro equipo</h2><p class="muted small">Non hai ningún partido próximo do primeiro equipo cargado.</p>'}
   else{
     const mine = await rpc('my_prediction',{p_member:c.id,p_match:p.id});
     const pts=S.settings.puntos||{};
-    $('#porra').innerHTML = `<h2>Porra del primer equipo</h2><p class="muted small">${fmtDate(p.starts_at)} · ${fmtTime(p.starts_at)}${p.venue?' · '+esc(p.venue):''}</p>
+    $('#porra').innerHTML = `<h2>Porra do primeiro equipo</h2><p class="muted small">${fmtDate(p.starts_at)} · ${fmtTime(p.starts_at)}${p.venue?' · '+esc(p.venue):''}</p>
       <div class="goals"><div class="center"><div class="small">${p.is_home?'Quinta':esc(p.rival)}</div><input id="g1" type="number" min="0" max="30" inputmode="numeric" value="${mine?(p.is_home?mine.goals_for:mine.goals_against):''}"></div><b>-</b>
       <div class="center"><div class="small">${p.is_home?esc(p.rival):'Quinta'}</div><input id="g2" type="number" min="0" max="30" inputmode="numeric" value="${mine?(p.is_home?mine.goals_against:mine.goals_for):''}"></div></div>
-      <button class="full" id="pb" ${c.status!=='activo'?'disabled':''}>${mine?'Cambiar mi pronóstico':'Guardar pronóstico'}</button>
-      <p class="muted small">Ganador: ${pts.porra_ganador||3} puntos. Resultado exacto: ${pts.porra_exacto||10} puntos. Se cierra al empezar el partido. Algunas semanas, sin avisar, hay premio sorpresa entre los que aciertan el resultado exacto.</p>`;
-    $('#pb').onclick=()=>guard(async()=>{const a=+$('#g1').value,b=+$('#g2').value; if($('#g1').value===''||$('#g2').value==='') throw new Error('Pon los dos marcadores');
-      await rpc('predict',{p_member:c.id,p_match:p.id,p_for:p.is_home?a:b,p_against:p.is_home?b:a}); toast('Pronóstico guardado'); $('#pb').textContent='Cambiar mi pronóstico'});
+      <button class="full" id="pb" ${c.status!=='activo'?'disabled':''}>${mine?'Cambiar o meu prognóstico':'Gardar prognóstico'}</button>
+      <p class="muted small">Gañador: ${pts.porra_ganador||3} puntos. Resultado exacto: ${pts.porra_exacto||10} puntos. Péchase ao empezar o partido. Algunhas semanas, sen avisar, hai premio sorpresa entre os que acertan o resultado exacto.</p>`;
+    $('#pb').onclick=()=>guard(async()=>{const a=+$('#g1').value,b=+$('#g2').value; if($('#g1').value===''||$('#g2').value==='') throw new Error('Pon os dous marcadores');
+      await rpc('predict',{p_member:c.id,p_match:p.id,p_for:p.is_home?a:b,p_against:p.is_home?b:a}); toast('Prognóstico gardado'); $('#pb').textContent='Cambiar o meu prognóstico'});
   }
   const rk = await rpc('porra_ranking');
-  $('#rank').innerHTML = `<h3>Ranking de la porra</h3>${rk.length?`<table>${rk.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="muted small">${r.exactos} exactos</td><td><b>${r.pts}</b></td></tr>`).join('')}</table>`:'<p class="muted small">Todavía no hay puntos esta temporada.</p>'}`;
+  $('#rank').innerHTML = `<h3>Clasificación da porra</h3>${rk.length?`<table>${rk.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="muted small">${r.exactos} ${r.exactos===1?'exacto':'exactos'}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table>`:'<p class="muted small">Aínda non hai puntos esta tempada.</p>'}`;
 }
 /* ---------- puzle de patrocinadores (más adelante, también comercios colaboradores) ----------
    Nivel 1 sale más a menudo como puzle del día. Para añadir uno: su logo en color en patrocinadores/color/ y una línea aquí. */
@@ -851,17 +852,17 @@ async function puzzleImage(it){
   c.fillStyle='#F1EAD8'; c.textAlign='center'; c.font='600 34px Oswald, Arial Narrow, sans-serif';
   let nm=it.name; while(c.measureText(nm).width>S2-90 && nm.length>4) nm=nm.slice(0,-2)+'…';
   c.fillText(nm.toUpperCase(),S2/2,S2-92);
-  c.font='500 20px Barlow, sans-serif'; c.globalAlpha=.75; c.fillText(it.inst?'COLABORA CON A QUINTA':'PATROCINADOR DE A QUINTA',S2/2,S2-58); c.globalAlpha=1;
+  c.font='500 20px Barlow, sans-serif'; c.globalAlpha=.75; c.fillText(it.inst?'COLABORA COA QUINTA':'PATROCINADOR DA QUINTA',S2/2,S2-58); c.globalAlpha=1;
   return cv.toDataURL('image/jpeg',.88);
 }
 function fmtSecs(t){ return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
 /* Formatos del puzle: cada día toca uno distinto. Nivel 1 = fácil, 2 = difícil (más puntos). */
 const PZ_MODES = {
-  deslizar: {name:'Deslizante', help:'Toca una pieza junto al hueco para moverla. Coloca todas en su sitio.'},
-  encajar:  {name:'Piezas que encajan', help:'Arrastra cada pieza a su sitio en el marco. Encaja sola cuando está cerca.'},
-  girar:    {name:'Casillas que giran', help:'Toca una casilla para girarla. Deja todas bien orientadas.'},
-  parejas:  {name:'Parejas', help:'Da la vuelta a dos cartas. Encuentra todas las parejas iguales.'},
-  cambiar:  {name:'Intercambio', help:'Toca una pieza y luego otra para cambiarlas de sitio. Las que están bien se quedan fijas.'}
+  deslizar: {name:'O oco que se move', help:'Toca unha peza xunto ao oco para movela. Coloca todas no seu sitio.'},
+  encajar:  {name:'Pezas que encaixan', help:'Arrastra cada peza ao seu sitio no marco. Encaixa soa cando está preto.'},
+  girar:    {name:'Cadros que xiran', help:'Toca un cadro para xiralo. Deixa todos ben orientados.'},
+  parejas:  {name:'Parellas', help:'Dálles a volta a dúas cartas. Atopa todas as parellas iguais.'},
+  cambiar:  {name:'Intercambio', help:'Toca unha peza e logo outra para cambialas de sitio. As que están ben quedan fixas.'}
 };
 const PZ_ORDER = ['deslizar','encajar','girar','parejas','cambiar'];
 const pzModeOfDay = () => PZ_ORDER[madridDayNo() % PZ_ORDER.length];
@@ -870,12 +871,12 @@ function pzPoints(){ const p=S.settings.puntos||{}; return {f:p.puzle||3, d:p.pu
 async function openPuzzle(it, daily, level, mode){
   level = level||1; mode = mode||(daily?pzModeOfDay():PZ_ORDER[Math.floor(Math.random()*PZ_ORDER.length)]);
   const c = cur(), M = PZ_MODES[mode];
-  const m = modal(`<div class="pz"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${daily?'Puzle del día':'Puzle'}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Cerrar</button></div>
-    ${daily?`<p class="muted small" style="margin:4px 0 0">Hoy toca: <b>${M.name}</b></p>`:`<div class="chips pzmodes">${PZ_ORDER.map(k=>`<button class="chip ${k===mode?'on':''}" data-m="${k}">${PZ_MODES[k].name}</button>`).join('')}</div>`}
-    <div class="pzbar"><span>Tiempo <b id="pzt">0:00</b></span><span>Movimientos <b id="pzm">0</b></span><span class="chips"><button class="chip ${level===1?'on':''}" data-l="1">Fácil</button><button class="chip ${level===2?'on':''}" data-l="2">Difícil</button></span></div>
+  const m = modal(`<div class="pz"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${daily?'Crebacabezas do día':'Crebacabezas'}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Pechar</button></div>
+    ${daily?`<p class="muted small" style="margin:4px 0 0">Hoxe toca: <b>${M.name}</b></p>`:`<div class="chips pzmodes">${PZ_ORDER.map(k=>`<button class="chip ${k===mode?'on':''}" data-m="${k}">${PZ_MODES[k].name}</button>`).join('')}</div>`}
+    <div class="pzbar"><span>Tempo <b id="pzt">0:00</b></span><span>Movementos <b id="pzm">0</b></span><span class="chips"><button class="chip ${level===1?'on':''}" data-l="1">Fácil</button><button class="chip ${level===2?'on':''}" data-l="2">Difícil</button></span></div>
     <div id="pzb" class="pzwrap"><p class="muted center">Preparando…</p></div>
     <p class="muted small center" style="margin:8px 0">${M.help}</p>
-    <button class="sec full" id="pzv">Ver la imagen</button></div>`);
+    <button class="sec full" id="pzv">Ver a imaxe</button></div>`);
   m.querySelector('.in').classList.add('wide');
   m.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{closeModal();openPuzzle(it,daily,+b.dataset.l,mode)});
   m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{closeModal();openPuzzle(it,daily,level,b.dataset.m)});
@@ -890,15 +891,15 @@ async function openPuzzle(it, daily, level, mode){
       let r=null;
       if(c && c.status==='activo'){ try{ r=await rpc('puzzle_done',{p_member:c.id,p_sponsor:it.id,p_daily:!!daily,p_mode:mode,p_level:level,p_seconds:secs,p_moves:moves}); if(r&&r.points) refreshCards(); }catch(err){} }
       const pts=r&&r.points;
-      setTimeout(()=>{ closeModal(); modal(`<div class="center"><h2>¡Conseguido!</h2><p class="muted">${M.name} · ${level===2?'difícil':'fácil'} · ${fmtSecs(secs)} · ${moves} movimientos</p>
-        ${pts?`<div class="big">+${pts}</div><p>puntos para tu carnet${r.bonus?` <span class="muted small">(incluye +${r.bonus} por rapidez)</span>`:''}</p>`:daily&&r&&r.already?'<p class="muted small">Los puntos del puzle de hoy ya los tienes. Mañana, otro.</p>':''}
-        <div class="pzlogo"><img src="${it.logo}" alt="${esc(it.name)}"></div><p class="small">Este puzle te lo trae <b>${esc(it.name)}</b></p>
-        <button class="full mt" onclick="closeModal();openPuzzle(puzzleItems()[Math.floor(Math.random()*puzzleItems().length)],false,${level})">Otro puzle</button>
-        <button class="sec full mt" onclick="closeModal()">Cerrar</button></div>`); },900);
+      setTimeout(()=>{ closeModal(); modal(`<div class="center"><h2>Conseguido!</h2><p class="muted">${M.name} · ${level===2?'difícil':'fácil'} · ${fmtSecs(secs)} · ${moves} movementos</p>
+        ${pts?`<div class="big">+${pts}</div><p>puntos para o teu carné${r.bonus?` <span class="muted small">(inclúe +${r.bonus} por rapidez)</span>`:''}</p>`:daily&&r&&r.already?'<p class="muted small">Os puntos do crebacabezas de hoxe xa os tes. Mañá, outro.</p>':''}
+        <div class="pzlogo"><img src="${it.logo}" alt="${esc(it.name)}"></div><p class="small">Este crebacabezas tráecho <b>${esc(it.name)}</b></p>
+        <button class="full mt" onclick="closeModal();openPuzzle(puzzleItems()[Math.floor(Math.random()*puzzleItems().length)],false,${level})">Outro crebacabezas</button>
+        <button class="sec full mt" onclick="closeModal()">Pechar</button></div>`); },900);
     }
   };
   ({deslizar:pzSlide, encajar:pzJigsaw, girar:pzRotate, parejas:pzPairs, cambiar:pzSwap})[mode](box, img, level, api);
-  $('#pzv').onclick=()=>{ const v=modal(`<img src="${img}" alt="${esc(it.name)}" style="width:100%;border-radius:12px;display:block"><button class="full mt" id="pzvc">Volver al puzle</button>`); v.querySelector('#pzvc').onclick=()=>v.remove(); };
+  $('#pzv').onclick=()=>{ const v=modal(`<img src="${img}" alt="${esc(it.name)}" style="width:100%;border-radius:12px;display:block"><button class="full mt" id="pzvc">Volver ao crebacabezas</button>`); v.querySelector('#pzvc').onclick=()=>v.remove(); };
 }
 const pzBg = (img,n,v) => `background-image:url(${img});background-size:${n*100}% ${n*100}%;background-position:${(v%n)/(n-1)*100}% ${Math.floor(v/n)/(n-1)*100}%`;
 const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -913,7 +914,7 @@ function pzSlide(box, img, level, api){
     const ch=nb.filter(x=>x!==prev); const t=ch[Math.floor(Math.random()*ch.length)];
     [cell[hole],cell[t]]=[cell[t],cell[hole]]; prev=hole; hole=t;
   }
-  box.innerHTML=`<div class="pzboard abs" style="--n:${n}">${[...Array(N).keys()].map(v=>`<button class="pzp" data-v="${v}" aria-label="Pieza ${v+1}" style="${pzBg(img,n,v)};${v===H?'opacity:0;pointer-events:none':''}"></button>`).join('')}</div>`;
+  box.innerHTML=`<div class="pzboard abs" style="--n:${n}">${[...Array(N).keys()].map(v=>`<button class="pzp" data-v="${v}" aria-label="Peza ${v+1}" style="${pzBg(img,n,v)};${v===H?'opacity:0;pointer-events:none':''}"></button>`).join('')}</div>`;
   const B=box.firstChild, el={}; B.querySelectorAll('.pzp').forEach(b=>el[b.dataset.v]=b);
   const place=()=>cell.forEach((v,i)=>{ el[v].style.transform=`translate(${(i%n)*100}%,${Math.floor(i/n)*100}%)`; el[v].classList.toggle('ok',v===i&&v!==H); });
   place();
@@ -930,7 +931,7 @@ function pzSlide(box, img, level, api){
 function pzSwap(box, img, level, api){
   const n=level===2?4:3, N=n*n; let cell=[...Array(N).keys()];
   do shuffle(cell); while(cell.filter((v,i)=>v===i).length>Math.floor(n/2));
-  box.innerHTML=`<div class="pzboard abs" style="--n:${n}">${cell.map(v=>`<button class="pzp" data-v="${v}" aria-label="Pieza ${v+1}" style="${pzBg(img,n,v)}"></button>`).join('')}</div>`;
+  box.innerHTML=`<div class="pzboard abs" style="--n:${n}">${cell.map(v=>`<button class="pzp" data-v="${v}" aria-label="Peza ${v+1}" style="${pzBg(img,n,v)}"></button>`).join('')}</div>`;
   const B=box.firstChild, el={}; B.querySelectorAll('.pzp').forEach(b=>el[b.dataset.v]=b); let sel=-1;
   const place=()=>cell.forEach((v,i)=>{ el[v].style.transform=`translate(${(i%n)*100}%,${Math.floor(i/n)*100}%)`; el[v].classList.toggle('ok',v===i); el[v].classList.toggle('sel',i===sel); });
   place();
@@ -945,7 +946,7 @@ function pzSwap(box, img, level, api){
 function pzRotate(box, img, level, api){
   const n=level===2?4:3, N=n*n; const rot=[...Array(N)].map(()=>Math.floor(Math.random()*4));
   while(rot.filter(r=>r%4).length<Math.ceil(N*.7)) rot[Math.floor(Math.random()*N)]=1+Math.floor(Math.random()*3);
-  box.innerHTML=`<div class="pzboard" style="--n:${n}">${rot.map((r,v)=>`<button class="pzp rot" data-v="${v}" aria-label="Casilla ${v+1}" style="${pzBg(img,n,v)};transform:rotate(${r*90}deg)"></button>`).join('')}</div>`;
+  box.innerHTML=`<div class="pzboard" style="--n:${n}">${rot.map((r,v)=>`<button class="pzp rot" data-v="${v}" aria-label="Cadro ${v+1}" style="${pzBg(img,n,v)};transform:rotate(${r*90}deg)"></button>`).join('')}</div>`;
   const B=box.firstChild; const mark=()=>B.querySelectorAll('.pzp').forEach(b=>b.classList.toggle('ok',rot[b.dataset.v]%4===0));
   mark();
   B.onclick=e=>{
@@ -1012,17 +1013,17 @@ function pzJigsaw(box, img, level, api){
 /* ---------- minijuegos de fútbol sala: penaltis y toques ----------
    Las vallas publicitarias muestran los logos en color de patrocinadores y colaboradores. */
 const GAMES = {
-  penaltis:{name:'Penaltis', help:'Arrastra el dedo desde el balón hacia la portería: la sombra marca a dónde va. Cuanto más largo, más alto. Suelta para tirar.'},
-  toques:{name:'Toques', help:'Toca el balón para que no caiga. Cada toque suma. Luego salen más balones: usa varios dedos.'},
-  portero:{name:'Portero', help:'Eres el portero. Mueve el dedo de lado a lado para ponerte delante del balón. Con tres goles se acaba.'},
-  regate:{name:'Regate', help:'Mueve el dedo de lado a lado para esquivar conos y defensas. Cada uno que dejas atrás suma.'},
-  diana:{name:'Diana', help:'Desliza desde el balón hacia las dianas. Las de las escuadras valen doble. Tienes 30 segundos.'}
+  penaltis:{name:'Penaltis', help:'Arrastra o dedo desde o balón cara á portería: a sombra marca a onde vai. Canto máis longo, máis alto. Solta para tirar.'},
+  toques:{name:'Toques', help:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.'},
+  portero:{name:'Porteiro', help:'Es o porteiro. Move o dedo dun lado a outro para poñerte diante do balón. Con tres goles acábase.'},
+  regate:{name:'Regate', help:'Move o dedo dun lado a outro para esquivar conos e defensas. Cada un que deixas atrás suma.'},
+  diana:{name:'Diana', help:'Esvara o dedo desde o balón cara ás dianas. As das escuadras valen dobre. Tes 30 segundos.'}
 };
 function gamePts(g){ const p=S.settings.puntos||{};
-  if(g==='portero') return `1 punto cada ${p.portero_cada||2} paradas, hasta ${p.portero_max||5} al día`;
-  if(g==='regate') return `1 punto cada ${p.regate_cada||5} regates, hasta ${p.regate_max||5} al día`;
-  if(g==='diana') return `1 punto cada ${p.diana_cada||2} dianas, hasta ${p.diana_max||5} al día`;
-  return g==='penaltis' ? `${p.penaltis_gol||1} punto por gol y ${p.penaltis_pleno||3} más si metes los cinco` : `1 punto cada ${p.toques_cada||5} toques, hasta ${p.toques_max||8} al día`; }
+  if(g==='portero') return `1 punto cada ${p.portero_cada||2} paradas, ata ${p.portero_max||5} ao día`;
+  if(g==='regate') return `1 punto cada ${p.regate_cada||5} regates, ata ${p.regate_max||5} ao día`;
+  if(g==='diana') return `1 punto cada ${p.diana_cada||2} dianas, ata ${p.diana_max||5} ao día`;
+  return g==='penaltis' ? `${p.penaltis_gol||1} punto por gol e ${p.penaltis_pleno||3} máis se metes os cinco` : `1 punto cada ${p.toques_cada||5} toques, ata ${p.toques_max||8} ao día`; }
 async function adLogos(){ const out=[]; for(const it of shuffle(PATROCINADORES.slice())){ try{ out.push(await loadImg(it.logo)); }catch(e){} } return out; }
 function drawBoards(g, x, y, w, h, logos, off){
   g.fillStyle='#0d0d0c'; g.fillRect(x,y,w,h);
@@ -1047,10 +1048,10 @@ async function gameEnd(game, score, secs){
   const U={penaltis:['gol','goles'],toques:['toque','toques'],portero:['parada','paradas'],regate:['regate','regates'],diana:['diana','dianas']}[game]||['',''];
   const unit = score===1?U[0]:U[1];
   o.innerHTML=`<div class="gmcard"><div class="big">${score}</div><p style="margin:0 0 6px">${unit}${game==='penaltis'?' de 5':''}</p>
-    ${r&&r.points?`<p><b>+${r.points} puntos</b> para tu carnet</p>`:r?'<p class="muted small">Hoy ya tienes los puntos de esta marca. Supérala para sumar más.</p>':''}
-    ${r&&r.best_week!=null?`<p class="muted small">Tu mejor marca esta semana: <b>${r.best_week}</b></p>`:''}
-    ${rk.length?`<h3 style="margin:10px 0 4px">Ranking de la semana</h3><table class="small">${rk.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td style="text-align:right"><b>${x.best}</b></td></tr>`).join('')}</table>`:''}
-    <button class="full mt" id="gmagain">Otra vez</button><button class="sec full mt" onclick="closeModal()">Cerrar</button></div>`;
+    ${r&&r.points?`<p><b>+${r.points} puntos</b> para o teu carné</p>`:r?'<p class="muted small">Hoxe xa tes os puntos desta marca. Supéraa para sumar máis.</p>':''}
+    ${r&&r.best_week!=null?`<p class="muted small">A túa mellor marca esta semana: <b>${r.best_week}</b></p>`:''}
+    ${rk.length?`<h3 style="margin:10px 0 4px">Clasificación da semana</h3><table class="small">${rk.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td style="text-align:right"><b>${x.best}</b></td></tr>`).join('')}</table>`:''}
+    <button class="full mt" id="gmagain">Outra vez</button><button class="sec full mt" onclick="closeModal()">Pechar</button></div>`;
   o.hidden=false; $('#gmagain').onclick=()=>{ closeModal(); openGame(game); };
 }
 
@@ -1064,7 +1065,7 @@ function drawBallImg(g, img, x, y, r, rot){
 }
 function openGame(game){
   const G=GAMES[game];
-  const m=modal(`<div class="gm"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${G.name}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Cerrar</button></div>
+  const m=modal(`<div class="gm"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${G.name}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Pechar</button></div>
     <div class="gmstage" id="gms"><canvas id="gmc"></canvas><div class="gmover" id="gmo" hidden></div></div>
     <p class="muted small center" style="margin:8px 0 0">${G.help}</p></div>`);
   m.querySelector('.in').classList.add('wide','game');
@@ -1126,11 +1127,11 @@ function gamePenaltis(g, cv, W, H, logos, spr, end){
     const {tx,ty,hr}=penAim(o,dx,dy);
     let out='GOL'; const rr=br*.45;
     const nearPost=(Math.abs(tx-gx)<rr+pw*.5||Math.abs(tx-(gx+gw))<rr+pw*.5)&&ty>gt-rr, nearBar=Math.abs(ty-gt)<rr+pw*.5&&tx>gx&&tx<gx+gw;
-    if(nearPost||nearBar) out='¡AL PALO!'; else if(tx<gx||tx>gx+gw||ty<gt) out='FUERA';
+    if(nearPost||nearBar) out='AO PAU!'; else if(tx<gx||tx>gx+gw||ty<gt) out='FÓRA';
     let dive=kx, ang=0, lift=0;
     if(out==='GOL'){
       const k=penKeeper(o,tx,ty,kx,shot); ({dive,ang,lift}=k);
-      if(k.saved) out='¡PARADA!';
+      if(k.saved) out='PARADA!';
     } else { dive=kx+(Math.random()<.5?-1:1)*gw*.22; ang=Math.sign(dive-kx)*.8; lift=gh*.12; }
     fl={tx,ty,out,dive,ang,lift,k0:kx}; phase='fly'; t0=performance.now();
   };
@@ -1144,8 +1145,8 @@ function gamePenaltis(g, cv, W, H, logos, spr, end){
       kxd=fl.k0+(fl.dive-fl.k0)*kt; ka=fl.ang*kt; kl=fl.lift*kt;
       if(phase==='fly'){ ball.x=bx0+(fl.tx-bx0)*e; ball.y=by0+(fl.ty-by0)*e-Math.sin(t*Math.PI)*gh*.12; ball.r=br*(1-.55*e); ball.rot+=.3;
         if(t>=1){ phase='res'; msg=fl.out; msgT=now; res.push(fl.out==='GOL'?'GOL':'X'); if(fl.out==='GOL') goals++;
-          if(fl.out!=='GOL'){ fl.bx=(fl.out==='FUERA'?0:(Math.random()<.5?-1:1)); } } }
-      else if(fl.out!=='GOL'){ ball.y+=(fl.out==='FUERA'?-40:120)*dt; ball.x+=fl.bx*90*dt; }
+          if(fl.out!=='GOL'){ fl.bx=(fl.out==='FÓRA'?0:(Math.random()<.5?-1:1)); } } }
+      else if(fl.out!=='GOL'){ ball.y+=(fl.out==='FÓRA'?-40:120)*dt; ball.x+=fl.bx*90*dt; }
     }
     const inGoal = phase==='res' && fl && fl.out==='GOL';
     if(inGoal){ drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot); net(); }
@@ -1153,9 +1154,9 @@ function gamePenaltis(g, cv, W, H, logos, spr, end){
     if(!inGoal) drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot);
     if(drag&&pull&&phase==='aim') guide();
     hud();
-    if(phase==='aim'&&shot===0&&!drag){ g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Arrastra desde el balón, apunta y suelta', W/2, by0-br*1.8); g.shadowBlur=0; }
+    if(phase==='aim'&&shot===0&&!drag){ g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Arrastra desde o balón, apunta e solta', W/2, by0-br*1.8); g.shadowBlur=0; }
     if(phase==='res'){ const k=Math.min(1,(now-msgT)/250); g.save(); g.globalAlpha=k; g.fillStyle=msg==='GOL'?'#E0B84F':'#fff'; g.font=`700 ${Math.round(W*.13)}px Oswald, sans-serif`; g.textAlign='center';
-      g.shadowColor='rgba(0,0,0,.75)'; g.shadowBlur=14; g.fillText(msg==='GOL'?'¡GOOOL!':msg, W/2, gb+(by0-gb)*.5); g.restore();
+      g.shadowColor='rgba(0,0,0,.75)'; g.shadowBlur=14; g.fillText(msg==='GOL'?'GOOOL!':msg, W/2, gb+(by0-gb)*.5); g.restore();
       if(now-msgT>1100){ shot++; if(shot>=5){ phase='end'; end(goals, Math.round((now-start)/1000)); return; } phase='aim'; ball.x=bx0; ball.y=by0; ball.r=br; fl=null; } }
     requestAnimationFrame(loop);
   };
@@ -1175,7 +1176,7 @@ function gameToques(g, cv, W, H, logos, spr, end){
   const foot=pw2*.36;                     // el pie que golpea está a la derecha del centro del dibujo
   let balls=[{x:W/2,y:H*.48,vx:0,vy:0,r:R,rot:0,va:0}], score=0, started=false, over=false, start=0, last=performance.now(), off=0, grav=H*1.2, note='', noteT=0, flash=[];
   let px=W/2-foot, kickT=-1e9;
-  const add=()=>{ balls.push({x:W*(.25+Math.random()*.5),y:-R,vx:(Math.random()-.5)*W*.3,vy:H*.1,r:R*.92,rot:0,va:0}); note='¡Otro balón!'; noteT=performance.now(); };
+  const add=()=>{ balls.push({x:W*(.25+Math.random()*.5),y:-R,vx:(Math.random()-.5)*W*.3,vy:H*.1,r:R*.92,rot:0,va:0}); note='Outro balón!'; noteT=performance.now(); };
   const scene=()=>{
     if(spr.fondoToq) g.drawImage(spr.fondoToq,0,offY,W,spr.fondoToq.height*W/spr.fondoToq.width); else { g.fillStyle='#2b5d8a'; g.fillRect(0,0,W,H); }
     drawBoards(g,0,f(606),W,f(714)-f(606),logos,off);
@@ -1202,9 +1203,9 @@ function gameToques(g, cv, W, H, logos, spr, end){
     flash=flash.filter(q=>now-q.t<300); for(const q of flash){ g.strokeStyle=`rgba(224,184,79,${1-(now-q.t)/300})`; g.lineWidth=3; g.beginPath(); g.arc(q.x,q.y,R*(1+(now-q.t)/300),0,7); g.stroke(); }
     g.fillStyle='rgba(0,0,0,.45)'; if(g.roundRect){ g.beginPath(); g.roundRect(8,8,118,30,15); g.fill(); } else g.fillRect(8,8,118,30);
     g.fillStyle='#fff'; g.font='600 20px Oswald, sans-serif'; g.textAlign='left'; g.fillText(`Toques ${score}`,20,30);
-    if(!started){ g.textAlign='center'; g.font='600 17px Barlow, sans-serif'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Toca el balón para empezar', W/2, H*.48-R*1.7); g.shadowBlur=0; }
+    if(!started){ g.textAlign='center'; g.font='600 17px Barlow, sans-serif'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Toca o balón para empezar', W/2, H*.48-R*1.7); g.shadowBlur=0; }
     if(note&&now-noteT<1400){ g.textAlign='center'; g.fillStyle='#E0B84F'; g.font=`700 ${Math.round(W*.09)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=10; g.fillText(note,W/2,H*.16); g.shadowBlur=0; }
-    if(over){ g.textAlign='center'; g.fillStyle='#fff'; g.font=`700 ${Math.round(W*.11)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=12; g.fillText('¡Al suelo!',W/2,H*.2); g.shadowBlur=0;
+    if(over){ g.textAlign='center'; g.fillStyle='#fff'; g.font=`700 ${Math.round(W*.11)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=12; g.fillText('Ao chan!',W/2,H*.2); g.shadowBlur=0;
       end(score, Math.max(1,Math.round((now-start)/1000))); return; }
     requestAnimationFrame(loop);
   };
@@ -1259,7 +1260,7 @@ function gamePortero(g, cv, W, H, logos, spr, end){
       ball.x=bx0+(fl.tx-bx0)*e; ball.y=by0+(fl.ty-by0)*e-Math.sin(t*Math.PI)*gh*.1; ball.r=br*(1-.55*e); ball.rot+=.3;
       if(t>.6){ const d=fl.tx-kx; ka=Math.max(-1,Math.min(1,d/reach))*.9*(t-.6)/.4; kl=Math.min(gh*.35,(gb-fl.ty)*.5)*(t-.6)/.4; }
       if(t>=1){ n++; const ok=Math.abs(fl.tx-kx)<reach*(1-((gb-fl.ty)/gh)*.25);
-        if(ok){ saves++; msg='¡PARADA!'; } else { goals++; msg='GOL'; } phase='res'; msgT=now; fl.ok=ok; fl.ka=ka; fl.kl=kl; } }
+        if(ok){ saves++; msg='PARADA!'; } else { goals++; msg='GOL'; } phase='res'; msgT=now; fl.ok=ok; fl.ka=ka; fl.kl=kl; } }
     else if(phase==='res'){ ka=fl.ka; kl=fl.kl; if(fl.ok){ ball.y+=160*dt; ball.x+=(ball.x<kx?-1:1)*120*dt; } }
     const inGoal=phase==='res'&&!fl.ok;
     if(inGoal){ drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot); o.net(); }
@@ -1269,7 +1270,7 @@ function gamePortero(g, cv, W, H, logos, spr, end){
     if(!inGoal&&(phase==='fly'||phase==='res'||phase==='wait')) drawBallImg(g,spr.balon,ball.x,ball.y,ball.r,ball.rot);
     gamePill(g,`Paradas ${saves}`,8,8); g.save(); for(let i=0;i<3;i++){ g.beginPath(); g.arc(W-22-i*24,22,8,0,7); if(i<goals){ g.fillStyle='#d9534f'; g.fill(); } else { g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=2; g.stroke(); } } g.restore();
     if(!started) gameText(g,'Toca para empezar',W/2,gb+(by0-gb)*.45,W*.07);
-    if(phase==='res'){ gameText(g, msg==='GOL'?'¡GOL!':msg, W/2, gb+(by0-gb)*.5, W*.12, msg==='GOL'?'#fff':'#E0B84F');
+    if(phase==='res'){ gameText(g, msg==='GOL'?'GOL!':msg, W/2, gb+(by0-gb)*.5, W*.12, msg==='GOL'?'#fff':'#E0B84F');
       if(now-msgT>900){ if(goals>=3){ end(saves, Math.max(1,Math.round((now-start)/1000))); return; }
         phase='wait'; t0=now+500; ball.x=bx0; ball.y=by0; ball.r=br; } }
     requestAnimationFrame(loop);
@@ -1315,7 +1316,7 @@ function gameRegate(g, cv, W, H, logos, spr, end){
     if(pImg) g.drawImage(pImg,px-pw/2-pw*.1,py-ph,pw,ph); else { g.fillStyle='#111'; g.fillRect(px-pw/4,py-ph*.8,pw/2,ph*.6); }
     gamePill(g,`Regates ${score}`,8,bh+8);
     if(!started) gameText(g,'Toca para empezar',W/2,H*.45,W*.08);
-    if(over){ gameText(g,hit&&hit.kind==='cono'?'¡Cono!':'¡Te la quitaron!',W/2,H*.4,W*.1); end(score, Math.max(1,Math.round((now-start)/1000))); return; }
+    if(over){ gameText(g,hit&&hit.kind==='cono'?'Cono!':'Quitároncha!',W/2,H*.4,W*.1); end(score, Math.max(1,Math.round((now-start)/1000))); return; }
     requestAnimationFrame(loop);
   };
   const X=e=>{ const r=cv.getBoundingClientRect(); return e.clientX-r.left; };
@@ -1355,8 +1356,8 @@ function gameDiana(g, cv, W, H, logos, spr, end){
     pops=pops.filter(q=>now-q.t<700); for(const q of pops) gameText(g,q.txt,q.x,q.y-(now-q.t)*.05,W*.08,q.txt==='Fallo'?'#fff':'#E0B84F');
     if(drag&&trail.length>1){ g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=5; g.lineCap='round'; g.beginPath(); trail.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.stroke(); }
     gamePill(g,`Puntos ${score}`,8,8); gamePill(g,`${Math.ceil(left)} s`,W-8,8,'right');
-    if(!started) gameText(g,'Desliza hacia una diana',W/2,by0-br*1.9,W*.065);
-    if(over){ gameText(g,'¡Tiempo!',W/2,gb+(by0-gb)*.5,W*.12,'#E0B84F'); end(score, Math.max(1,Math.round((now-start)/1000))); return; }
+    if(!started) gameText(g,'Esvara o dedo cara a unha diana',W/2,by0-br*1.9,W*.065);
+    if(over){ gameText(g,'Tempo!',W/2,gb+(by0-gb)*.5,W*.12,'#E0B84F'); end(score, Math.max(1,Math.round((now-start)/1000))); return; }
     requestAnimationFrame(loop);
   };
   const P=e=>{ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top, t:performance.now()}; };
@@ -1381,20 +1382,20 @@ function wheelSVG(segs){
 async function viewComercios(el){
   const {data,error}=await sb.from('merchants').select('id,name,category,discount,address,phone,web,logo_url').order('name');
   if(error) throw error;
-  el.innerHTML = `<h2>Comercios con descuento</h2><p class="muted small">Escanea el QR de la entrada al visitar un comercio: ${(S.settings.puntos||{}).comercio_entrada||10} puntos. Al pagar, pide el QR del mostrador: ${(S.settings.puntos||{}).comercio_venta||25} puntos más. Una vez al día de cada.</p>
-   <button class="full" onclick="openScanner()">📷 Escanear QR del comercio</button>
+  el.innerHTML = `<h2>Comercios con desconto</h2><p class="muted small">Escanea o QR da entrada ao visitar un comercio: ${(S.settings.puntos||{}).comercio_entrada||10} puntos. Ao pagar, pide o QR do mostrador: ${(S.settings.puntos||{}).comercio_venta||25} puntos máis. Unha vez ao día de cada un.</p>
+   <button class="full" onclick="openScanner()">📷 Escanear QR do comercio</button>
    <div class="box mt">${data.length?`<ul class="list">${data.map(m=>`<li>${m.logo_url?`<img class="logo" src="${esc(m.logo_url)}" alt="">`:`<div class="logo">${esc(m.name[0]||'')}</div>`}
-     <div class="grow"><b>${esc(m.name)}</b>${m.category?` <span class="muted small">· ${esc(m.category)}</span>`:''}<div>${esc(m.discount)}</div>
-     <div class="muted small">${esc(m.address||'')}${m.phone?' · <a href="tel:'+esc(m.phone)+'">'+esc(m.phone)+'</a>':''}</div></div></li>`).join('')}</ul>`:'<p class="muted">Pronto habrá comercios aquí.</p>'}</div>
-   <p class="center"><a class="muted small" href="#comercio" onclick="setTimeout(boot)">¿Conoces un comercio que quiera unirse?</a></p>`;
+     <div class="grow"><b>${esc(m.name)}</b>${m.category?` <span class="muted small">· ${esc(m.category)}</span>`:''}<div>${esc(gl(m.discount))}</div>
+     <div class="muted small">${esc(m.address||'')}${m.phone?' · <a href="tel:'+esc(m.phone)+'">'+esc(m.phone)+'</a>':''}</div></div></li>`).join('')}</ul>`:'<p class="muted">Pronto haberá comercios aquí.</p>'}</div>
+   <p class="center"><a class="muted small" href="#comercio" onclick="setTimeout(boot)">Coñeces un comercio que se queira unir?</a></p>`;
 }
 
 /* ---------- Puntos y tienda ---------- */
 const eur = n => (+n).toFixed(2).replace('.',',')+' €';
 // Bloque de precio: socio grande y en verde, sin carnet tachado al lado
 const priceCmp = (soc, pub, sm) => +pub > +soc
-  ? `<div class="pc${sm?' sm':''}"><div class="soc"><span>Precio socio</span><b>${eur(soc)}</b><em class="aho">AHORRAS ${eur(pub-soc)}</em></div><div class="pub"><span>Sin carnet</span><s>${eur(pub)}</s></div></div>`
-  : `<div class="pc${sm?' sm':''}"><div class="soc"><span>Precio socio</span><b>${eur(soc)}</b></div></div>`;
+  ? `<div class="pc${sm?' sm':''}"><div class="soc"><span>Prezo socio</span><b>${eur(soc)}</b><em class="aho">AFORRAS ${eur(pub-soc)}</em></div><div class="pub"><span>Sen carné</span><s>${eur(pub)}</s></div></div>`
+  : `<div class="pc${sm?' sm':''}"><div class="soc"><span>Prezo socio</span><b>${eur(soc)}</b></div></div>`;
 const fmtPts = n => (+n).toLocaleString('es-ES');
 async function viewPuntos(el, c){
   const [pz, led, rd] = await Promise.all([
@@ -1402,18 +1403,18 @@ async function viewPuntos(el, c){
     sb.from('points_ledger').select('delta,reason,created_at').eq('member_id',c.id).order('created_at',{ascending:false}).limit(40),
     sb.from('redemptions').select('id,status,created_at,points_used,euros,paid,pay_method,token,prizes(name,price_public)').eq('member_id',c.id).neq('status','anulado').order('created_at',{ascending:false}).limit(20)]);
   S.shop = pz.data||[];
-  const st = r => r.status==='entregado'?['activo','ENTREGADO']:r.paid?['activo','PAGADO · RECOGER']:r.pay_method==='tarjeta'?['pendiente','PAGAR '+eur(r.euros)+' CON TARJETA']:r.pay_method==='efectivo'?['pendiente',eur(r.euros)+' EN EFECTIVO']:['pendiente','ELEGIR CÓMO PAGAR'];
-  el.innerHTML = `<div class="box center"><div class="muted">Tienes</div><div class="big">${fmtPts(c.points)}</div><div class="muted">puntos</div><button class="link mt" onclick="showVentajas()">Ver todas tus ventajas de socio</button></div>
+  const st = r => r.status==='entregado'?['activo','ENTREGADO']:r.paid?['activo','PAGADO · RECOLLER']:r.pay_method==='tarjeta'?['pendiente','PAGAR '+eur(r.euros)+' CON TARXETA']:r.pay_method==='efectivo'?['pendiente',eur(r.euros)+' EN EFECTIVO']:['pendiente','ESCOLLER COMO PAGAR'];
+  el.innerHTML = `<div class="box center"><div class="muted">Tes</div><div class="big">${fmtPts(c.points)}</div><div class="muted">puntos</div><button class="link mt" onclick="showVentajas()">Ver todas as túas vantaxes de socio</button></div>
    <div id="lotbox"></div>
-   <div class="box"><h3>Tienda</h3><p class="muted small">Precio especial por tener el carnet. Paga con tarjeta o en efectivo; con puntos te sale más barato (en efectivo) o gratis. Se recoge en el pabellón cualquier día de entrenamiento.</p>
+   <div class="box"><h3>Tenda</h3><p class="muted small">Prezo especial por ter o carné. Paga con tarxeta ou en efectivo; con puntos sáeche máis barato (en efectivo) ou de balde. Recóllese no pavillón calquera día de adestramento.</p>
    ${S.shop.length?`<ul class="list">${S.shop.map(p=>`<li class="shop"><div class="sh-top">${p.image_url?`<div class="shimg" onclick="orderModal(${p.id})"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>`:''}<div class="grow"><div class="sh-name">${esc(p.name)}</div>
      ${p.description||p.sponsor?`<div class="sh-desc">${esc(p.description||'')}${p.description&&p.sponsor?' · ':''}${p.sponsor?esc(p.sponsor):''}</div>`:''}</div></div>
      ${p.price_eur!=null?priceCmp(p.price_eur,p.price_public,1):''}
-     <div class="sh-foot"><div class="grow small">${p.price_eur!=null?`<span class="muted small">o ${fmtPts(p.cost_points)} pts${p.stock!=null?` · quedan ${p.stock}`:''}</span>`:`<span>${fmtPts(p.cost_points)} pts · solo con puntos${p.stock!=null?` · quedan ${p.stock}`:''}</span>`}
-     ${c.status!=='activo'&&p.price_eur!=null?`<div><b>Activa tu carnet para comprarlo a precio socio.</b></div>`:''}${c.status==='activo'?`<div><b>${p.price_eur!=null?(c.points>=p.cost_points?'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ${eur(Math.ceil((p.cost_points-c.points)/50)/2)} en efectivo`):(c.points>=p.cost_points?'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}</div>
-     <button style="flex:0;white-space:nowrap" ${c.status!=='activo'||p.stock===0||(p.price_eur==null&&c.points<p.cost_points)?'disabled':''} onclick="orderModal(${p.id})">Lo quiero</button></div></li>`).join('')}</ul>`:'<p class="muted small">Pronto habrá productos.</p>'}</div>
-   ${(rd.data||[]).length?`<div class="box"><h3>Tus pedidos</h3><ul class="list small">${rd.data.map(r=>{const t=st(r);return `<li><div class="grow">${esc(r.prizes?.name)}<div class="muted small">${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''}${r.prizes?.price_public>+r.euros?` <span style="color:var(--ok);font-weight:700">· ahorras ${eur(r.prizes.price_public-r.euros)} por ser socio</span>`:''}</div>${r.status==='pendiente'&&!r.paid?`<a class="small" href="pedido/?t=${r.token}">${r.pay_method?'Ver o cambiar el pago':'Elegir cómo pagar'}</a>`:''}</div><span class="tag ${t[0]}">${t[1]}</span></li>`}).join('')}</ul><p class="muted small">Se recogen en el pabellón cualquier día de entrenamiento, enseñando tu carnet. Si pagas en efectivo, se lo das al entrenador allí.</p></div>`:''}
-   <div class="box"><h3>Movimientos</h3>${(led.data||[]).length?`<ul class="list small">${led.data.map(l=>`<li><div class="grow">${esc(l.reason)}<div class="muted small">${fmtDate(l.created_at)}</div></div><b>${l.delta>0?'+':''}${l.delta}</b></li>`).join('')}</ul>`:'<p class="muted small">Aún no tienes movimientos. ¡Tira de la ruleta!</p>'}</div>`;
+     <div class="sh-foot"><div class="grow small">${p.price_eur!=null?`<span class="muted small">ou ${fmtPts(p.cost_points)} pts${p.stock!=null?` · quedan ${p.stock}`:''}</span>`:`<span>${fmtPts(p.cost_points)} pts · só con puntos${p.stock!=null?` · quedan ${p.stock}`:''}</span>`}
+     ${c.status!=='activo'&&p.price_eur!=null?`<div><b>Activa o teu carné para mercalo a prezo de socio.</b></div>`:''}${c.status==='activo'?`<div><b>${p.price_eur!=null?(c.points>=p.cost_points?'Cos teus puntos sáeche de balde':`Cos teus ${fmtPts(c.points)} pts pagas ${eur(Math.ceil((p.cost_points-c.points)/50)/2)} en efectivo`):(c.points>=p.cost_points?'Chégache cos teus puntos':`Fáltanche ${fmtPts(p.cost_points-c.points)} pts`)}</b></div>`:''}</div>
+     <button style="flex:0;white-space:nowrap" ${c.status!=='activo'||p.stock===0||(p.price_eur==null&&c.points<p.cost_points)?'disabled':''} onclick="orderModal(${p.id})">Quéroo</button></div></li>`).join('')}</ul>`:'<p class="muted small">Pronto haberá produtos.</p>'}</div>
+   ${(rd.data||[]).length?`<div class="box"><h3>Os teus pedidos</h3><ul class="list small">${rd.data.map(r=>{const t=st(r);return `<li><div class="grow">${esc(r.prizes?.name)}<div class="muted small">${r.points_used?fmtPts(r.points_used)+' pts':''}${r.points_used&&+r.euros?' + ':''}${+r.euros?eur(r.euros):''}${r.prizes?.price_public>+r.euros?` <span style="color:var(--ok);font-weight:700">· aforras ${eur(r.prizes.price_public-r.euros)} por ser socio</span>`:''}</div>${r.status==='pendiente'&&!r.paid?`<a class="small" href="pedido/?t=${r.token}">${r.pay_method?'Ver ou cambiar o pagamento':'Escoller como pagar'}</a>`:''}</div><span class="tag ${t[0]}">${t[1]}</span></li>`}).join('')}</ul><p class="muted small">Recóllense no pavillón calquera día de adestramento, ensinando o teu carné. Se pagas en efectivo, dálle os cartos alí ao adestrador.</p></div>`:''}
+   <div class="box"><h3>Movementos</h3>${(led.data||[]).length?`<ul class="list small">${led.data.map(l=>`<li><div class="grow">${esc(gl(l.reason))}<div class="muted small">${fmtDate(l.created_at)}</div></div><b>${l.delta>0?'+':''}${l.delta}</b></li>`).join('')}</ul>`:'<p class="muted small">Aínda non tes movementos. Dálle á ruleta!</p>'}</div>`;
   loadLotBox();
 }
 function orderModal(id){
@@ -1424,23 +1425,23 @@ function orderModal(id){
   const precio=onlyPts?'':priceCmp(p.price_eur,p.price_public);
   modal(`${p.image_url?`<div class="big-img"><img src="${esc(p.image_url)}" alt=""></div>`:''}<h2>${esc(p.name)}</h2>${p.description?`<p class="muted small">${esc(p.description)}</p>`:''}
    ${onlyPts?`<p>Por <b>${fmtPts(p.cost_points)} puntos</b>.</p>`:`${precio}
-   <div class="row mt" id="opm">${card?`<button class="sec" data-m="tarjeta">💳 Con tarjeta</button>`:''}<button class="sec" data-m="efectivo">💶 En efectivo</button></div>
-   <div id="opc" style="display:none"><label>Puntos que usas (tienes ${fmtPts(c.points)})</label><input id="op" type="range" min="${Math.min(mn,max)}" max="${max}" step="50" value="${max}">
+   <div class="row mt" id="opm">${card?`<button class="sec" data-m="tarjeta">💳 Con tarxeta</button>`:''}<button class="sec" data-m="efectivo">💶 En efectivo</button></div>
+   <div id="opc" style="display:none"><label>Puntos que usas (tes ${fmtPts(c.points)})</label><input id="op" type="range" min="${Math.min(mn,max)}" max="${max}" step="50" value="${max}">
    <div class="row" style="margin-top:6px"><span id="opv" class="small"></span></div></div>
    <div class="big mt" id="ope"></div><p class="muted small" id="opn"></p>`}
-   <div class="row mt"><button class="sec" onclick="closeModal()">Cancelar</button><button id="ook" ${onlyPts?'':'disabled'}>${onlyPts?'Canjear':'Elige cómo pagar'}</button></div>`);
+   <div class="row mt"><button class="sec" onclick="closeModal()">Cancelar</button><button id="ook" ${onlyPts?'':'disabled'}>${onlyPts?'Trocar':'Escolle como pagar'}</button></div>`);
   let met=onlyPts?null:(card?null:'efectivo');
   const upd=()=>{ if(onlyPts) return;
     document.querySelectorAll('#opm button').forEach(b=>b.className=b.dataset.m===met?'':'sec');
     $('#opc').style.display=met==='efectivo'?'':'none';
     if(!met){$('#ope').textContent='';$('#opn').textContent='';return}
     // lo que paga y, debajo en verde, lo que se ahorra frente al precio sin carnet
-    const pay=(t,e)=>{$('#ope').innerHTML=esc(t)+(p.price_public>e?`<div class="small" style="color:var(--ok);font-family:inherit">Sin carnet pagarías ${eur(p.price_public)}: ahorras ${eur(p.price_public-e)}</div>`:'')};
-    if(met==='tarjeta'){pay('Pagas '+eur(p.price_eur),p.price_eur);$('#opn').textContent='Te llevamos a Cluber para pagar con tarjeta. Se entrega en el pabellón cualquier día de entrenamiento.';$('#ook').textContent='Pagar con tarjeta';$('#ook').disabled=false;return}
+    const pay=(t,e)=>{$('#ope').innerHTML=esc(t)+(p.price_public>e?`<div class="small" style="color:var(--ok);font-family:inherit">Sen carné pagarías ${eur(p.price_public)}: aforras ${eur(p.price_public-e)}</div>`:'')};
+    if(met==='tarjeta'){pay('Pagas '+eur(p.price_eur),p.price_eur);$('#opn').textContent='Levámoste a Cluber para pagar con tarxeta. Entrégase no pavillón calquera día de adestramento.';$('#ook').textContent='Pagar con tarxeta';$('#ook').disabled=false;return}
     const v=+$('#op').value, e=(p.cost_points-v)/100;
-    $('#opv').textContent=fmtPts(v)+' puntos'+(v?' = −'+eur(v/100)+' del precio socio':''); pay(e>0?'Pagas '+eur(e):'¡Gratis!',e);
-    $('#opn').textContent=e>0?'Se paga al entrenador en el pabellón, cualquier día de entrenamiento, y te la da en el momento.':'Se recoge en el pabellón cualquier día de entrenamiento.';
-    $('#ook').textContent=e>0?'Pedir (pago en efectivo)':'Canjear'; $('#ook').disabled=false};
+    $('#opv').textContent=fmtPts(v)+' puntos'+(v?' = −'+eur(v/100)+' do prezo de socio':''); pay(e>0?'Pagas '+eur(e):'De balde!',e);
+    $('#opn').textContent=e>0?'Págaslle ao adestrador no pavillón, calquera día de adestramento, e dácho no momento.':'Recóllese no pavillón calquera día de adestramento.';
+    $('#ook').textContent=e>0?'Pedir (pagamento en efectivo)':'Trocar'; $('#ook').disabled=false};
   if(!onlyPts){$('#op').oninput=upd; document.querySelectorAll('#opm button').forEach(b=>b.onclick=()=>{met=b.dataset.m;upd()}); upd()}
   $('#ook').onclick=()=>{
     // la ventana de Cluber se abre ya (con el clic) para que el móvil no la bloquee
@@ -1450,15 +1451,15 @@ function orderModal(id){
         const r=await rpc('shop_order',{p_member:c.id,p_prize:id,p_points:onlyPts?p.cost_points:met==='tarjeta'?0:+$('#op').value,p_method:met});
         closeModal();
         if(met==='tarjeta'&&r.card_url){ if(w) w.location.href=r.card_url;
-          modal(`<div class="center"><h2>¡${esc(p.name)} apartada!</h2><p>Paga <b>${eur(r.euros)}</b> con tarjeta en Cluber.</p>${p.price_public>r.euros?`<p class="small" style="color:var(--ok)"><b>Por ser socio te ahorras ${eur(p.price_public-r.euros)}</b> (sin carnet, ${eur(p.price_public)}).</p>`:''}${w?'':`<a class="full" style="display:block;text-align:center;padding:12px;font-weight:700" href="${esc(r.card_url)}" target="_blank" rel="noopener">Ir a pagar con tarjeta</a>`}<p class="small">Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya. Se entrega en el pabellón cualquier día de entrenamiento.</p><p class="small"><a href="pedido/?t=${r.token}">Si no se abrió Cluber, pulsa aquí</a></p><button class="full" onclick="closeModal()">Vale</button></div>`);
-        } else modal(`<div class="center"><h2>¡Pedido hecho!</h2>${p.price_public>+r.euros?`<p class="small" style="color:var(--ok)"><b>Por ser socio te ahorras ${eur(p.price_public-r.euros)}</b> (sin carnet, ${eur(p.price_public)}).</p>`:''}${+r.euros?`<p>Te queda por pagar <b>${eur(r.euros)}</b> en efectivo.</p><p class="small">Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento. Enseña tu carnet.</p>`:'<p>Es gratis con tus puntos.</p><p class="small">Se recoge en el pabellón cualquier día de entrenamiento, enseñando tu carnet.</p>'}<button class="full" onclick="closeModal()">Vale</button></div>`);
+          modal(`<div class="center"><h2>${esc(p.name)}: reserva feita!</h2><p>Paga <b>${eur(r.euros)}</b> con tarxeta en Cluber.</p>${p.price_public>r.euros?`<p class="small" style="color:var(--ok)"><b>Por ser socio aforras ${eur(p.price_public-r.euros)}</b> (sen carné, ${eur(p.price_public)}).</p>`:''}${w?'':`<a class="full" style="display:block;text-align:center;padding:12px;font-weight:700" href="${esc(r.card_url)}" target="_blank" rel="noopener">Ir pagar con tarxeta</a>`}<p class="small">Usa o mesmo correo electrónico ou teléfono que no carné: así sabemos que o pedido é teu. Entrégase no pavillón calquera día de adestramento.</p><p class="small"><a href="pedido/?t=${r.token}">Se non se abriu Cluber, preme aquí</a></p><button class="full" onclick="closeModal()">De acordo</button></div>`);
+        } else modal(`<div class="center"><h2>Pedido feito!</h2>${p.price_public>+r.euros?`<p class="small" style="color:var(--ok)"><b>Por ser socio aforras ${eur(p.price_public-r.euros)}</b> (sen carné, ${eur(p.price_public)}).</p>`:''}${+r.euros?`<p>Quédache por pagar <b>${eur(r.euros)}</b> en efectivo.</p><p class="small">Achégate ao pavillón calquera día de adestramento: págasllo ao adestrador e dácho no momento. Ensina o teu carné.</p>`:'<p>É de balde cos teus puntos.</p><p class="small">Recóllese no pavillón calquera día de adestramento, ensinando o teu carné.</p>'}<button class="full" onclick="closeModal()">De acordo</button></div>`);
       }catch(e){ if(w) w.close(); throw e }
       await refreshCards(); render();
     });
   };
 }
 async function viewAdmin(el){
-  const subs=[['resumen','Resumen'],['socios','Socios'],['partidos','Equipos y partidos'],['comercios','Comercios'],['premios','Tienda'],['sorpresas','Sorpresas'],['loteria','Lotería y regalos'],['carteles','Carteles'],['juegos','Juegos'],['ajustes','Ajustes']];
+  const subs=[['resumen','Resumo'],['socios','Socios'],['partidos','Equipos e partidos'],['comercios','Comercios'],['premios','Tenda'],['sorpresas','Sorpresas'],['loteria','Lotería e regalos'],['carteles','Carteis'],['juegos','Xogos'],['ajustes','Axustes']];
   el.innerHTML = `<div class="subnav">${subs.map(s=>`<button class="chip ${S.atab===s[0]?'on':''}" data-a="${s[0]}">${s[1]}</button>`).join('')}</div><div id="adm"><p class="muted">Cargando…</p></div>`;
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{S.atab=b.dataset.a;render()});
   const box=$('#adm');
@@ -1466,52 +1467,52 @@ async function viewAdmin(el){
 }
 async function aResumen(b){
   const o=await rpc('admin_overview');
-  b.innerHTML=`<div class="stats"><div><b>${o.activos}</b><span>socios activos</span></div><div><b>${o.pendientes}</b><span>pendientes de pago</span></div><div><b>${o.caducan_30}</b><span>caducan en 30 días</span></div>
-   <div><b>${o.comercios_pendientes}</b><span>comercios por aprobar</span></div><div style="cursor:pointer" onclick="S.atab='premios';render()"><b>${o.canjes_pendientes}</b><span>pedidos de tienda por entregar</span></div><div><b>${(+o.ingresos).toFixed(0)} €</b><span>en carnets activos</span></div>
-   <div><b>${o.loteria_pendiente}</b><span>lotería por entregar</span></div><div><b>${o.regalos_sin_abrir}</b><span>regalos sin abrir</span></div></div>
-   <div class="box"><h3>Enlaces para compartir</h3>
+  b.innerHTML=`<div class="stats"><div><b>${o.activos}</b><span>socios activos</span></div><div><b>${o.pendientes}</b><span>pendentes de pagamento</span></div><div><b>${o.caducan_30}</b><span>caducan en 30 días</span></div>
+   <div><b>${o.comercios_pendientes}</b><span>comercios por aprobar</span></div><div style="cursor:pointer" onclick="S.atab='premios';render()"><b>${o.canjes_pendientes}</b><span>pedidos da tenda por entregar</span></div><div><b>${(+o.ingresos).toFixed(0)} €</b><span>en carnés activos</span></div>
+   <div><b>${o.loteria_pendiente}</b><span>lotería por entregar</span></div><div><b>${o.regalos_sin_abrir}</b><span>regalos sen abrir</span></div></div>
+   <div class="box"><h3>Ligazóns para compartir</h3>
    <p class="small">Alta de socios:<br><b>${esc(APP_URL)}</b></p><button class="sec" onclick="copy('${esc(APP_URL)}')">Copiar</button>
-   <p class="small mt">Enlaces de los WhatsApp de lanzamiento (cada uno cierra su historia):</p>
-   <ul class="list small">${[['gol','1. El gol (familias)'],['calendario','2. El calendario'],['aficionado','3. El señor de la gorra'],['ruleta','4. La ruleta'],['loteria','Lotería'],['navidad','Navidad: el sobre del abuelo']].map(x=>`<li><div class="grow">${x[1]}<div class="muted">${esc(APP_URL)}#${x[0]}</div></div><button class="sec" style="flex:0" onclick="copy('${esc(APP_URL)}#${x[0]}')">Copiar</button></li>`).join('')}</ul>
-   <p class="small mt">Alta de comercios:<br><b>${esc(APP_URL)}#comercio</b></p><div class="row"><button class="sec" onclick="copy('${esc(APP_URL)}#comercio')">Copiar</button><button class="sec" onclick="printQR('${esc(APP_URL)}#comercio','Únete al carnet de socio','Escanea para apuntar tu comercio')">QR para imprimir</button></div></div>`;
+   <p class="small mt">Ligazóns dos WhatsApp de lanzamento (cada unha pecha a súa historia):</p>
+   <ul class="list small">${[['gol','1. O gol (familias)'],['calendario','2. O calendario'],['aficionado','3. O señor da gorra'],['ruleta','4. A ruleta'],['loteria','Lotería'],['navidad','Nadal: o sobre do avó']].map(x=>`<li><div class="grow">${x[1]}<div class="muted">${esc(APP_URL)}#${x[0]}</div></div><button class="sec" style="flex:0" onclick="copy('${esc(APP_URL)}#${x[0]}')">Copiar</button></li>`).join('')}</ul>
+   <p class="small mt">Alta de comercios:<br><b>${esc(APP_URL)}#comercio</b></p><div class="row"><button class="sec" onclick="copy('${esc(APP_URL)}#comercio')">Copiar</button><button class="sec" onclick="printQR('${esc(APP_URL)}#comercio','Únete ao carné de socio','Escanea para apuntar o teu comercio')">QR para imprimir</button></div></div>`;
 }
 function copy(t){navigator.clipboard?.writeText(t).then(()=>toast('Copiado'))}
 
 async function aSocios(b, q){
   q=q||'';
   const [list, cs] = await Promise.all([rpc('admin_members',{p_search:q}), rpc('admin_cluber_sin_alta').catch(()=>null)]);
-  b.innerHTML=`${cluberBox(cs)}<div class="row"><input id="q" placeholder="Buscar por nombre, email, teléfono o nº" value="${esc(q)}"><button style="flex:0" id="qb">Buscar</button></div>
-   <p class="muted small">Cuando recibas el pago, pulsa Activar: el carnet queda activo hasta el 31 de agosto (las altas de julio y agosto, hasta el 31 de agosto siguiente).</p>
-   <div class="box"><ul class="list">${list.map(m=>`<li><div class="grow"><b>${esc(m.first_name)} ${esc(m.last_name)}</b> <span class="muted small">nº ${m.member_no}</span> <span class="tag ${m.status}">${m.status.toUpperCase()}</span>${m.is_protector?' <span class="tag" style="border:1px solid var(--cream)">PROTECTOR</span>':''}
-     <div class="muted small">${esc(m.email||'')} ${esc(m.phone||'')} · ${(+m.price).toFixed(0)} € · ${m.points} pts${m.paid_until?' · hasta '+fmtDay(m.paid_until):''}</div><div class="muted small">${esc(m.teams||'')}</div></div>
-     <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="actMember('${m.id}')">${m.status==='pendiente'?'Activar':'Renovar'}</button><button class="sec" onclick="addPts('${m.id}')">± pts</button></div></li>`).join('')||'<li class="muted">Sin socios</li>'}</ul></div>`;
+  b.innerHTML=`${cluberBox(cs)}<div class="row"><input id="q" placeholder="Buscar por nome, correo, teléfono ou nº" value="${esc(q)}"><button style="flex:0" id="qb">Buscar</button></div>
+   <p class="muted small">Cando recibas o pagamento, preme Activar: o carné queda activo ata o 31 de agosto (as altas de xullo e agosto, ata o 31 de agosto seguinte).</p>
+   <div class="box"><ul class="list">${list.map(m=>`<li><div class="grow"><b>${esc(m.first_name)} ${esc(m.last_name)}</b> <span class="muted small">nº ${m.member_no}</span> <span class="tag ${m.status}">${statusTxt(m.status)}</span>${m.is_protector?' <span class="tag" style="border:1px solid var(--cream)">PROTECTOR</span>':''}
+     <div class="muted small">${esc(m.email||'')} ${esc(m.phone||'')} · ${(+m.price).toFixed(0)} € · ${m.points} pts${m.paid_until?' · ata o '+fmtDay(m.paid_until):''}</div><div class="muted small">${esc(m.teams||'')}</div></div>
+     <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="actMember('${m.id}')">${m.status==='pendiente'?'Activar':'Renovar'}</button><button class="sec" onclick="addPts('${m.id}')">± pts</button></div></li>`).join('')||'<li class="muted">Sen socios</li>'}</ul></div>`;
   $('#qb').onclick=()=>aSocios(b,$('#q').value.trim()); $('#q').onkeydown=e=>{if(e.key==='Enter')aSocios(b,$('#q').value.trim())};
 }
 function cluberWa(p){
   const first=(p.nombre||'').trim().split(/\s+/)[0]||''; const nom=first?first[0].toUpperCase()+first.slice(1).toLowerCase():'';
   const fam=p.kind==='familiar';
-  const t=`Hola${nom?', '+nom:''}. Soy Javi, de A Quinta 👋\n\nYa tenemos ${fam?(p.qty>1?'pagados tus carnets de familiar':'pagado tu carnet de familiar'):'tu carnet pagado'}. Gracias.\n\nTe falta lo bonito: tenerlo en el móvil, con tu número para el sorteo del smartwatch del 22.\n\nEntra con el email que usaste en Cluber${p.email?' ('+p.email+')':''}:\n${APP_URL}\n${fam?'\nDa de alta a tu familiar desde tu carnet y se activa solo.\n':''}\nNo pagues otra vez. En cuanto entres, tu carnet se activa solo.\n\n#eusondeaquinta`;
+  const t=`Ola${nom?', '+nom:''}. Son Javi, da Quinta 👋\n\nXa temos ${fam?(p.qty>1?'pagados os teus carnés de familiar':'pagado o teu carné de familiar'):'o teu carné pagado'}. Grazas.\n\nFáltache o bonito: telo no móbil.\n\nEntra co correo electrónico que usaches en Cluber${p.email?' ('+p.email+')':''}:\n${APP_URL}\n${fam?'\nDá de alta o teu familiar desde o teu carné e actívase só.\n':''}\nNon pagues outra vez. En canto entres, o teu carné actívase só.\n\n#eusondeaquinta`;
   const ph=(p.phone||'').replace(/\D/g,'').slice(-9);
   return 'https://wa.me/34'+ph+'?text='+encodeURIComponent(t);
 }
 function cluberBox(cs){
   if(!cs) return '';
   const l=cs.lista||[];
-  return `<div class="box"><h3>Pagados en Cluber sin alta (${l.length})</h3>
-   <p class="muted small">Han pagado el carnet en Cluber y aún no están en la app. Pulsa WhatsApp, se abre el chat con el mensaje escrito y solo tienes que enviarlo. Cuando se den de alta, su carnet se activa solo y desaparecen de aquí.${cs.sync?' Última revisión de Cluber: '+new Date(cs.sync).toLocaleString('es-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.':''}</p>
-   <ul class="list">${l.map(p=>`<li><div class="grow"><b>${esc(p.nombre||'Sin nombre')}</b> <span class="muted small">${p.kind==='familiar'?'familiar 6 €'+(p.qty>1?' ×'+p.qty:''):'socio 15 €'}</span>
-     ${p.avisado_at?`<span class="tag activo">AVISADO ${fmtShort(p.avisado_at)}</span>`:'<span class="tag pendiente">SIN AVISAR</span>'}
-     ${p.cuenta?'<span class="tag pendiente">TIENE CUENTA, FALTA DAR DE ALTA EL CARNET</span>':''}
-     <div class="muted small">${esc(p.email||'')} ${esc(p.phone||'')}${p.paid_at?' · pagó '+fmtShort(p.paid_at):''}${p.qty>1?' · '+p.used+' de '+p.qty+' activados':''}</div></div>
-     <div style="flex:none">${(p.phone||'').replace(/\D/g,'').length>=9?`<button onclick="cluberAvisar('${esc(p.order_id)}','${cluberWa(p).replace(/'/g,'%27')}')">WhatsApp</button>`:'<span class="muted small">Sin teléfono</span>'}</div></li>`).join('')||'<li class="muted">Nadie pendiente: todos los que pagaron ya están en la app</li>'}</ul></div>`;
+  return `<div class="box"><h3>Pagados en Cluber sen alta (${l.length})</h3>
+   <p class="muted small">Pagaron o carné en Cluber e aínda non están na app. Preme WhatsApp, ábrese a conversa coa mensaxe escrita e só tes que enviala. Cando se dean de alta, o seu carné actívase só e desaparecen de aquí.${cs.sync?' Última revisión de Cluber: '+new Date(cs.sync).toLocaleString('es-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.':''}</p>
+   <ul class="list">${l.map(p=>`<li><div class="grow"><b>${esc(p.nombre||'Sen nome')}</b> <span class="muted small">${p.kind==='familiar'?'familiar 6 €'+(p.qty>1?' ×'+p.qty:''):'socio 15 €'}</span>
+     ${p.avisado_at?`<span class="tag activo">AVISADO ${fmtShort(p.avisado_at)}</span>`:'<span class="tag pendiente">SEN AVISAR</span>'}
+     ${p.cuenta?'<span class="tag pendiente">TEN CONTA, FALTA DAR DE ALTA O CARNÉ</span>':''}
+     <div class="muted small">${esc(p.email||'')} ${esc(p.phone||'')}${p.paid_at?' · pagou o '+fmtShort(p.paid_at):''}${p.qty>1?' · '+p.used+' de '+p.qty+' activados':''}</div></div>
+     <div style="flex:none">${(p.phone||'').replace(/\D/g,'').length>=9?`<button onclick="cluberAvisar('${esc(p.order_id)}','${cluberWa(p).replace(/'/g,'%27')}')">WhatsApp</button>`:'<span class="muted small">Sen teléfono</span>'}</div></li>`).join('')||'<li class="muted">Ninguén pendente: todos os que pagaron xa están na app</li>'}</ul></div>`;
 }
 function fmtShort(d){return new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}
 function cluberAvisar(id,url){window.open(url,'_blank'); rpc('admin_cluber_avisado',{p_order:id}).then(()=>aSocios($('#adm'),($('#q')||{}).value||'')).catch(()=>{})}
-function actMember(id){guard(async()=>{await rpc('admin_activate',{p_member:id,p_months:12});toast('Carnet activado 1 año');aSocios($('#adm'),($('#q')||{}).value||'')})}
+function actMember(id){guard(async()=>{await rpc('admin_activate',{p_member:id,p_months:12});toast('Carné activado');aSocios($('#adm'),($('#q')||{}).value||'')})}
 function addPts(id){
-  modal(`<h3>Sumar o restar puntos</h3><label>Puntos (negativo para restar)</label><input id="pd" type="number" inputmode="numeric"><label>Motivo</label><input id="pr" placeholder="Ej.: participación en el torneo">
-   <div class="row mt"><button class="sec" onclick="closeModal()">Cancelar</button><button id="pok">Guardar</button></div>`);
-  $('#pok').onclick=()=>guard(async()=>{await rpc('admin_add_points',{p_member:id,p_delta:+$('#pd').value,p_reason:$('#pr').value});closeModal();toast('Hecho');aSocios($('#adm'))});
+  modal(`<h3>Sumar ou restar puntos</h3><label>Puntos (negativo para restar)</label><input id="pd" type="number" inputmode="numeric"><label>Motivo</label><input id="pr" placeholder="Ex.: participación no torneo">
+   <div class="row mt"><button class="sec" onclick="closeModal()">Cancelar</button><button id="pok">Gardar</button></div>`);
+  $('#pok').onclick=()=>guard(async()=>{await rpc('admin_add_points',{p_member:id,p_delta:+$('#pd').value,p_reason:$('#pr').value});closeModal();toast('Feito');aSocios($('#adm'))});
 }
 
 async function aPartidos(b){
@@ -1519,48 +1520,48 @@ async function aPartidos(b){
   const from=new Date(Date.now()-14*864e5).toISOString();
   const {data:ms}=await sb.from('matches').select('id,team_id,starts_at,is_home,rival,venue,goals_for,goals_against,finished').gte('starts_at',from).order('starts_at').limit(200);
   const tn=Object.fromEntries((teams||[]).map(t=>[t.id,t.name]));
-  b.innerHTML=`<div class="box"><h3>Equipos</h3><ul class="list small">${(teams||[]).map(t=>`<li><div class="grow"><b>${esc(t.name)}</b> ${t.is_flagship?'<span class="tag activo">PRIMER EQUIPO</span>':''} <span class="muted">${esc(t.category||'')}</span></div>
-     <button class="sec" style="flex:0" onclick="toggleTeam(${t.id},${!t.active})">${t.active?'Ocultar':'Mostrar'}</button></li>`).join('')||'<li class="muted">Añade los 18 equipos aquí.</li>'}</ul>
-     <label>Nuevo equipo</label><div class="grid2"><input id="tn" placeholder="Nombre (ej.: Alevín A)"><input id="tc" placeholder="Categoría"></div>
-     <div class="chk"><input type="checkbox" id="tf"><span>Es el primer equipo (senior preferente): porra y puntos dobles</span></div><button id="tadd">Añadir equipo</button></div>
-   <div class="box"><h3>Nuevo partido</h3><p class="muted small">Más adelante se cargarán solos desde la Federación. Mientras, se pueden meter aquí.</p>
+  b.innerHTML=`<div class="box"><h3>Equipos</h3><ul class="list small">${(teams||[]).map(t=>`<li><div class="grow"><b>${esc(t.name)}</b> ${t.is_flagship?'<span class="tag activo">PRIMEIRO EQUIPO</span>':''} <span class="muted">${esc(t.category||'')}</span></div>
+     <button class="sec" style="flex:0" onclick="toggleTeam(${t.id},${!t.active})">${t.active?'Ocultar':'Amosar'}</button></li>`).join('')||'<li class="muted">Engade os 18 equipos aquí.</li>'}</ul>
+     <label>Novo equipo</label><div class="grid2"><input id="tn" placeholder="Nome (ex.: Alevín A)"><input id="tc" placeholder="Categoría"></div>
+     <div class="chk"><input type="checkbox" id="tf"><span>É o primeiro equipo (sénior preferente): porra e puntos dobres</span></div><button id="tadd">Engadir equipo</button></div>
+   <div class="box"><h3>Novo partido</h3><p class="muted small">Máis adiante cargaranse sós desde a Federación. Mentres, pódense meter aquí.</p>
      <label>Equipo</label><select id="mt">${(teams||[]).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
-     <div class="grid2"><div><label>Fecha y hora</label><input id="md" type="datetime-local"></div><div><label>Rival</label><input id="mr"></div></div>
-     <div class="grid2"><div><label>Pabellón</label><input id="mv"></div><div><label>&nbsp;</label><div class="chk"><input type="checkbox" id="mh" checked><span>En casa</span></div></div></div>
-     <button id="madd">Añadir partido</button></div>
-   <div class="box"><h3>Partidos y resultados</h3><p class="muted small">Goles de Quinta primero. Al guardar un resultado se reparten solos los puntos de la porra.</p>
-     <ul class="list small">${(ms||[]).map(m=>`<li><div class="grow"><div class="muted">${fmtDate(m.starts_at)} ${fmtTime(m.starts_at)} · ${esc(tn[m.team_id])} · ${m.is_home?'casa':'fuera'}</div><b>vs ${esc(m.rival)}</b></div>
-       ${m.finished?`<span class="score">${m.goals_for}-${m.goals_against}</span>`:`<input style="width:52px" id="gf${m.id}" inputmode="numeric"><input style="width:52px" id="ga${m.id}" inputmode="numeric"><button style="flex:0" onclick="saveRes(${m.id})">OK</button>`}</li>`).join('')||'<li class="muted">Sin partidos</li>'}</ul></div>`;
-  $('#tadd').onclick=()=>guard(async()=>{const n=$('#tn').value.trim(); if(!n) throw new Error('Pon el nombre');
+     <div class="grid2"><div><label>Data e hora</label><input id="md" type="datetime-local"></div><div><label>Rival</label><input id="mr"></div></div>
+     <div class="grid2"><div><label>Pavillón</label><input id="mv"></div><div><label>&nbsp;</label><div class="chk"><input type="checkbox" id="mh" checked><span>Na casa</span></div></div></div>
+     <button id="madd">Engadir partido</button></div>
+   <div class="box"><h3>Partidos e resultados</h3><p class="muted small">Primeiro os goles da Quinta. Ao gardar un resultado repártense sós os puntos da porra.</p>
+     <ul class="list small">${(ms||[]).map(m=>`<li><div class="grow"><div class="muted">${fmtDate(m.starts_at)} ${fmtTime(m.starts_at)} · ${esc(tn[m.team_id])} · ${m.is_home?'na casa':'fóra'}</div><b>vs ${esc(m.rival)}</b></div>
+       ${m.finished?`<span class="score">${m.goals_for}-${m.goals_against}</span>`:`<input style="width:52px" id="gf${m.id}" inputmode="numeric"><input style="width:52px" id="ga${m.id}" inputmode="numeric"><button style="flex:0" onclick="saveRes(${m.id})">OK</button>`}</li>`).join('')||'<li class="muted">Sen partidos</li>'}</ul></div>`;
+  $('#tadd').onclick=()=>guard(async()=>{const n=$('#tn').value.trim(); if(!n) throw new Error('Pon o nome');
     const {error}=await sb.from('teams').insert({name:n,category:$('#tc').value.trim()||null,is_flagship:$('#tf').checked,sort:(teams||[]).length}); if(error) throw error; await reloadTeams(); aPartidos(b)});
-  $('#madd').onclick=()=>guard(async()=>{const d=$('#md').value, r=$('#mr').value.trim(); if(!d||!r) throw new Error('Falta fecha o rival');
-    const {error}=await sb.from('matches').insert({team_id:+$('#mt').value,starts_at:new Date(d).toISOString(),rival:r,venue:$('#mv').value.trim()||null,is_home:$('#mh').checked}); if(error) throw error; toast('Partido añadido'); aPartidos(b)});
+  $('#madd').onclick=()=>guard(async()=>{const d=$('#md').value, r=$('#mr').value.trim(); if(!d||!r) throw new Error('Falta a data ou o rival');
+    const {error}=await sb.from('matches').insert({team_id:+$('#mt').value,starts_at:new Date(d).toISOString(),rival:r,venue:$('#mv').value.trim()||null,is_home:$('#mh').checked}); if(error) throw error; toast('Partido engadido'); aPartidos(b)});
 }
 async function reloadTeams(){const {data}=await sb.from('teams').select('id,name,category,is_flagship,sort,active').eq('active',true).order('sort').order('name');S.teams=data||[]}
 function toggleTeam(id,a){guard(async()=>{const {error}=await sb.from('teams').update({active:a}).eq('id',id);if(error)throw error;await reloadTeams();aPartidos($('#adm'))})}
-function saveRes(id){guard(async()=>{const f=$('#gf'+id).value,a=$('#ga'+id).value; if(f===''||a==='') throw new Error('Pon los dos marcadores');
-  const {error}=await sb.from('matches').update({goals_for:+f,goals_against:+a,finished:true}).eq('id',id); if(error) throw error; toast('Resultado guardado'); aPartidos($('#adm'))})}
+function saveRes(id){guard(async()=>{const f=$('#gf'+id).value,a=$('#ga'+id).value; if(f===''||a==='') throw new Error('Pon os dous marcadores');
+  const {error}=await sb.from('matches').update({goals_for:+f,goals_against:+a,finished:true}).eq('id',id); if(error) throw error; toast('Resultado gardado'); aPartidos($('#adm'))})}
 
 async function aComercios(b){
   const list=await rpc('admin_merchants');
-  b.innerHTML=`<div class="box"><p class="small">Los comercios se apuntan solos desde <b>${esc(APP_URL)}#comercio</b>. Aquí los apruebas y les imprimes sus dos QR:</p>
-   <ul class="list small"><li><div class="grow"><b>QR de entrada</b> (${(S.settings.puntos||{}).comercio_entrada||10} puntos): a la vista, en el escaparate o la puerta. Sirve también para juegos y búsquedas del tesoro.</div></li>
-   <li><div class="grow"><b>QR de venta</b> (${(S.settings.puntos||{}).comercio_venta||25} puntos): detrás del mostrador; el comercio lo enseña solo al cobrar. Si se filtra, pulsa «Nuevo QR de venta» y el viejo deja de valer.</div></li></ul>
-   ${list.some(m=>m.approved&&m.active)?'<button class="mt" onclick="printAllMerchQR()">Imprimir los QR de todos los comercios</button>':''}</div>
+  b.innerHTML=`<div class="box"><p class="small">Os comercios apúntanse sós desde <b>${esc(APP_URL)}#comercio</b>. Aquí apróbalos e imprímeslles os seus dous QR:</p>
+   <ul class="list small"><li><div class="grow"><b>QR de entrada</b> (${(S.settings.puntos||{}).comercio_entrada||10} puntos): á vista, no escaparate ou na porta. Serve tamén para xogos e buscas do tesouro.</div></li>
+   <li><div class="grow"><b>QR de venda</b> (${(S.settings.puntos||{}).comercio_venta||25} puntos): detrás do mostrador; o comercio ensínao só ao cobrar. Se se filtra, preme «Novo QR de venda» e o vello deixa de valer.</div></li></ul>
+   ${list.some(m=>m.approved&&m.active)?'<button class="mt" onclick="printAllMerchQR()">Imprimir os QR de todos os comercios</button>':''}</div>
    <div class="box"><ul class="list">${list.map(m=>`<li><div class="grow"><b>${esc(m.name)}</b> ${m.approved?(m.active?'<span class="tag activo">ACTIVO</span>':'<span class="tag baja">PAUSADO</span>'):'<span class="tag pendiente">POR APROBAR</span>'}
-     <div class="small">${esc(m.discount)}</div><div class="muted small">${esc(m.contact_name||'')} ${esc(m.contact_email||'')} ${esc(m.phone||'')}</div>
-     <div class="muted small">Últimos 30 días: ${m.visitas_30d} visitas y ${m.ventas_30d||0} compras de socios</div>
-     <label class="small">Logo (enlace a imagen)</label><div class="row"><input id="lg${m.id}" value="${esc(m.logo_url||'')}" placeholder="https://…"><button class="sec" style="flex:0" onclick="saveLogo(${m.id})">OK</button></div></div>
-     <div style="display:flex;flex-direction:column;gap:4px;flex:none">${m.approved?`<button onclick="printMerchQR(${m.id},'c')">QR entrada</button><button onclick="printMerchQR(${m.id},'v')">QR venta</button><button class="sec" onclick="newSaleCode(${m.id})">Nuevo QR de venta</button><button class="sec" onclick="merchSet(${m.id},{active:${!m.active}})">${m.active?'Pausar':'Reactivar'}</button>`:`<button onclick="merchSet(${m.id},{approved:true})">Aprobar</button><button class="sec" onclick="merchDel(${m.id})">Rechazar</button>`}</div></li>`).join('')||'<li class="muted">Sin comercios</li>'}</ul></div>
-   <div class="box"><h3>Añadir comercio a mano</h3><p class="muted small">Para los 9 que ya tenéis: rellena el formulario de alta y apruébalo aquí.</p><a href="#comercio" onclick="setTimeout(boot)"><button class="sec">Abrir formulario</button></a></div>`;
+     <div class="small">${esc(gl(m.discount))}</div><div class="muted small">${esc(m.contact_name||'')} ${esc(m.contact_email||'')} ${esc(m.phone||'')}</div>
+     <div class="muted small">Últimos 30 días: ${m.visitas_30d} visitas e ${m.ventas_30d||0} compras de socios</div>
+     <label class="small">Logo (ligazón á imaxe)</label><div class="row"><input id="lg${m.id}" value="${esc(m.logo_url||'')}" placeholder="https://…"><button class="sec" style="flex:0" onclick="saveLogo(${m.id})">OK</button></div></div>
+     <div style="display:flex;flex-direction:column;gap:4px;flex:none">${m.approved?`<button onclick="printMerchQR(${m.id},'c')">QR entrada</button><button onclick="printMerchQR(${m.id},'v')">QR venda</button><button class="sec" onclick="newSaleCode(${m.id})">Novo QR de venda</button><button class="sec" onclick="merchSet(${m.id},{active:${!m.active}})">${m.active?'Pausar':'Reactivar'}</button>`:`<button onclick="merchSet(${m.id},{approved:true})">Aprobar</button><button class="sec" onclick="merchDel(${m.id})">Rexeitar</button>`}</div></li>`).join('')||'<li class="muted">Sen comercios</li>'}</ul></div>
+   <div class="box"><h3>Engadir comercio a man</h3><p class="muted small">Para os 9 que xa tedes: cubre o formulario de alta e apróbao aquí.</p><a href="#comercio" onclick="setTimeout(boot)"><button class="sec">Abrir formulario</button></a></div>`;
 }
 function merchQRPage(m,k){const P=S.settings.puntos||{};
-  return k==='v'?{title:m.name,sub:'Para el mostrador: enséñalo solo al cobrar',url:`${APP_URL}#v=${m.sale_code}`,foot:`Socio: escanéalo al pagar y suma ${P.comercio_venta||25} puntos`}
-               :{title:m.name,sub:'Comercio amigo de A Quinta',url:`${APP_URL}#c=${m.scan_code}`,foot:`Socio: escanéalo al entrar y suma ${P.comercio_entrada||10} puntos`}}
+  return k==='v'?{title:m.name,sub:'Para o mostrador: ensínao só ao cobrar',url:`${APP_URL}#v=${m.sale_code}`,foot:`Socio: escanéao ao pagar e suma ${P.comercio_venta||25} puntos`}
+               :{title:m.name,sub:'Comercio amigo da Quinta',url:`${APP_URL}#c=${m.scan_code}`,foot:`Socio: escanéao ao entrar e suma ${P.comercio_entrada||10} puntos`}}
 async function printMerchQR(id,k){const list=await rpc('admin_merchants');const m=list.find(x=>x.id===id); if(m) printPages([merchQRPage(m,k)])}
 async function printAllMerchQR(){const list=(await rpc('admin_merchants')).filter(m=>m.approved&&m.active); printPages(list.flatMap(m=>[merchQRPage(m,'c'),merchQRPage(m,'v')]))}
-function newSaleCode(id){modal(`<h3>¿Nuevo QR de venta?</h3><p>El QR de venta impreso de este comercio dejará de valer. Tendrás que imprimir y darle el nuevo.</p><div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="nsc">Cambiar</button></div>`);
-  $('#nsc').onclick=()=>guard(async()=>{await rpc('admin_new_sale_code',{p_id:id});closeModal();toast('QR de venta cambiado');printMerchQR(id,'v');aComercios($('#adm'))})}
+function newSaleCode(id){modal(`<h3>Novo QR de venda?</h3><p>O QR de venda impreso deste comercio deixará de valer. Terás que imprimir o novo e darllo.</p><div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="nsc">Cambiar</button></div>`);
+  $('#nsc').onclick=()=>guard(async()=>{await rpc('admin_new_sale_code',{p_id:id});closeModal();toast('QR de venda cambiado');printMerchQR(id,'v');aComercios($('#adm'))})}
 function merchSet(id,patch){guard(async()=>{const {error}=await sb.from('merchants').update(patch).eq('id',id);if(error)throw error;aComercios($('#adm'))})}
 function merchDel(id){guard(async()=>{const {error}=await sb.from('merchants').delete().eq('id',id);if(error)throw error;aComercios($('#adm'))})}
 function saveLogo(id){merchSet(id,{logo_url:$('#lg'+id).value.trim()||null})}
@@ -1569,70 +1570,70 @@ async function aPremios(b){
   const [{data:pz}, rd] = await Promise.all([sb.from('prizes').select('id,name,description,cost_points,cost_eur,price_eur,price_public,card_url,stock,sponsor,active,image_url').order('cost_points'), rpc('admin_redemptions')]);
   const pend=rd.filter(r=>r.status==='pendiente'); S.pend=pend;
   const caja=pend.filter(r=>!r.paid).reduce((a,r)=>a+(+r.euros),0);
-  b.innerHTML=`<div class="box"><h3>Pedidos pendientes</h3>
+  b.innerHTML=`<div class="box"><h3>Pedidos pendentes</h3>
       ${pend.length?`<div class="stats"><div><b>${pend.length}</b><span>por entregar</span></div><div><b>${eur(caja)}</b><span>a cobrar en efectivo</span></div></div>
-      <button class="full mt" onclick="orderWa()">Lista de pendientes por WhatsApp</button>`:''}
-      <button class="sec full mt" onclick="grupoWa()">Aviso al grupo de entrenadores: escanear el carnet</button>
+      <button class="full mt" onclick="orderWa()">Lista de pendentes por WhatsApp</button>`:''}
+      <button class="sec full mt" onclick="grupoWa()">Aviso ao grupo de adestradores: escanear o carné</button>
       <ul class="list small">${pend.map(r=>{const tot=(+r.euros)+(r.points_used||0)/100;return `<li><div class="grow"><b>${esc(r.prize)}</b><div class="muted">${esc(r.socio)} · nº ${r.member_no} · ${esc(r.telefono||r.contacto||'')} · ${fmtDate(r.created_at)}</div>
-      ${r.equipo?`<div class="muted">Equipo: <b>${esc(r.equipo.categoria)}</b>${r.equipo.jugador&&r.equipo.jugador!==r.socio?' ('+esc(r.equipo.jugador)+')':''}${r.equipo.fuente==='futgal'?' · Futgal':' · según la app'}${(r.equipo.entrenadores||[]).length?' · '+r.equipo.entrenadores.map(e=>esc(e.nombre)).join(', '):' · sin entrenador en el panel'}</div>`:'<div class="muted">Equipo: no aparece en Futgal</div>'}
-      <div class="muted">${r.paid?'':r.pay_method==='tarjeta'?'💳 Pagará con tarjeta (Cluber)':r.pay_method==='efectivo'?'💶 Pagará en efectivo':'⏳ Aún no ha elegido cómo pagar'}</div>
-      ${!r.paid&&+r.euros&&r.pay_method!=='tarjeta'?`<div style="font-size:1.15rem;margin-top:4px"><b>Cobrar ${eur(r.euros)} en efectivo</b></div><div class="muted">Precio ${eur(tot)}${r.points_used?` − ${eur(r.points_used/100)} en puntos (${fmtPts(r.points_used)} pts)`:''}</div>`
-        :`<div style="margin-top:4px"><b>${+r.euros?'Ya pagado':'Nada que cobrar'}</b> <span class="muted">${r.points_used?'· '+fmtPts(r.points_used)+' pts':''}</span></div>`}</div>
-      <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="orderCollect(${r.id},${!r.paid&&+r.euros?1:0})">${!r.paid&&+r.euros?'Cobrado y entregado':'Entregado'}</button><button class="sec" onclick="coachWa(${r.id})">Avisar al entrenador</button><button class="sec" onclick="buyerWa(${r.id})">WhatsApp al comprador</button><button class="sec" onclick="orderCancel(${r.id})">Anular</button></div></li>`}).join('')||'<li class="muted">Nada pendiente</li>'}</ul>
-      <p class="muted small">Se paga con tarjeta (Cluber, se marca solo como pagado) o en efectivo al entrenador en el pabellón. «Avisar al entrenador» abre el WhatsApp del entrenador de su equipo (si está dado de alta en el panel con teléfono). «WhatsApp al comprador» le manda el enlace para elegir tarjeta o efectivo. Al anular, se le devuelven los puntos.</p></div>
-   <div class="box"><h3>Catálogo</h3><ul class="list small">${(pz||[]).map(p=>`<li><div class="grow"><b>${esc(p.name)}</b> · ${p.price_public!=null?eur(p.price_public)+' sin carnet · ':''}${p.price_eur!=null?eur(p.price_eur)+(p.price_public!=null?' con carnet':'')+' o ':''}${fmtPts(p.cost_points)} pts${p.price_eur==null?' <span class="muted">(solo puntos)</span>':''}${p.cost_eur!=null?' <span class="muted">(coste '+eur(p.cost_eur)+')</span>':''}${p.stock!=null?' · quedan '+p.stock:''}${p.sponsor?' · '+esc(p.sponsor):''}${p.price_eur!=null?(p.card_url?' · 💳 tarjeta':' · <span class="muted">sin enlace de tarjeta</span>'):''}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button style="flex:0" onclick="prizeEdit(${p.id})">Editar</button><button class="sec" style="flex:0" onclick="prizeSet(${p.id},{active:${!p.active}})">${p.active?'Ocultar':'Mostrar'}</button></div></li>`).join('')||'<li class="muted">Sin productos</li>'}</ul>
-   <h3 class="mt">Nuevo producto</h3>
+      ${r.equipo?`<div class="muted">Equipo: <b>${esc(r.equipo.categoria)}</b>${r.equipo.jugador&&r.equipo.jugador!==r.socio?' ('+esc(r.equipo.jugador)+')':''}${r.equipo.fuente==='futgal'?' · Futgal':' · segundo a app'}${(r.equipo.entrenadores||[]).length?' · '+r.equipo.entrenadores.map(e=>esc(e.nombre)).join(', '):' · sen adestrador no panel'}</div>`:'<div class="muted">Equipo: non aparece en Futgal</div>'}
+      <div class="muted">${r.paid?'':r.pay_method==='tarjeta'?'💳 Pagará con tarxeta (Cluber)':r.pay_method==='efectivo'?'💶 Pagará en efectivo':'⏳ Aínda non escolleu como pagar'}</div>
+      ${!r.paid&&+r.euros&&r.pay_method!=='tarjeta'?`<div style="font-size:1.15rem;margin-top:4px"><b>Cobrar ${eur(r.euros)} en efectivo</b></div><div class="muted">Prezo ${eur(tot)}${r.points_used?` − ${eur(r.points_used/100)} en puntos (${fmtPts(r.points_used)} pts)`:''}</div>`
+        :`<div style="margin-top:4px"><b>${+r.euros?'Xa pagado':'Nada que cobrar'}</b> <span class="muted">${r.points_used?'· '+fmtPts(r.points_used)+' pts':''}</span></div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button onclick="orderCollect(${r.id},${!r.paid&&+r.euros?1:0})">${!r.paid&&+r.euros?'Cobrado e entregado':'Entregado'}</button><button class="sec" onclick="coachWa(${r.id})">Avisar o adestrador</button><button class="sec" onclick="buyerWa(${r.id})">WhatsApp ao comprador</button><button class="sec" onclick="orderCancel(${r.id})">Anular</button></div></li>`}).join('')||'<li class="muted">Nada pendente</li>'}</ul>
+      <p class="muted small">Págase con tarxeta (Cluber, márcase só como pagado) ou en efectivo ao adestrador no pavillón. «Avisar o adestrador» abre o WhatsApp do adestrador do seu equipo (se está dado de alta no panel con teléfono). «WhatsApp ao comprador» mándalle a ligazón para escoller tarxeta ou efectivo. Ao anular, devólvenselle os puntos.</p></div>
+   <div class="box"><h3>Catálogo</h3><ul class="list small">${(pz||[]).map(p=>`<li><div class="grow"><b>${esc(p.name)}</b> · ${p.price_public!=null?eur(p.price_public)+' sen carné · ':''}${p.price_eur!=null?eur(p.price_eur)+(p.price_public!=null?' con carné':'')+' ou ':''}${fmtPts(p.cost_points)} pts${p.price_eur==null?' <span class="muted">(só puntos)</span>':''}${p.cost_eur!=null?' <span class="muted">(custo '+eur(p.cost_eur)+')</span>':''}${p.stock!=null?' · quedan '+p.stock:''}${p.sponsor?' · '+esc(p.sponsor):''}${p.price_eur!=null?(p.card_url?' · 💳 tarxeta':' · <span class="muted">sen ligazón de tarxeta</span>'):''}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button style="flex:0" onclick="prizeEdit(${p.id})">Editar</button><button class="sec" style="flex:0" onclick="prizeSet(${p.id},{active:${!p.active}})">${p.active?'Ocultar':'Amosar'}</button></div></li>`).join('')||'<li class="muted">Sen produtos</li>'}</ul>
+   <h3 class="mt">Novo produto</h3>
    ${prizeFields('n',{})}
-   <button class="mt" id="nok">Añadir</button></div>`;
+   <button class="mt" id="nok">Engadir</button></div>`;
   S.prizes=pz||[];
   const f=prizeBind('n',{});
-  $('#nok').onclick=()=>guard(async()=>{const row=await f.row(); const {error}=await sb.from('prizes').insert(row); if(error) throw error; toast('Producto añadido'); aPremios(b)});
+  $('#nok').onclick=()=>guard(async()=>{const row=await f.row(); const {error}=await sb.from('prizes').insert(row); if(error) throw error; toast('Produto engadido'); aPremios(b)});
 }
 // Ficha de producto: coste (opcional), precio de venta (vacío = solo con puntos) y puntos
 function prizeFields(k,p){
-  return `<div class="pfoto"><div class="pimg" id="${k}img">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:'<span class="muted small">Sin foto</span>'}</div>
+  return `<div class="pfoto"><div class="pimg" id="${k}img">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:'<span class="muted small">Sen foto</span>'}</div>
      <div class="grow"><input id="${k}f" type="file" accept="image/*" hidden><button type="button" class="sec" onclick="document.getElementById('${k}f').click()">${p.image_url?'Cambiar foto':'Subir foto'}</button>
-       <p class="muted small" id="${k}fst" style="margin:6px 0 0">La mejoramos sola: fondo de estudio, encuadre y luz.</p>
-       <button type="button" class="sec" id="${k}fsw" style="display:none;margin-top:6px;min-height:36px;padding:6px 12px;font-size:.9rem">Ver la original</button></div></div>
-   <label>Nombre</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda del club"><label>Descripción</label><input id="${k}dsc" value="${esc(p.description||'')}">
-   <div class="grid2"><div><label>Coste para el club (€)</label><input id="${k}c" type="number" step="0.01" inputmode="decimal" value="${p.cost_eur??''}" placeholder="Opcional"></div>
-     <div><label>Precio socio (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Vacío = solo puntos"></div></div>
-   <p class="muted small" style="margin:4px 0 0">El precio propuesto (coste + margen) es solo una guía: pon el que quieras. Los puntos descuentan del precio socio; el precio sin carnet no cambia nunca.</p>
-   <div class="grid2"><div><label>Precio no socio (€)</label><input id="${k}pp" type="number" step="0.01" inputmode="decimal" value="${p.price_public??''}" placeholder="Para que vean el descuento"></div>
-     <div><label>Enlace de Cluber (tarjeta)</label><input id="${k}cu" type="url" value="${esc(p.card_url||'')}" placeholder="https://app.cluber.es/…"></div></div>
+       <p class="muted small" id="${k}fst" style="margin:6px 0 0">Mellórase soa: fondo de estudio, encadre e luz.</p>
+       <button type="button" class="sec" id="${k}fsw" style="display:none;margin-top:6px;min-height:36px;padding:6px 12px;font-size:.9rem">Ver a orixinal</button></div></div>
+   <label>Nome</label><input id="${k}n" value="${esc(p.name||'')}" placeholder="Bufanda do club"><label>Descrición</label><input id="${k}dsc" value="${esc(p.description||'')}">
+   <div class="grid2"><div><label>Custo para o club (€)</label><input id="${k}c" type="number" step="0.01" inputmode="decimal" value="${p.cost_eur??''}" placeholder="Opcional"></div>
+     <div><label>Prezo socio (€)</label><input id="${k}v" type="number" step="0.01" inputmode="decimal" value="${p.price_eur??''}" placeholder="Baleiro = só puntos"></div></div>
+   <p class="muted small" style="margin:4px 0 0">O prezo proposto (custo + marxe) é só unha guía: pon o que queiras. Os puntos descontan do prezo de socio; o prezo sen carné non cambia nunca.</p>
+   <div class="grid2"><div><label>Prezo non socio (€)</label><input id="${k}pp" type="number" step="0.01" inputmode="decimal" value="${p.price_public??''}" placeholder="Para que vexan o desconto"></div>
+     <div><label>Ligazón de Cluber (tarxeta)</label><input id="${k}cu" type="url" value="${esc(p.card_url||'')}" placeholder="https://app.cluber.es/…"></div></div>
    <div class="grid2"><div><label>Puntos</label><input id="${k}p" type="number" inputmode="numeric" value="${p.cost_points??''}"></div>
-     <div><label>Unidades</label><input id="${k}s" type="number" inputmode="numeric" value="${p.stock??''}" placeholder="Sin límite"></div></div>
+     <div><label>Unidades</label><input id="${k}s" type="number" inputmode="numeric" value="${p.stock??''}" placeholder="Sen límite"></div></div>
    <p class="muted small" id="${k}prev"></p>
-   <label>Lo regala (comercio o patrocinador)</label><input id="${k}sp" value="${esc(p.sponsor||'')}">`;
+   <label>Regálao (comercio ou patrocinador)</label><input id="${k}sp" value="${esc(p.sponsor||'')}">`;
 }
 function prizeBind(k,p){
   const mg=(S.settings.tienda||{}).margen||15;
   let foto=null, orig=null, verOrig=false, busy=false;
   const showImg=b=>{const u=URL.createObjectURL(b); $('#'+k+'img').innerHTML=`<img src="${u}" alt="">`};
   $('#'+k+'f').onchange=async e=>{const file=e.target.files[0]; if(!file) return; busy=true; orig=file; verOrig=false;
-    showImg(file); $('#'+k+'fst').textContent='Mejorando la foto… (la primera vez tarda un poco)'; $('#'+k+'fsw').style.display='none';
+    showImg(file); $('#'+k+'fst').textContent='Mellorando a foto… (a primeira vez tarda un pouco)'; $('#'+k+'fsw').style.display='none';
     try{ const r=await enhancePhoto(file); foto=r.blob; showImg(foto);
-      $('#'+k+'fst').textContent=r.cutout?'Lista: fondo de estudio, encuadre y luz.':'Lista: encuadre y luz (no se pudo quitar el fondo).'; $('#'+k+'fsw').style.display='';
-    }catch(err){ foto=file; $('#'+k+'fst').textContent='No se pudo mejorar; se usará la original.' }
+      $('#'+k+'fst').textContent=r.cutout?'Lista: fondo de estudio, encadre e luz.':'Lista: encadre e luz (non se puido quitar o fondo).'; $('#'+k+'fsw').style.display='';
+    }catch(err){ foto=file; $('#'+k+'fst').textContent='Non se puido mellorar; usarase a orixinal.' }
     busy=false};
-  $('#'+k+'fsw').onclick=()=>{verOrig=!verOrig; showImg(verOrig?orig:foto); $('#'+k+'fsw').textContent=verOrig?'Usar la mejorada':'Ver la original'; foto=foto; };
-  const imagen=async()=>{ if(busy) throw new Error('Espera a que termine la foto'); const b=verOrig?orig:foto; if(!b) return undefined;
+  $('#'+k+'fsw').onclick=()=>{verOrig=!verOrig; showImg(verOrig?orig:foto); $('#'+k+'fsw').textContent=verOrig?'Usar a mellorada':'Ver a orixinal'; foto=foto; };
+  const imagen=async()=>{ if(busy) throw new Error('Agarda a que remate a foto'); const b=verOrig?orig:foto; if(!b) return undefined;
     const ext=b.type==='image/webp'?'webp':b.type==='image/png'?'png':'jpg', path=`p-${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
-    const {error}=await sb.storage.from('tienda').upload(path,b,{contentType:b.type||'image/jpeg',upsert:false}); if(error) throw new Error('No se pudo subir la foto: '+error.message);
+    const {error}=await sb.storage.from('tienda').upload(path,b,{contentType:b.type||'image/jpeg',upsert:false}); if(error) throw new Error('Non se puido subir a foto: '+error.message);
     return sb.storage.from('tienda').getPublicUrl(path).data.publicUrl };
   const upd=()=>{const c=+$('#'+k+'c').value, sug=c>0?Math.round(c*(1+mg/100)*10)/10:null;
     const v=+$('#'+k+'v').value, pi=$('#'+k+'p');
     if(v>0){pi.value=Math.round(v*100); pi.readOnly=true}else pi.readOnly=false;
-    const prop=sug&&Math.abs(sug-v)>0.001?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="grow">Precio propuesto (coste + ${mg} %): <b>${eur(sug)}</b></span><button type="button" class="sec" style="flex:0;white-space:nowrap" id="${k}use">Usar</button></div>`:'';
+    const prop=sug&&Math.abs(sug-v)>0.001?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="grow">Prezo proposto (custo + ${mg} %): <b>${eur(sug)}</b></span><button type="button" class="sec" style="flex:0;white-space:nowrap" id="${k}use">Usar</button></div>`:'';
     const pp=+$('#'+k+'pp').value;
-    $('#'+k+'prev').innerHTML=prop+(v>0&&pp>v?`El socio verá <b>${eur(pp)} no socio</b> tachado y <b>${eur(v)} socio</b>: ahorra ${eur(pp-v)}. `:'')+(v>0?`Se vende a <b>${eur(v)}</b> o <b>${fmtPts(Math.round(v*100))} puntos</b>; si al socio no le llegan los puntos, paga la diferencia.`+(c>0?` Diferencia para el club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
-      :`Sin precio de venta: solo se consigue con puntos.`);
+    $('#'+k+'prev').innerHTML=prop+(v>0&&pp>v?`O socio verá <b>${eur(pp)} non socio</b> riscado e <b>${eur(v)} socio</b>: aforra ${eur(pp-v)}. `:'')+(v>0?`Véndese a <b>${eur(v)}</b> ou <b>${fmtPts(Math.round(v*100))} puntos</b>; se ao socio non lle chegan os puntos, paga a diferenza.`+(c>0?` Diferenza para o club: <b>${eur(v-c)}</b>${v!==c?' ('+Math.round((v/c-1)*100)+' %)':''}.`:'')
+      :`Sen prezo de venda: só se consegue con puntos.`);
     const u=$('#'+k+'use'); if(u) u.onclick=()=>{$('#'+k+'v').value=sug; upd()}};
   $('#'+k+'c').oninput=upd; $('#'+k+'v').oninput=upd; $('#'+k+'pp').oninput=upd; upd();
   return {row:async()=>{const n=$('#'+k+'n').value.trim(), c=+$('#'+k+'c').value, v=+$('#'+k+'v').value, pts=Math.round(+$('#'+k+'p').value);
-    if(!n) throw new Error('Pon el nombre'); if(!(v>0)&&!(pts>0)) throw new Error('Pon el precio de venta o los puntos');
+    if(!n) throw new Error('Pon o nome'); if(!(v>0)&&!(pts>0)) throw new Error('Pon o prezo de venda ou os puntos');
     const pp=+$('#'+k+'pp').value, cu=$('#'+k+'cu').value.trim();
-    if(cu&&!/^https:\/\/([a-z0-9-]+\.)*cluber\.es\//i.test(cu)) throw new Error('El enlace de tarjeta tiene que ser de Cluber');
+    if(cu&&!/^https:\/\/([a-z0-9-]+\.)*cluber\.es\//i.test(cu)) throw new Error('A ligazón de tarxeta ten que ser de Cluber');
     return {name:n,description:$('#'+k+'dsc').value.trim()||null,stock:$('#'+k+'s').value===''?null:+$('#'+k+'s').value,sponsor:$('#'+k+'sp').value.trim()||null,
       cost_eur:c>0?c:null, price_eur:v>0?v:null, price_public:pp>0?pp:null, card_url:cu||null, cost_points:v>0?Math.round(v*100):pts, ...(await imagen().then(u=>u?{image_url:u}:{}))}}};
 }
@@ -1674,95 +1675,95 @@ async function enhancePhoto(file){
 }
 function prizeEdit(id){
   const p=(S.prizes||[]).find(x=>x.id===id); if(!p) return;
-  modal(`<h3>Editar producto</h3>${prizeFields('e',p)}
-   <div class="chk"><input type="checkbox" id="eact" ${p.active?'checked':''}><span>Visible en la tienda</span></div>
-   <p class="muted small">Los cambios solo afectan a los pedidos nuevos; los que ya están hechos mantienen su precio.</p>
-   <div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="eok">Guardar</button></div>`);
+  modal(`<h3>Editar produto</h3>${prizeFields('e',p)}
+   <div class="chk"><input type="checkbox" id="eact" ${p.active?'checked':''}><span>Visible na tenda</span></div>
+   <p class="muted small">Os cambios só afectan os pedidos novos; os que xa están feitos manteñen o seu prezo.</p>
+   <div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="eok">Gardar</button></div>`);
   const f=prizeBind('e',p);
   $('#eok').onclick=()=>guard(async()=>{const row={...(await f.row()),active:$('#eact').checked};
-    const {error}=await sb.from('prizes').update(row).eq('id',id); if(error) throw error; closeModal(); toast('Producto guardado'); aPremios($('#adm'))});
+    const {error}=await sb.from('prizes').update(row).eq('id',id); if(error) throw error; closeModal(); toast('Produto gardado'); aPremios($('#adm'))});
 }
 function prizeSet(id,patch){guard(async()=>{const {error}=await sb.from('prizes').update(patch).eq('id',id);if(error)throw error;aPremios($('#adm'))})}
 function deliver(id){guard(async()=>{await rpc('admin_deliver',{p_redemption:id});aPremios($('#adm'))})}
 function orderPaid(id){guard(async()=>{await rpc('admin_order_paid',{p_id:id});aPremios($('#adm'))})}
 function orderCollect(id,cash){const r=(S.pend||[]).find(x=>x.id===id); if(!r) return;
-  modal(`<h3>${cash?'¿Cobrado y entregado?':'¿Entregado?'}</h3><p>${esc(r.prize)} para ${esc(r.socio)}${cash?`.<br><b>${eur(r.euros)} en efectivo</b>`:''}</p><div class="row"><button class="sec" onclick="closeModal()">No</button><button id="occ">Sí</button></div>`);
-  $('#occ').onclick=()=>guard(async()=>{await rpc('admin_order_collect',{p_id:id});closeModal();toast('Hecho');aPremios($('#adm'))})}
+  modal(`<h3>${cash?'Cobrado e entregado?':'Entregado?'}</h3><p>${esc(r.prize)} para ${esc(r.socio)}${cash?`.<br><b>${eur(r.euros)} en efectivo</b>`:''}</p><div class="row"><button class="sec" onclick="closeModal()">Non</button><button id="occ">Si</button></div>`);
+  $('#occ').onclick=()=>guard(async()=>{await rpc('admin_order_collect',{p_id:id});closeModal();toast('Feito');aPremios($('#adm'))})}
 function orderWa(id){const L=(S.pend||[]).filter(r=>id==null||r.id===id); if(!L.length) return;
   const one=r=>`• ${r.prize}\n  ${r.socio} (socio nº ${r.member_no})${r.contacto?' · '+r.contacto:''}\n  ${!r.paid&&+r.euros?'Cobrar '+eur(r.euros)+' en efectivo':'Nada que cobrar'}`;
   const caja=L.filter(r=>!r.paid).reduce((a,r)=>a+(+r.euros),0);
-  const t=`🛍️ ${L.length===1?'Pedido':'Pedidos'} de la tienda del carnet para entregar en el pabellón:\n\n${L.map(one).join('\n\n')}${L.length>1?`\n\nTotal a cobrar: ${eur(caja)}`:''}\n\nQue enseñen el carnet al recogerlo. Cuando lo entregues, avísame y lo marco.`;
+  const t=`🛍️ ${L.length===1?'Pedido':'Pedidos'} da tenda do carné para entregar no pavillón:\n\n${L.map(one).join('\n\n')}${L.length>1?`\n\nTotal a cobrar: ${eur(caja)}`:''}\n\nQue ensinen o carné ao recollelo. Cando o entregues, avísame e márcoo.`;
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
 const telWa=t=>{let d=String(t||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.length===9) d='34'+d; return d.length>=11?d:''};
 const openWa=(tel,t)=>window.open('https://wa.me/'+telWa(tel)+'?text='+encodeURIComponent(t),'_blank','noopener');
 function coachWa(id){const r=(S.pend||[]).find(x=>x.id===id); if(!r) return;
   const eq=r.equipo, ents=(eq&&eq.entrenadores)||[], co=ents.find(e=>e.telefono)||ents[0]||null;
-  const cobro=r.paid?'Ya está pagada, no tienes que cobrar nada':r.pay_method==='tarjeta'?'La paga con tarjeta: no le cobres. Si al escanear su carnet sale pendiente de pago, no se la des todavía':`Cóbrale ${eur(r.euros)} en efectivo`;
-  if(!co||!co.telefono) toast(eq?'Su entrenador no tiene teléfono en el panel: elige tú el contacto.':'No sé su equipo: elige tú el contacto.');
-  openWa(co&&co.telefono,`Hola${co&&co.nombre?', '+co.nombre:''} 👋 ${r.socio}${eq&&eq.jugador&&eq.jugador!==r.socio?' (familia de '+eq.jugador+')':''}${eq?', de '+eq.categoria+',':''} ha comprado: ${r.prize} 🧣\n\n${cobro} y entrégasela en el próximo entrenamiento, por favor.\n\nEscanea su carnet en el panel (Tienda) y verás si está pagada.`)}
+  const cobro=r.paid?'Xa está pagado, non tes que cobrar nada':r.pay_method==='tarjeta'?'Págao con tarxeta: non lle cobres. Se ao escanear o seu carné sae pendente de pagamento, non llo deas aínda':`Cóbralle ${eur(r.euros)} en efectivo`;
+  if(!co||!co.telefono) toast(eq?'O seu adestrador non ten teléfono no panel: escolle ti o contacto.':'Non sei o seu equipo: escolle ti o contacto.');
+  openWa(co&&co.telefono,`Ola${co&&co.nombre?', '+co.nombre:''} 👋 ${r.socio}${eq&&eq.jugador&&eq.jugador!==r.socio?' (familia de '+eq.jugador+')':''}${eq?', de '+eq.categoria+',':''} mercou: ${r.prize} 🧣\n\n${cobro} e entrégallo no próximo adestramento, por favor.\n\nEscanea o seu carné no panel (Tienda) e verás se está pagado.`)}
 function buyerWa(id){const r=(S.pend||[]).find(x=>x.id===id); if(!r) return;
-  if(!r.telefono) toast('No tengo su teléfono: elige tú el contacto.');
-  openWa(r.telefono,r.paid?`¡Hola! Soy Javi, de A Quinta 👋\n\nLo de ${r.nombre} (${r.prize}) ya está pagado 🧣\n\nSe lo damos en el pabellón cualquier día de entrenamiento. Solo tiene que enseñar el carnet.\n\n#EuSonDeAQuinta`
-    :`¡Hola! Soy Javi, de A Quinta 👋\n\n${r.nombre} ya tiene apartado su pedido: ${r.prize} 🧣\nCon el carnet #EuSonDeAQuinta le sale a ${eur(r.euros)}${r.price_public>r.euros?' (sin carnet cuesta '+eur(r.price_public)+')':''}.\n\nElige aquí cómo pagarlo, con tarjeta o en efectivo:\n${APP_URL.replace(/index\.html$/,'')}pedido/?t=${r.token}\n\nSe lo damos en el pabellón cualquier día de entrenamiento.`)}
-function grupoWa(){openWa(null,`📣 Entrenadores, una cosa rápida:\n\nSi alguien se os acerca en el pabellón a por la bufanda (o cualquier cosa de la tienda de A Quinta), escanead el QR de su carnet desde el panel, en «Tienda».\n\nOs dirá qué hacer:\n✅ Pagada → se la dais y listo.\n💶 Efectivo → cobráis lo que pone y se la dais.\n⏳ Pendiente de tarjeta → todavía no.\n\nAl entregarla, pulsad «Entregado» y queda apuntado.\n\nGracias 🙌`)}
-function orderCancel(id){modal(`<h3>¿Anular el pedido?</h3><p>Se le devuelven los puntos que usó.</p><div class="row"><button class="sec" onclick="closeModal()">No</button><button id="ocx">Anular</button></div>`);
+  if(!r.telefono) toast('Non teño o seu teléfono: escolle ti o contacto.');
+  openWa(r.telefono,r.paid?`Ola! Son Javi, da Quinta 👋\n\nO pedido de ${r.nombre} (${r.prize}) xa está pagado 🧣\n\nDámosllo no pavillón calquera día de adestramento. Só ten que ensinar o carné.\n\n#EuSonDeAQuinta`
+    :`Ola! Son Javi, da Quinta 👋\n\n${r.nombre} xa ten reservado o seu pedido: ${r.prize} 🧣\nCo carné #EuSonDeAQuinta sáelle a ${eur(r.euros)}${r.price_public>r.euros?' (sen carné custa '+eur(r.price_public)+')':''}.\n\nEscolle aquí como pagalo, con tarxeta ou en efectivo:\n${APP_URL.replace(/index\.html$/,'')}pedido/?t=${r.token}\n\nDámosllo no pavillón calquera día de adestramento.`)}
+function grupoWa(){openWa(null,`📣 Adestradores, unha cousa rápida:\n\nSe alguén se vos achega no pavillón a pola bufanda (ou calquera cousa da tenda da Quinta), escaneade o QR do seu carné desde o panel, en «Tienda».\n\nHavos dicir que facer:\n✅ Pagada → dádeslla e listo.\n💶 Efectivo → cobrades o que pon e dádeslla.\n⏳ Pendente de tarxeta → aínda non.\n\nAo entregala, premede «Entregado» e queda apuntado.\n\nGrazas 🙌`)}
+function orderCancel(id){modal(`<h3>Anular o pedido?</h3><p>Devólvenselle os puntos que usou.</p><div class="row"><button class="sec" onclick="closeModal()">Non</button><button id="ocx">Anular</button></div>`);
   $('#ocx').onclick=()=>guard(async()=>{await rpc('admin_order_cancel',{p_id:id});closeModal();aPremios($('#adm'))})}
 
 async function aSorpresas(b){
   const g=await rpc('admin_gifts');
-  b.innerHTML=`<div class="box"><h3>Regalo semanal de la ruleta</h3><p class="muted small">El sistema elige solo un día y una hora al azar de esa semana (ni tú la sabes). El primer socio que tire después, se lo lleva.</p>
-    <label>Semana</label><input id="gw" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Regalo</label><input id="gg" placeholder="Camiseta del club"><label>Lo regala (opcional)</label><input id="gs">
+  b.innerHTML=`<div class="box"><h3>Regalo semanal da ruleta</h3><p class="muted small">O sistema escolle só un día e unha hora ao chou desa semana (nin ti a sabes). O primeiro socio que tire despois, lévao.</p>
+    <label>Semana</label><input id="gw" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Regalo</label><input id="gg" placeholder="Camiseta do club"><label>Quen o regala (opcional)</label><input id="gs">
     <button class="mt" id="gok">Programar regalo</button></div>
-   <div class="box"><h3>Premio sorpresa de la porra</h3><p class="muted small">Se asigna a un partido del primer equipo al azar de las próximas 4 semanas. Se sortea entre los que acierten el resultado exacto.</p>
+   <div class="box"><h3>Premio sorpresa da porra</h3><p class="muted small">Asígnase a un partido do primeiro equipo ao chou das próximas 4 semanas. Sortéase entre os que acerten o resultado exacto.</p>
     <label>Premio</label><input id="jg" placeholder="Vale de 20 € en…"><button class="mt" id="jok">Programar premio</button></div>
-   <div class="box"><h3>Historial</h3><ul class="list small">${g.map(x=>`<li><div class="grow"><b>${esc(x.tipo)}</b> · ${fmtDay(x.fecha)}<div>${esc(x.gift)}</div><div class="muted">${x.ganador?'Ganador: '+esc(x.ganador):'Todavía sin ganador'}</div></div>
+   <div class="box"><h3>Historial</h3><ul class="list small">${g.map(x=>`<li><div class="grow"><b>${esc(gl(x.tipo))}</b> · ${fmtDay(x.fecha)}<div>${esc(x.gift)}</div><div class="muted">${x.ganador?'Gañador: '+esc(x.ganador):'Aínda sen gañador'}</div></div>
      ${x.ganador&&!x.delivered?`<button style="flex:0" onclick="giftDone('${x.tipo}','${x.ref}')">Entregado</button>`:x.delivered?'<span class="tag activo">ENTREGADO</span>':''}</li>`).join('')||'<li class="muted">Nada programado</li>'}</ul></div>`;
-  $('#gok').onclick=()=>guard(async()=>{if(!$('#gg').value.trim()) throw new Error('Pon el regalo'); await rpc('admin_weekly_gift',{p_week:$('#gw').value,p_gift:$('#gg').value.trim(),p_sponsor:$('#gs').value.trim()||null}); toast('Regalo programado'); aSorpresas(b)});
-  $('#jok').onclick=()=>guard(async()=>{if(!$('#jg').value.trim()) throw new Error('Pon el premio'); await rpc('admin_porra_jackpot',{p_gift:$('#jg').value.trim()}); toast('Premio programado en un partido secreto'); aSorpresas(b)});
+  $('#gok').onclick=()=>guard(async()=>{if(!$('#gg').value.trim()) throw new Error('Pon o regalo'); await rpc('admin_weekly_gift',{p_week:$('#gw').value,p_gift:$('#gg').value.trim(),p_sponsor:$('#gs').value.trim()||null}); toast('Regalo programado'); aSorpresas(b)});
+  $('#jok').onclick=()=>guard(async()=>{if(!$('#jg').value.trim()) throw new Error('Pon o premio'); await rpc('admin_porra_jackpot',{p_gift:$('#jg').value.trim()}); toast('Premio programado nun partido secreto'); aSorpresas(b)});
 }
 function giftDone(t,r){guard(async()=>{await rpc('admin_gift_delivered',{p_tipo:t,p_ref:r});aSorpresas($('#adm'))})}
 
 async function aLoteria(b){
   const [lot, rw, gc] = await Promise.all([rpc('admin_lottery'), rpc('admin_rewards'), rpc('admin_gift_cards')]);
-  const st={pendiente:'PENDIENTE',pagada:'PAGADA',entregada:'ENTREGADA'};
-  b.innerHTML=`<div class="box"><h3>Lotería</h3><p class="muted small">Regalos por alta y pedidos de socios. Márcalos al cobrar y al entregar.</p>
-    <ul class="list small">${lot.map(l=>`<li><div class="grow"><b>${l.kind==='regalo'?'Regalo por alta':l.qty+' participaciones · '+(+l.amount).toFixed(0)+' €'}</b><div class="muted">${esc(l.socio||'')} · ${esc(l.contacto||'')}</div></div>
+  const st={pendiente:'PENDENTE',pagada:'PAGADA',entregada:'ENTREGADA'};
+  b.innerHTML=`<div class="box"><h3>Lotería</h3><p class="muted small">Regalos por alta e pedidos de socios. Márcaos ao cobrar e ao entregar.</p>
+    <ul class="list small">${lot.map(l=>`<li><div class="grow"><b>${l.kind==='regalo'?'Regalo por alta':l.qty+' participacións · '+(+l.amount).toFixed(0)+' €'}</b><div class="muted">${esc(l.socio||'')} · ${esc(l.contacto||'')}</div></div>
       <span class="tag ${l.status==='entregada'?'activo':'pendiente'}">${st[l.status]}</span>
-      ${l.status==='pendiente'&&l.kind==='compra'?`<button style="flex:0" onclick="lotSet(${l.id},'pagada')">Pagada</button>`:''}${l.status!=='entregada'?`<button class="sec" style="flex:0" onclick="lotSet(${l.id},'entregada')">Entregada</button>`:''}</li>`).join('')||'<li class="muted">Nada todavía</li>'}</ul>
-    <p class="muted small">Total participaciones: ${lot.reduce((a,l)=>a+l.qty,0)}</p></div>
-   <div class="box"><h3>Premios de «Trae a un socio»</h3><ul class="list small">${rw.map(r=>`<li><div class="grow"><b>${esc(r.reward)}</b> (${r.milestone} socios)<div class="muted">${esc(r.socio)}</div></div>${r.delivered?'<span class="tag activo">ENTREGADO</span>':`<button style="flex:0" onclick="rwDone(${r.id})">Entregado</button>`}</li>`).join('')||'<li class="muted">Nadie ha llegado aún a un premio</li>'}</ul></div>
-   <div class="box"><h3>Carnets regalados</h3><ul class="list small">${gc.map(g=>`<li><div class="grow"><b>${esc(g.destinatario)}</b> · nº ${g.member_no} <span class="tag ${g.status}">${g.status.toUpperCase()}</span><div class="muted">Lo regala: ${esc(g.regala||'')}</div></div>${g.gift_claimed_at?'<span class="tag activo">ABIERTO</span>':'<span class="tag pendiente">SIN ABRIR</span>'}</li>`).join('')||'<li class="muted">Ninguno</li>'}</ul></div>`;
+      ${l.status==='pendiente'&&l.kind==='compra'?`<button style="flex:0" onclick="lotSet(${l.id},'pagada')">Pagada</button>`:''}${l.status!=='entregada'?`<button class="sec" style="flex:0" onclick="lotSet(${l.id},'entregada')">Entregada</button>`:''}</li>`).join('')||'<li class="muted">Aínda nada</li>'}</ul>
+    <p class="muted small">Total de participacións: ${lot.reduce((a,l)=>a+l.qty,0)}</p></div>
+   <div class="box"><h3>Premios de «Trae un amigo»</h3><ul class="list small">${rw.map(r=>`<li><div class="grow"><b>${esc(gl(r.reward))}</b> (${r.milestone} socios)<div class="muted">${esc(r.socio)}</div></div>${r.delivered?'<span class="tag activo">ENTREGADO</span>':`<button style="flex:0" onclick="rwDone(${r.id})">Entregado</button>`}</li>`).join('')||'<li class="muted">Aínda ninguén chegou a un premio</li>'}</ul></div>
+   <div class="box"><h3>Carnés regalados</h3><ul class="list small">${gc.map(g=>`<li><div class="grow"><b>${esc(g.destinatario)}</b> · nº ${g.member_no} <span class="tag ${g.status}">${statusTxt(g.status)}</span><div class="muted">Regálao: ${esc(g.regala||'')}</div></div>${g.gift_claimed_at?'<span class="tag activo">ABIERTO</span>':'<span class="tag pendiente">SEN ABRIR</span>'}</li>`).join('')||'<li class="muted">Ningún</li>'}</ul></div>`;
 }
 function lotSet(id,st){guard(async()=>{await rpc('admin_lottery_set',{p_id:id,p_status:st});aLoteria($('#adm'))})}
 function rwDone(id){guard(async()=>{await rpc('admin_reward_delivered',{p_id:id});aLoteria($('#adm'))})}
 async function aCarteles(b){
   const today=new Date(), d=today.getDay(), mon=new Date(today); mon.setDate(today.getDate()-((d+6)%7)); const sun=new Date(mon); sun.setDate(mon.getDate()+6);
   const iso=x=>x.toISOString().slice(0,10);
-  b.innerHTML=`<div class="box"><h3>Carteles de asistencia</h3><p class="muted small">Un QR distinto por partido en casa. Solo vale durante el partido y una vez por persona. Imprímelos y pégalos en la puerta del pabellón.</p>
-    <div class="grid2"><div><label>Desde</label><input id="cf" type="date" value="${iso(mon)}"></div><div><label>Hasta</label><input id="ct" type="date" value="${iso(sun)}"></div></div>
-    <button class="mt" id="cgo">Generar carteles para imprimir</button></div>
-   <div class="box"><h3>Cartel fijo de alta</h3><p class="muted small">Para plastificar y dejar en la entrada del pabellón. Siempre lleva al alta de socios, no caduca.</p>
-    <button class="sec" onclick="printQR(APP_URL,'¿Eres de la Quinta?','Escanea y hazte socio en un minuto')">Imprimir cartel de alta</button></div>`;
+  b.innerHTML=`<div class="box"><h3>Carteis de asistencia</h3><p class="muted small">Un QR distinto por partido na casa. Só vale durante o partido e unha vez por persoa. Imprímeos e pégaos na porta do pavillón.</p>
+    <div class="grid2"><div><label>Desde</label><input id="cf" type="date" value="${iso(mon)}"></div><div><label>Ata</label><input id="ct" type="date" value="${iso(sun)}"></div></div>
+    <button class="mt" id="cgo">Xerar carteis para imprimir</button></div>
+   <div class="box"><h3>Cartel fixo de alta</h3><p class="muted small">Para plastificar e deixar na entrada do pavillón. Sempre leva á alta de socios, non caduca.</p>
+    <button class="sec" onclick="printQR(APP_URL,'Es da Quinta?','Escanea e faite socio nun minuto')">Imprimir cartel de alta</button></div>`;
   $('#cgo').onclick=()=>guard(async()=>{
     const ms=await rpc('admin_home_matches',{p_from:$('#cf').value,p_to:$('#ct').value});
-    if(!ms.length) throw new Error('No hay partidos en casa en esas fechas');
+    if(!ms.length) throw new Error('Non hai partidos na casa nesas datas');
     const pts=S.settings.puntos||{};
     printPages(ms.map(m=>({title:`${m.team} vs ${m.rival}`, sub:`${fmtDate(m.starts_at)} · ${fmtTime(m.starts_at)}${m.venue?' · '+m.venue:''}`,
-      url:`${APP_URL}#p=${m.attendance_code}`, foot:`Socio: escanea con tu carnet y suma ${(pts.asistencia||10)*(m.is_flagship?(pts.multiplicador_preferente||2):1)} puntos`})));
+      url:`${APP_URL}#p=${m.attendance_code}`, foot:`Socio: escanea co teu carné e suma ${(pts.asistencia||10)*(m.is_flagship?(pts.multiplicador_preferente||2):1)} puntos`})));
   });
 }
 function printQR(url,title,foot){printPages([{title,sub:'',url,foot}])}
 function printPages(pages){
-  const w=window.open('','_blank'); if(!w) return toast('Permite las ventanas emergentes para imprimir',true);
-  w.document.write(`<html><head><title>Carteles</title><style>body{margin:0;font-family:system-ui,sans-serif}.p{page-break-after:always;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;box-sizing:border-box}
+  const w=window.open('','_blank'); if(!w) return toast('Permite as ventás emerxentes para imprimir',true);
+  w.document.write(`<html><head><title>Carteis</title><style>body{margin:0;font-family:system-ui,sans-serif}.p{page-break-after:always;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;box-sizing:border-box}
    .p img.e{width:160px;border-radius:50%}.p img.q{width:60vmin;max-width:420px;margin:20px 0}h1{font-size:34px;margin:12px 0 4px}h2{font-size:22px;font-weight:500;margin:0;color:#444}p{font-size:22px;font-weight:700}</style></head><body>
-   ${pages.map(p=>`<div class="p"><img class="e" src="${APP_URL.replace(/[^/]*$/,'')}escudo.jpg"><h1>${esc(p.title)}</h1><h2>${esc(p.sub)}</h2><img class="q" src="${qrImg(p.url,10)}"><p>${esc(p.foot)}</p><small>Carnet de socio · Quinta de Tui Futsal</small></div>`).join('')}
+   ${pages.map(p=>`<div class="p"><img class="e" src="${APP_URL.replace(/[^/]*$/,'')}escudo.jpg"><h1>${esc(p.title)}</h1><h2>${esc(p.sub)}</h2><img class="q" src="${qrImg(p.url,10)}"><p>${esc(p.foot)}</p><small>Carné de socio · Quinta de Tui Futsal</small></div>`).join('')}
    <script>setTimeout(()=>print(),600)<\/script></body></html>`);
   w.document.close();
 }
 
 async function aJuegos(b){
-  b.innerHTML=`<div class="box"><h3>Juegos del carnet</h3><p class="muted small">Activa o desactiva cada juego. Si lo desactivas, desaparece del carnet de todos los socios y deja de dar puntos.</p>
+  b.innerHTML=`<div class="box"><h3>Xogos do carné</h3><p class="muted small">Activa ou desactiva cada xogo. Se o desactivas, desaparece do carné de todos os socios e deixa de dar puntos.</p>
     <ul class="list">${JUEGOS.map(j=>`<li><div class="grow"><b>${j[1]}</b><div class="muted small">${j[2]}</div></div><label class="switch"><input type="checkbox" data-g="${j[0]}" ${gameOn(j[0])?'checked':''} aria-label="${j[1]}"><span></span></label></li>`).join('')}</ul></div>`;
   b.querySelectorAll('[data-g]').forEach(x=>x.onchange=()=>guard(async()=>{
     const v=Object.assign({}, S.settings.juegos||{}, {[x.dataset.g]:x.checked});
@@ -1771,29 +1772,29 @@ async function aJuegos(b){
   }));
   const {data:st}=await sb.from('settings').select('key,value').in('key',['reto','misiones']);
   const g=k=>((st||[]).find(x=>x.key===k)||{}).value||{}; const re=g('reto'), mi=g('misiones');
-  b.insertAdjacentHTML('beforeend',`<div class="box"><h3>Misiones semanales</h3><p class="muted small">Tres misiones cada semana. Puntos por misión y extra por hacer las tres.</p>
-    <div class="chk"><input type="checkbox" id="mia" ${mi.activas!==false?'checked':''}><span>Misiones activas</span></div>
-    <div class="grid2"><label class="small">Por misión<input id="mip" type="number" min="0" value="${mi.por_mision??5}"></label><label class="small">Extra por las tres<input id="mib" type="number" min="0" value="${mi.bonus??15}"></label></div><button class="mt" id="miok">Guardar</button></div>
-   <div class="box"><h3>Reto por equipos</h3><p class="muted small">Cada mes, los puntos de los socios suman para el equipo que eligen. El tope evita que una sola persona decida el reto.</p>
+  b.insertAdjacentHTML('beforeend',`<div class="box"><h3>Misións semanais</h3><p class="muted small">Tres misións cada semana. Puntos por misión e extra por facer as tres.</p>
+    <div class="chk"><input type="checkbox" id="mia" ${mi.activas!==false?'checked':''}><span>Misións activas</span></div>
+    <div class="grid2"><label class="small">Por misión<input id="mip" type="number" min="0" value="${mi.por_mision??5}"></label><label class="small">Extra polas tres<input id="mib" type="number" min="0" value="${mi.bonus??15}"></label></div><button class="mt" id="miok">Gardar</button></div>
+   <div class="box"><h3>Reto por equipos</h3><p class="muted small">Cada mes, os puntos dos socios suman para o equipo que escollen. O tope evita que unha soa persoa decida o reto.</p>
     <div class="chk"><input type="checkbox" id="rea" ${re.activo!==false?'checked':''}><span>Reto activo</span></div>
-    <label class="small">Tope de puntos por socio al mes<input id="ret" type="number" min="10" value="${re.tope_socio??150}"></label>
-    <label class="small">Premio para el equipo ganador (se ve en el carnet)<input id="rep" value="${esc(re.premio||'')}" placeholder="Ej.: merienda para todo el equipo"></label><button class="mt" id="reok">Guardar</button></div>`);
-  $('#miok').onclick=()=>guard(async()=>{const {error}=await sb.from('settings').upsert({key:'misiones',value:{activas:$('#mia').checked,por_mision:+$('#mip').value||0,bonus:+$('#mib').value||0}});if(error)throw error;toast('Guardado')});
-  $('#reok').onclick=()=>guard(async()=>{const {error}=await sb.from('settings').upsert({key:'reto',value:{activo:$('#rea').checked,tope_socio:+$('#ret').value||150,premio:$('#rep').value.trim()}});if(error)throw error;toast('Guardado')});
+    <label class="small">Tope de puntos por socio ao mes<input id="ret" type="number" min="10" value="${re.tope_socio??150}"></label>
+    <label class="small">Premio para o equipo gañador (vese no carné)<input id="rep" value="${esc(re.premio||'')}" placeholder="Ex.: merenda para todo o equipo"></label><button class="mt" id="reok">Gardar</button></div>`);
+  $('#miok').onclick=()=>guard(async()=>{const {error}=await sb.from('settings').upsert({key:'misiones',value:{activas:$('#mia').checked,por_mision:+$('#mip').value||0,bonus:+$('#mib').value||0}});if(error)throw error;toast('Gardado')});
+  $('#reok').onclick=()=>guard(async()=>{const {error}=await sb.from('settings').upsert({key:'reto',value:{activo:$('#rea').checked,tope_socio:+$('#ret').value||150,premio:$('#rep').value.trim()}});if(error)throw error;toast('Gardado')});
 }
 async function aAjustes(b){
   const pago=(S.settings.pago||{}).texto||'';
-  b.innerHTML=`<div class="box"><h3>Cómo pagar (mientras no haya pago online)</h3><p class="muted small">Lo ven los socios pendientes de pago. Puedes usar {numero} para su nº de socio.</p>
-    <textarea id="pt" rows="3" placeholder="Haz un Bizum al 6XX XXX XXX con el concepto 'Carnet {numero}'.">${esc(pago)}</textarea><button class="mt" id="pok">Guardar</button></div>
-   <div class="box"><h3>Lotería de Navidad</h3><p class="muted small">Con cada alta activada hasta la fecha límite se regala una participación al titular. Solo los socios pueden pedir más.</p>
+  b.innerHTML=`<div class="box"><h3>Como pagar (mentres non haxa pagamento en liña)</h3><p class="muted small">Veno os socios pendentes de pagamento. Podes usar {numero} para o seu nº de socio.</p>
+    <textarea id="pt" rows="3" placeholder="Fai un Bizum ao 6XX XXX XXX co concepto 'Carné {numero}'.">${esc(pago)}</textarea><button class="mt" id="pok">Gardar</button></div>
+   <div class="box"><h3>Lotería de Nadal</h3><p class="muted small">Con cada alta activada ata a data límite regálase unha participación ao titular. Só os socios poden pedir máis.</p>
     <div class="chk"><input type="checkbox" id="la" ${(S.settings.loteria||{}).activa?'checked':''}><span>Lotería activa</span></div>
-    <div class="grid2"><div><label>Número</label><input id="ln" value="${esc((S.settings.loteria||{}).numero||'')}"></div><div><label>Importe participación (€)</label><input id="li" type="number" value="${(S.settings.loteria||{}).importe||5}"></div></div>
-    <label>Fecha límite</label><input id="lh" type="date" value="${(S.settings.loteria||{}).hasta||''}"><button class="mt" id="lok">Guardar</button></div>
-   <div class="box"><h3>Importar socios de Clubber</h3><p class="muted small">Exporta de Clubber un CSV con nombre, apellidos, email, teléfono, fecha de nacimiento y equipo. Cuando esa familia se dé de alta con su email, sus datos aparecerán ya rellenados. Al importar se sustituye la lista anterior.</p>
+    <div class="grid2"><div><label>Número</label><input id="ln" value="${esc((S.settings.loteria||{}).numero||'')}"></div><div><label>Importe da participación (€)</label><input id="li" type="number" value="${(S.settings.loteria||{}).importe||5}"></div></div>
+    <label>Data límite</label><input id="lh" type="date" value="${(S.settings.loteria||{}).hasta||''}"><button class="mt" id="lok">Gardar</button></div>
+   <div class="box"><h3>Importar socios de Cluber</h3><p class="muted small">Exporta de Cluber un CSV con nome, apelidos, correo electrónico, teléfono, data de nacemento e equipo. Cando esa familia se dea de alta co seu correo, os seus datos aparecerán xa cubertos. Ao importar substitúese a lista anterior.</p>
     <input type="file" id="csv" accept=".csv,text/csv"><div id="cprev" class="muted small mt"></div></div>`;
-  $('#pok').onclick=()=>guard(async()=>{const {error}=await sb.from('settings').upsert({key:'pago',value:{texto:$('#pt').value.trim()}});if(error)throw error;S.settings.pago={texto:$('#pt').value.trim()};toast('Guardado')});
+  $('#pok').onclick=()=>guard(async()=>{const {error}=await sb.from('settings').upsert({key:'pago',value:{texto:$('#pt').value.trim()}});if(error)throw error;S.settings.pago={texto:$('#pt').value.trim()};toast('Gardado')});
   $('#lok').onclick=()=>guard(async()=>{const v={activa:$('#la').checked,numero:$('#ln').value.trim(),importe:+$('#li').value||5,hasta:$('#lh').value};
-    const {error}=await sb.from('settings').upsert({key:'loteria',value:v});if(error)throw error;S.settings.loteria=v;toast('Guardado')});
+    const {error}=await sb.from('settings').upsert({key:'loteria',value:v});if(error)throw error;S.settings.loteria=v;toast('Gardado')});
   $('#csv').onchange=e=>{const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>previewCSV(r.result); r.readAsText(f,'utf-8')};
 }
 function parseCSV(t){
@@ -1806,7 +1807,7 @@ function parseCSV(t){
   return rows.filter(r=>r.some(x=>x.trim()));
 }
 function previewCSV(text){
-  const rows=parseCSV(text); if(rows.length<2) return toast('El archivo está vacío',true);
+  const rows=parseCSV(text); if(rows.length<2) return toast('O ficheiro está baleiro',true);
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const H=rows[0].map(norm); const find=(...k)=>H.findIndex(h=>k.some(x=>h.includes(x)));
   const ix={email:find('email','correo','e-mail'),phone:find('movil','telefono','phone','tlf'),first_name:find('nombre','name'),last_name:find('apellido','surname'),birth:find('nacimiento','birth','fecha nac'),team:find('equipo','team','categoria')};
@@ -1815,13 +1816,13 @@ function previewCSV(text){
   const g=(r,i)=>i>=0?(r[i]||'').trim():'';
   const data=rows.slice(1).map(r=>({email:g(r,ix.email),phone:g(r,ix.phone),first_name:g(r,ix.first_name),last_name:g(r,ix.last_name),birth_date:date(g(r,ix.birth)),team_name:g(r,ix.team)})).filter(r=>r.email||r.phone);
   const miss=Object.entries(ix).filter(([k,v])=>v<0).map(([k])=>k);
-  $('#cprev').innerHTML=`${data.length} personas encontradas.${miss.length?' No encuentro las columnas: '+miss.join(', ')+'.':''}<br>Ejemplo: ${esc(JSON.stringify(data[0]||{}))}<br><button class="mt" id="cimp">Importar ${data.length}</button>`;
-  $('#cimp').onclick=()=>guard(async()=>{const n=await rpc('admin_import_clubber',{p_rows:data});toast(n+' importados');$('#cprev').textContent=n+' personas importadas.'});
+  $('#cprev').innerHTML=`${data.length} persoas atopadas.${miss.length?' Non atopo as columnas: '+miss.join(', ')+'.':''}<br>Exemplo: ${esc(JSON.stringify(data[0]||{}))}<br><button class="mt" id="cimp">Importar ${data.length}</button>`;
+  $('#cimp').onclick=()=>guard(async()=>{const n=await rpc('admin_import_clubber',{p_rows:data});toast(n+' importados');$('#cprev').textContent=n+' persoas importadas.'});
 }
 
 sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_OUT'){S.user=null} });
 paintTheme();
-boot().catch(e=>{app.innerHTML=`<div class="wrap"><div class="banner bad">No se pudo cargar: ${esc(e.message)}</div><button onclick="location.reload()">Reintentar</button></div>`});
+boot().catch(e=>{app.innerHTML=`<div class="wrap"><div class="banner bad">Non se puido cargar: ${esc(e.message)}</div><button onclick="location.reload()">Tentar de novo</button></div>`});
 </script>
 </body>
 </html>
