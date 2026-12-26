@@ -84,7 +84,7 @@ function sound(){
   let ac=null, out=null, fx=null, music=null, noise=null, timer=0, beat=0, nextT=0, lastHit=-1, crowd=null;
   let on=true; try{ on=localStorage.getItem('qt_sonido')!=='0'; }catch(e){}
   const build=ctx=>{ ac=ctx; const c=ac.createDynamicsCompressor(); c.threshold.value=-14; c.ratio.value=6; out=ac.createGain(); out.gain.value=on?.9:0; out.connect(c); c.connect(ac.destination);
-    fx=ac.createGain(); fx.gain.value=.9; fx.connect(out); music=ac.createGain(); music.gain.value=.5; music.connect(out);
+    fx=ac.createGain(); fx.gain.value=2.6; fx.connect(out); music=ac.createGain(); music.gain.value=.3; music.connect(out);
     noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; };
   const env=(g,t,v,a,d)=>{ g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+d); };
   const tone=(f,t,v,d,type,to,f2,a)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d); env(g,t,v,a||.004,d); o.connect(g); g.connect(to||fx); o.start(t); o.stop(t+d+.1); };
@@ -110,9 +110,9 @@ function sound(){
       else if(kind==='banda'){ tone(150,t,q*.6,.1,'triangle',fx,80); hiss(t,q*.2,.05,700); }
       else { const f=2300+Math.random()*500; tone(f,t,q*.4,.07,'triangle'); tone(f*1.52,t,q*.22,.05,'sine'); hiss(t,q*.4,.03,4200); } },
     shot(p){ if(!live()) return; const t=ac.currentTime; hiss(t,.12+.3*p,.12,1200+1600*p,.8); },
-    goal(good){ if(!live()) return; const t=ac.currentTime; hiss(t,good?.55:.2,good?1.5:.7,good?950:420,.5,'bandpass',fx,.12); hiss(t+.05,good?.3:.1,1.2,1900,.7,'bandpass',fx,.2);
-      if(good) [72,76,79,84,79,84].forEach((n,i)=>tone(hz(n),t+i*.11,.32,i===5?.6:.16,'triangle')); else [64,60,57].forEach((n,i)=>tone(hz(n),t+i*.17,.25,.24,'triangle')); },
-    whistle(n){ if(!live()) return; for(let i=0;i<(n||1);i++){ const t=ac.currentTime+i*.28, d=i===(n||1)-1?.4:.15; const o=ac.createOscillator(), l=ac.createOscillator(), lg=ac.createGain(), g=ac.createGain(); o.type='triangle'; o.frequency.value=2650; l.frequency.value=38; lg.gain.value=150; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.16,t+.02); g.gain.setValueAtTime(.16,t+d); g.gain.linearRampToValueAtTime(.0001,t+d+.05); o.connect(g); g.connect(fx); o.start(t); l.start(t); o.stop(t+d+.1); l.stop(t+d+.1); } },
+    goal(good){ if(!live()) return; const t=ac.currentTime; hiss(t,good?.26:.1,good?1.5:.7,good?950:420,.5,'bandpass',fx,.12); hiss(t+.05,good?.14:.05,1.2,1900,.7,'bandpass',fx,.2);
+      if(good) [72,76,79,84,79,84].forEach((n,i)=>tone(hz(n),t+i*.11,.14,i===5?.6:.16,'triangle')); else [64,60,57].forEach((n,i)=>tone(hz(n),t+i*.17,.11,.24,'triangle')); },
+    whistle(n){ if(!live()) return; for(let i=0;i<(n||1);i++){ const t=ac.currentTime+i*.28, d=i===(n||1)-1?.4:.15; const o=ac.createOscillator(), l=ac.createOscillator(), lg=ac.createGain(), g=ac.createGain(); o.type='triangle'; o.frequency.value=2650; l.frequency.value=38; lg.gain.value=150; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.06,t+.02); g.gain.setValueAtTime(.06,t+d); g.gain.linearRampToValueAtTime(.0001,t+d+.05); o.connect(g); g.connect(fx); o.start(t); l.start(t); o.stop(t+d+.1); l.stop(t+d+.1); } },
     _:{build,bar,Q}
   };
 }
