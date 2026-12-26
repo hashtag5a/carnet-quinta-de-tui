@@ -7,20 +7,26 @@
 const OPEN_MAX = 2;
 const OPEN = {on:false, game:null, reto:null, mem:{}};
 const CARNET_URL = 'https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e1f0033ec344425020';
-/* h: gancho sin reto · u: unidad (una, varias) · max: tope de la marca · di: frase del reto por WhatsApp · ico: icono */
+/* Textos públicos en gallego normativo.
+   n: nombre · h: gancho sin reto · u: unidad (una, varias) · max: tope de la marca · di: frase del reto por WhatsApp · a: ayuda · ico: icono */
 const RETOS = {
-  penaltis:{ico:'porteria', max:5, u:['gol','goles'], h:'Cinco penaltis. Vas a fallar.',
-    di:n=>n===0?'He fallado los cinco penaltis. Los cinco.':n>=5?'He metido los cinco penaltis.':`He metido ${n} de 5 penaltis.`},
-  toques:{ico:'toques', max:3000, u:['toque','toques'], h:'Que no se te caiga.',
-    di:n=>`He dado ${n} ${n===1?'toque':'toques'} sin que se me caiga el balón.`},
-  diana:{ico:'diana', max:300, u:['punto','puntos'], h:'Treinta segundos. Un balón. Y tu puntería.',
-    di:n=>`He hecho ${n} ${n===1?'punto':'puntos'} en 30 segundos.`},
-  portero:{ico:'porteria', max:500, u:['parada','paradas'], h:'Hoy te pones tú de portero.',
-    di:n=>`He hecho ${n} ${n===1?'parada':'paradas'} antes de que me metieran tres.`},
-  regate:{ico:'regate', max:2000, u:['regate','regates'], h:'Te la van a quitar.',
-    di:n=>`He hecho ${n} ${n===1?'regate':'regates'} antes de que me la quitaran.`},
-  chapas:{ico:'juegos', max:200, u:['rival','rivales'], h:'Tira de la chapa. Suelta. Y reza.',
-    di:n=>n===0?'He perdido a las chapas a la primera.':`He ganado a ${n} ${n===1?'rival':'rivales seguidos'} a las chapas.`}
+  penaltis:{n:'Penaltis', ico:'porteria', max:5, u:['gol','goles'], h:'Cinco penaltis. Vas fallar.',
+    a:'Esvara o dedo desde o balón cara á portería. Canto máis rápido, máis alto. Cinco tiros.',
+    di:n=>n===0?'Fallei os cinco penaltis. Os cinco.':n>=5?'Metín os cinco penaltis.':`Metín ${n} de 5 penaltis.`},
+  toques:{n:'Toques', ico:'toques', max:3000, u:['toque','toques'], h:'Que non che caia.',
+    a:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.',
+    di:n=>`Dei ${n} ${n===1?'toque':'toques'} sen que me caese o balón.`},
+  diana:{n:'Diana', ico:'diana', max:300, u:['punto','puntos'], h:'Trinta segundos. Un balón. E a túa puntería.',
+    a:'Esvara o dedo desde o balón cara ás dianas. As das escuadras valen dobre. Tes 30 segundos.',
+    di:n=>`Fixen ${n} ${n===1?'punto':'puntos'} en 30 segundos.`},
+  portero:{n:'Porteiro', ico:'porteria', max:500, u:['parada','paradas'], h:'Hoxe paras ti.',
+    a:'Es o porteiro. Move o dedo dun lado a outro para poñerte diante do balón. Con tres goles acábase.',
+    di:n=>`Fixen ${n} ${n===1?'parada':'paradas'} antes de que me metesen tres.`},
+  regate:{n:'Regate', ico:'regate', max:2000, u:['regate','regates'], h:'Vancha quitar.',
+    a:'Move o dedo dun lado a outro para esquivar conos e defensas. Cada un que deixas atrás suma.',
+    di:n=>`Fixen ${n} ${n===1?'regate':'regates'} antes de que ma quitasen.`},
+  chapas:{n:'Chapas', ico:'juegos', max:200, u:['rival','rivais'], h:'Tira da chapa. Solta. E reza.',
+    di:n=>n===0?'Perdín ás chapas á primeira.':n===1?'Gañeille a 1 rival ás chapas.':`Gañeilles a ${n} rivais seguidos ás chapas.`}
 };
 const openAllowed = g => !!RETOS[g] && !!GAMES[g] && gameOn(g) && (S.settings.juegos_abiertos||{})[g] !== false;
 const openUsed = g => Math.max(OPEN.mem[g]||0, parseInt(lsGet('qt_open_'+g),10)||0);
@@ -37,13 +43,13 @@ function parseJugar(hash){
 function retoUrl(g, n){ return new URL(`jugar/${g}/?r=${n}`, APP_URL).href; }
 function retar(g, n){
   if(OPEN.on) openHit(g,'reto');
-  window.open('https://wa.me/?text='+encodeURIComponent(`${RETOS[g].di(n)}\n\nA ver tú 👇\n${retoUrl(g,n)}`),'_blank','noopener');
+  window.open('https://wa.me/?text='+encodeURIComponent(`${RETOS[g].di(n)}\n\nA ver ti 👇\n${retoUrl(g,n)}`),'_blank','noopener');
 }
 function irCarnet(g){ openHit(g,'carnet'); window.open(CARNET_URL,'_blank','noopener'); }
 /* Resultado frente a quien te retó */
 function retoResult(g, n){
   if(OPEN.reto==null||OPEN.game!==g) return '';
-  const r=OPEN.reto; return `<p><b>${n>r?`Te retaron con ${r}. Le has ganado.`:n===r?`Te retaron con ${r}. Empate.`:`Te retaron con ${r}. Te ha ganado.`}</b></p>`;
+  const r=OPEN.reto; return `<p><b>${n>r?`Retáronte con ${r}. Gañácheslle.`:n===r?`Retáronte con ${r}. Empate.`:`Retáronte con ${r}. Gañouche.`}</b></p>`;
 }
 const retoBtn = cls => `<button class="${cls||''} full mt" id="gmreto">Retar por WhatsApp</button>`;
 
@@ -51,38 +57,38 @@ const retoBtn = cls => `<button class="${cls||''} full mt" id="gmreto">Retar por
 async function bootOpen(j){
   const {data}=await sb.from('settings').select('key,value').in('key',['juegos','juegos_abiertos','precios']);
   Object.assign(S.settings, Object.fromEntries((data||[]).map(r=>[r.key,r.value])));
-  OPEN.on=true; OPEN.game=j.game; OPEN.reto=j.reto;
+  OPEN.on=true; document.documentElement.lang='gl'; OPEN.game=j.game; OPEN.reto=j.reto;
   openHit(j.game, j.reto==null?'visita':'visita_reto');
   renderOpen();
 }
 function carnetPitch(){
   const p=(S.settings.precios||{}).individual||15;
-  return `<p>Con el carnet de la Quinta juegas todas las que quieras, sumas puntos y los gastas en la tienda del club.</p>
-    <button class="full" data-carnet>Quiero mi carnet · ${esc(p)} €</button>`;
+  return `<p>Co carnet da Quinta xogas todas as que queiras, sumas puntos e gástalos na tenda do club.</p>
+    <button class="full" data-carnet>Quero o meu carnet · ${esc(p)} €</button>`;
 }
-function openLogin(){ if(S.user) return location.reload(); OPEN.on=false; renderLogin(); scrollTo(0,0); }
+function openLogin(){ if(S.user) return location.reload(); OPEN.on=false; document.documentElement.lang='es'; renderLogin(); scrollTo(0,0); }
 function renderOpen(){
   const g=OPEN.game, R=RETOS[g], ok=openAllowed(g), left=openLeft(g), otros=Object.keys(RETOS).filter(k=>k!==g&&openAllowed(k));
-  const head = OPEN.reto!=null ? `<p class="muted" style="margin:0">Te han retado en ${esc(GAMES[g]?GAMES[g].name:g)}</p><h1>${openMark(g,OPEN.reto)}. A ver tú.</h1>` : `<h1>${esc(R.h)}</h1>`;
-  app.innerHTML=`<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo de A Quinta de Tui Futsal">${head}</div>
-    <div class="box center">${!ok?`<h2>Este juego está descansando</h2><p class="muted">Prueba con otro.</p>`
-      : left?`<p id="oprec" class="muted" style="margin-top:0"></p><button class="full" id="opgo">Jugar</button><p class="muted small" style="margin-bottom:0">${left===1?'Te queda una partida':`Tienes ${left} partidas`}. Sin carnet y sin registrarte.</p>`
-      : `<h2>Se acabó. Eran ${OPEN_MAX}.</h2>${carnetPitch()}`}</div>
-    ${otros.length?`<h3 class="center">${ok&&left?'O prueba con otro':'Todavía te quedan estos'}</h3><div class="tiles">${otros.map(k=>`<button class="sec tile" data-open="${k}"><span class="ico">${svg(RETOS[k].ico)}</span>${esc(GAMES[k].name)}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${openLeft(k)===1?'1 partida':openLeft(k)?openLeft(k)+' partidas':'Solo con carnet'}</span></button>`).join('')}</div>`:''}
-    <p class="center"><button class="link" onclick="openLogin()">Ya tengo carnet</button></p></div>`;
+  const head = OPEN.reto!=null ? `<p class="muted" style="margin:0">Retáronte en ${esc(R.n)}</p><h1>${openMark(g,OPEN.reto)}. A ver ti.</h1>` : `<h1>${esc(R.h)}</h1>`;
+  app.innerHTML=`<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo da Quinta de Tui Futsal">${head}</div>
+    <div class="box center">${!ok?`<h2>Este xogo está descansando</h2><p class="muted">Proba con outro.</p>`
+      : left?`<p id="oprec" class="muted" style="margin-top:0"></p><button class="full" id="opgo">Xogar</button><p class="muted small" style="margin-bottom:0">${left===1?'Quédache unha partida':`Tes ${left} partidas`}. Sen carnet e sen rexistrarte.</p>`
+      : `<h2>Acabouse. Eran ${OPEN_MAX}.</h2>${carnetPitch()}`}</div>
+    ${otros.length?`<h3 class="center">${ok&&left?'Ou proba con outro':'Aínda che quedan estes'}</h3><div class="tiles">${otros.map(k=>`<button class="sec tile" data-open="${k}"><span class="ico">${svg(RETOS[k].ico)}</span>${esc(RETOS[k].n)}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${openLeft(k)===1?'1 partida':openLeft(k)?openLeft(k)+' partidas':'Só con carnet'}</span></button>`).join('')}</div>`:''}
+    <p class="center"><button class="link" onclick="openLogin()">Xa teño carnet</button></p></div>`;
   if($('#opgo')) $('#opgo').onclick=()=>openGame(g);
   bindOpen(app,g);
   app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ OPEN.game=b.dataset.open; OPEN.reto=null; openHit(OPEN.game,'visita'); renderOpen(); scrollTo(0,0); });
   if(ok&&left) rpc('open_game_info',{p_game:g}).then(i=>{ const el=$('#oprec'); if(!el||OPEN.game!==g||!i||!i.partidas) return;
-    el.textContent = g==='penaltis'&&i.record<5 ? `Los socios lo han intentado ${i.partidas} veces. Nadie ha metido los cinco.` : `El récord de los socios: ${openMark(g,i.record)}.`; }).catch(()=>{});
+    el.textContent = g==='penaltis'&&i.record<5 ? `Os socios tentárono ${i.partidas} veces. Ninguén meteu os cinco.` : `O récord dos socios: ${openMark(g,i.record)}.`; }).catch(()=>{});
 }
 function bindOpen(root, g){ root.querySelectorAll('[data-carnet]').forEach(b=>b.onclick=()=>irCarnet(g)); }
 /* Tarjeta final de una partida sin carnet */
 function openEnd(o, g, n){
   const left=openLeft(g); openHit(g,'final');
   o.innerHTML=`<div class="gmcard"><div class="big">${n}</div><p style="margin:0 0 6px">${n===1?RETOS[g].u[0]:RETOS[g].u[1]}${g==='penaltis'?' de 5':''}</p>${retoResult(g,n)}
-    ${left?`${retoBtn()}<button class="sec full mt" id="gmagain">${left===1?'Me queda una. Otra vez':'Otra vez'}</button><button class="link mt" data-carnet>Quiero mi carnet</button>`
-      :`<p><b>Se acabó. Eran ${OPEN_MAX}.</b></p>${carnetPitch()}${retoBtn('sec')}<button class="link mt" id="gmclose">Cerrar</button>`}</div>`;
+    ${left?`${retoBtn()}<button class="sec full mt" id="gmagain">${left===1?'Quédame unha. Outra vez':'Outra vez'}</button><button class="link mt" data-carnet>Quero o meu carnet</button>`
+      :`<p><b>Acabouse. Eran ${OPEN_MAX}.</b></p>${carnetPitch()}${retoBtn('sec')}<button class="link mt" id="gmclose">Pechar</button>`}</div>`;
   o.hidden=false; bindOpen(o,g); $('#gmreto').onclick=()=>retar(g,n);
   if($('#gmagain')) $('#gmagain').onclick=()=>{ closeModal(); renderOpen(); openGame(g); };
   if($('#gmclose')) $('#gmclose').onclick=()=>closeModal();

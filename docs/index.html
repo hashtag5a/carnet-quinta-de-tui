@@ -1070,9 +1070,9 @@ function drawBallImg(g, img, x, y, r, rot){
 }
 function openGame(game){
   const G=GAMES[game]; if(OPEN.on && !openLeft(game)) return renderOpen();
-  const m=modal(`<div class="gm"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${G.name}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">Cerrar</button></div>
+  const m=modal(`<div class="gm"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${OPEN.on?RETOS[game].n:G.name}</h2><button class="sec" style="min-height:40px;padding:8px 14px;flex:none" onclick="closeModal()">${OPEN.on?'Pechar':'Cerrar'}</button></div>
     <div class="gmstage" id="gms"><canvas id="gmc"></canvas><div class="gmover" id="gmo" hidden></div></div>
-    <p class="muted small center" style="margin:8px 0 0">${G.help}</p></div>`);
+    <p class="muted small center" style="margin:8px 0 0">${OPEN.on&&RETOS[game].a||G.help}</p></div>`);
   m.querySelector('.in').classList.add('wide','game');
   const st=$('#gms'), cv=$('#gmc'), W=st.clientWidth, H=Math.round(Math.min(W*1.3, window.innerHeight*.66)), dpr=Math.min(2, window.devicePixelRatio||1);
   cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; st.style.height=H+'px';
