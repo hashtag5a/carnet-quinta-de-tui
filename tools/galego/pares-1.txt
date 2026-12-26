@@ -1,0 +1,314 @@
+<html lang="es"> ⇒ <html lang="gl">
+<title>Carnet Quinta de Tui Futsal</title> ⇒ <title>Carné Quinta de Tui Futsal</title>
+content="Hazte socio de la Quinta de Tui Futsal: descuentos en Tui, calendario de tu equipo, juegos y premios." ⇒ content="Faite socio da Quinta de Tui Futsal: descontos en Tui, calendario do teu equipo, xogos e premios."
+content="Carnet de socio · Quinta de Tui Futsal" ⇒ content="Carné de socio · Quinta de Tui Futsal"
+content="Hazte socio en un minuto. Descuentos en Tui, el calendario de tu equipo, juegos y premios. #EUSONDEAQUINTA" ⇒ content="Faite socio nun minuto. Descontos en Tui, o calendario do teu equipo, xogos e premios. #EUSONDEAQUINTA"
+<meta name="apple-mobile-web-app-title" content="Carnet Quinta"> ⇒ <meta name="apple-mobile-web-app-title" content="Carné Quinta">
+<script src="config.js"></script> ⇒ <script src="config.js"></script>\n<script src="galego.js"></script>
+aria-label="Cambiar entre modo claro y oscuro" ⇒ aria-label="Cambiar entre modo claro e escuro"
+function cleanErr(m){return (m||'Error').replace(/^.*?ERROR:\s*/,'')} ⇒ function cleanErr(m){return gl((m||'Erro').replace(/^.*?ERROR:\s*/,''))}
+toast(e.message||String(e),true) ⇒ toast(gl(e.message||String(e)),true)
+{activo:'ACTIVO',pendiente:'PENDIENTE DE PAGO',caducado:'CADUCADO',baja:'BAJA'} ⇒ {activo:'ACTIVO',pendiente:'PENDENTE DE PAGAMENTO',caducado:'CADUCADO',baja:'BAIXA'}
+¡Listo! Ya tienes el carnet en tu pantalla de inicio ⇒ Listo! Xa tes o carné na túa pantalla de inicio
+<b>Instala la app</b><span>Tu carnet en la pantalla del móvil, a un toque</span> ⇒ <b>Instala a app</b><span>O teu carné na pantalla do móbil, a un toque</span>
+aria-label="Ahora no" ⇒ aria-label="Agora non"
+Abre este enlace en <b>Safari</b>: desde aquí el iPhone no deja instalarla. Copia el enlace y pégalo en Safari. ⇒ Abre esta ligazón en <b>Safari</b>: desde aquí o iPhone non deixa instalala. Copia a ligazón e pégaa en Safari.
+Instala la app en tu ${isIPad ⇒ Instala a app no teu ${isIPad
+Apple no deja hacerlo con un botón. Son dos toques: ⇒ Apple non deixa facelo cun botón. Son dous toques:
+${isIPad?'arriba':'abajo'} y luego <b>Compartir</b>. ⇒ ${isIPad?'arriba':'abaixo'} e logo <b>Compartir</b>.
+Baja y toca <span ⇒ Baixa e toca <span
+<b>Añadir a pantalla de inicio</b>. Después, <b>Añadir</b>. ⇒ <b>Engadir á pantalla de inicio</b> (ou «Añadir a pantalla de inicio»). Despois, <b>Engadir</b>.
+Copiar el enlace</button> ⇒ Copiar a ligazón</button>
+>Entendido</button> ⇒ >Entendido</button>
+<h2>Instala la app</h2> ⇒ <h2>Instala a app</h2>
+Tu móvil no ha sacado el aviso automático. Hazlo a mano, son dos toques: ⇒ O teu móbil non sacou o aviso automático. Faino a man, son dous toques:
+Abre este enlace en <b>Chrome</b>: menú <span class="k">⋮</span> y «Abrir en el navegador». ⇒ Abre esta ligazón en <b>Chrome</b>: menú <span class="k">⋮</span> e «Abrir no navegador».
+Toca el menú <span class="k">⋮</span> arriba a la derecha. ⇒ Toca o menú <span class="k">⋮</span> arriba á dereita.
+Toca <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>. ⇒ Toca <b>Instalar aplicación</b> ou <b>Engadir á pantalla de inicio</b> (ou «Añadir a pantalla de inicio»).
+Si ya la tienes instalada, búscala en el móvil como «Carnet Quinta». ⇒ Se xa a tes instalada, búscaa no móbil como «Carné Quinta».
+>Ir a mi carnet</button> ⇒ >Ir ao meu carné</button>
+¡Bienvenido a la Quinta, ${esc(c.first_name)}! ⇒ Benvido á Quinta, ${esc(c.first_name)}!
+'Tu carnet ya está en tu móvil.':'Este carnet es un regalo.'} Eres socio nº ${c.member_no}. ⇒ 'O teu carné xa está no teu móbil.':'Este carné é un regalo.'} Es o socio nº ${c.member_no}.
+Elige en «Partidos» los equipos que quieres seguir. ⇒ Escolle en «Partidos» os equipos que queres seguir.
+>Ver mi carnet</button> ⇒ >Ver o meu carné</button>
+{t:'Era su abuelo.',p:['Socio número 12.','Esa mañana se levantó temprano, cogió el coche y se sentó en la grada sin avisar a nadie.','Cuando su nieto lo vio, se olvidó de seguir celebrando. Subió corriendo a abrazarlo.','El abuelo sumó unos puntos en su carnet. Su nieto, un recuerdo para toda la vida.'],c:'Hazte socio y no te pierdas ningún gol.'} ⇒ {t:'Era o seu avó.',p:['Socio número 12.','Aquela mañá ergueuse cedo, colleu o coche e sentou na bancada sen avisar a ninguén.','Cando o seu neto o viu, esqueceu seguir celebrando. Subiu correndo abrazalo.','O avó sumou uns puntos no seu carné. O seu neto, un recordo para toda a vida.'],c:'Faite socio e non perdas ningún gol.'}
+{t:'En su móvil estaba todo.',p:['Hora, pabellón y rival del partido de mañana. Y el resultado del sábado pasado.','Sin buscar entre 214 mensajes. Sin esperar a que alguien conteste.','Es el carnet de socio de la Quinta. Eliges el equipo de tu hijo y lo tienes siempre a mano.'],c:'Los avisos oficiales siguen llegando por el grupo del equipo. El carnet no lo sustituye: lo tiene todo ordenado.'} ⇒ {t:'No seu móbil estaba todo.',p:['Hora, pavillón e rival do partido de mañá. E o resultado do sábado pasado.','Sen buscar entre 214 mensaxes. Sen agardar a que alguén conteste.','É o carné de socio da Quinta. Escolles o equipo do teu fillo e telo sempre á man.'],c:'Os avisos oficiais seguen chegando polo grupo do equipo. O carné non o substitúe: teno todo ordenado.'}
+{t:'Gol.',p:['El señor de la gorra es socio número 31.','No tiene a nadie en la pista. Pero con su carnet ayuda a que jueguen 224 chavales en un club donde juegan todos.','Y de paso, ahorra en los comercios de Tui.'],c:'No hace falta tener un hijo en la Quinta para ser de la Quinta.'} ⇒ {t:'Gol.',p:['O señor da gorra é o socio número 31.','Non ten a ninguén na pista. Pero co seu carné axuda a que xoguen 224 rapaces nun club onde xogan todos.','E de paso, aforra nos comercios de Tui.'],c:'Non fai falta ter un fillo na Quinta para ser da Quinta.'}
+p:['No era el regalo de la semana. Esta vez no.','Pero mañana es el día siete. Y el día siete vale doble.','Ya ha puesto la alarma.'],c:'Con el carnet de socio, los niños juegan cada día, suman puntos y los cambian por premios del club.'} ⇒ p:['Non era o regalo da semana. Esta vez non.','Pero mañá é o día sete. E o día sete vale dobre.','Xa puxo a alarma.'],c:'Co carné de socio, os nenos xogan cada día, suman puntos e cámbianos por premios do club.'}
+{t:'«¿A qué hora juegas el sábado?»',p:['Dentro del sobre estaba su carnet de socio de la Quinta. Con su nombre.','Y una nota con letra torcida: «Para que no te pierdas ningún gol».'],c:'Regala un carnet estas Navidades. Con el pack familiar, cada carnet más cuesta 6 €, y te damos una tarjeta regalo lista para imprimir.'} ⇒ {t:'«A que hora xogas o sábado?»',p:['Dentro do sobre estaba o seu carné de socio da Quinta. Co seu nome.','E unha nota con letra torta: «Para que non perdas ningún gol».'],c:'Regala un carné este Nadal. Co paquete familiar, cada carné máis custa 6 €, e dámosche unha tarxeta regalo lista para imprimir.'}
+{t:'Esto es una historia.',p:['No sabemos si este año tocará.','Pero si te haces socio antes del 20 de diciembre, llevas 5 € del número de la Quinta.','Y la lotería de la Quinta solo la pueden comprar los socios.'],c:'Una participación por alta, para el titular adulto.'} ⇒ {t:'Isto é unha historia.',p:['Non sabemos se este ano tocará.','Pero se te fas socio antes do 20 de decembro, levas 5 € do número da Quinta.','E a lotería da Quinta só a poden mercar os socios.'],c:'Unha participación por alta, para o titular adulto.'}
+<h1>Carnet de socio</h1> ⇒ <h1>Carné de socio</h1>
+'Abre tu carnet':'Entra o hazte socio' ⇒ 'Abre o teu carné':'Entra ou faite socio'
+Te mandamos un código a tu email. Sin contraseñas. ⇒ Mandámosche un código ao teu correo electrónico. Sen contrasinais.
+<label>Tu email</label> ⇒ <label>O teu correo electrónico</label>
+placeholder="tu@email.com" ⇒ placeholder="ti@correo.com"
+>Enviarme el código</button> ⇒ >Enviarme o código</button>
+<label>Código que te ha llegado</label> ⇒ <label>Código que che chegou</label>
+¿No te llega? Mira en spam o promociones. ⇒ Non che chega? Mira no correo lixo ou en promocións.
+¿Tienes un comercio? Únete al carnet ⇒ Tes un comercio? Únete ao carné
+'Revisa el email' ⇒ 'Revisa o correo electrónico'
+$('#b1').disabled=false; if(error) throw new Error(error.message); ⇒ $('#b1').disabled=false; if(error) throw new Error(gl(error.message));
+'Código incorrecto o caducado' ⇒ 'Código incorrecto ou caducado'
+, tu carnet de socio de la Quinta te está esperando.</b><br>Entra con tu email y pasará a tu móvil. No tienes que rellenar nada más. ⇒ , o teu carné de socio da Quinta estate agardando.</b><br>Entra co teu correo electrónico e pasará ao teu móbil. Non tes que cubrir nada máis.
+, te han regalado el carnet de socio de la Quinta.</b><br>Entra con tu email para abrirlo. No tienes que rellenar nada más. ⇒ , regaláronche o carné de socio da Quinta.</b><br>Entra co teu correo electrónico para abrilo. Non tes que cubrir nada máis.
+'Añadir carnets':'Hazte socio' ⇒ 'Engadir carnés':'Faite socio'
+Ya te teníamos en el club: hemos rellenado tus datos. Revísalos y confirma. ⇒ Xa te tiñamos no club: cubrimos os teus datos. Revísaos e confirma.
+Un carnet por persona. ${hasCards?'Cada carnet más de tu familia cuesta '+pr.familiar+' €.':'El primero cuesta '+pr.individual+' € al año y cada uno más de tu familia, '+pr.familiar+' €.'} Si es menor de 14 años, el alta la hace su padre o su madre. ⇒ Un carné por persoa. ${hasCards?'Cada carné máis da túa familia custa '+pr.familiar+' €.':'O primeiro custa '+pr.individual+' € ao ano e cada un máis da túa familia, '+pr.familiar+' €.'} Se é menor de 14 anos, a alta faina seu pai ou súa nai.
++ Añadir otra persona de la familia ⇒ + Engadir outra persoa da familia
+Si quieres ayudar más al club, tu carnet puede ser de protector. Saldrás en el muro de agradecimiento. ⇒ Se queres axudar máis o club, o teu carné pode ser de protector. Sairás no muro de agradecemento.
+¿Te ha invitado un socio? Su número de socio ⇒ Convidoute un socio? O seu número de socio
+<label>Tu teléfono móvil</label> ⇒ <label>O teu teléfono móbil</label>
+Quiero recibir noticias, avisos y ventajas del club por email y en la app. ⇒ Quero recibir novas, avisos e vantaxes do club por correo electrónico e na app.
+He leído y acepto el tratamiento de mis datos por Quinta de Tui Futsal para gestionar el carnet de socio. ⇒ Lin e acepto o tratamento dos meus datos por Quinta de Tui Futsal para xestionar o carné de socio.
+>Salir</button> ⇒ >Saír</button>
+<b>Persona ${i+1}</b> ⇒ <b>Persoa ${i+1}</b>
+<label>Nombre</label><input data-i ⇒ <label>Nome</label><input data-i
+<label>Apellidos</label> ⇒ <label>Apelidos</label>
+<label>Fecha de nacimiento</label> ⇒ <label>Data de nacemento</label>
+<label>Relación con el club</label> ⇒ <label>Relación co club</label>
+.map(r=>`<option ${p.relation===r?'selected':''}>${r}</option>`) ⇒ .map(r=>`<option value="${r}" ${p.relation===r?'selected':''}>${{jugador:'xogador',familiar:'familiar',aficionado:'afeccionado'}[r]}</option>`)
+Es un regalo para otra persona. Te damos una tarjeta regalo para imprimir y su carnet se abre con un QR. ⇒ É un regalo para outra persoa. Dámosche unha tarxeta regalo para imprimir e o seu carné ábrese cun QR.
+<label>Equipos que sigue</label> ⇒ <label>Equipos que segue</label>
+Aún no hay equipos cargados ⇒ Aínda non hai equipos cargados
+' € / año' ⇒ ' € / ano'
+'Tienes que aceptar el tratamiento de datos' ⇒ 'Tes que aceptar o tratamento de datos'
+'¡Alta hecha! La tarjeta regalo la tienes en el carnet del regalado.':'¡Alta hecha!' ⇒ 'Alta feita! A tarxeta regalo tela no carné da persoa agasallada.':'Alta feita!'
+[['carnet','Carnet'],['partidos','Partidos'],['juegos','Juegos'],['comercios','Comercios'],['puntos','Tienda','tienda']] ⇒ [['carnet','Carné'],['partidos','Partidos'],['juegos','Xogos'],['comercios','Comercios'],['puntos','Tenda','tienda']]
+['admin','Gestión'] ⇒ ['admin','Xestión']
+<span class="muted small">Carnet de socio</span> ⇒ <span class="muted small">Carné de socio</span>
+aria-label="Secciones" ⇒ aria-label="Seccións"
+Todavía no tienes carnet. ⇒ Aínda non tes carné.
+>Hacerme socio</button> ⇒ >Facerme socio</button>
+'El club te indicará cómo hacer el pago. En cuanto lo recibamos, tu carnet se activa.' ⇒ 'O club indicarache como facer o pagamento. En canto o recibamos, o teu carné actívase.'
+¡Feliz cumpleaños, ${esc(c.first_name)}! Te hemos regalado ⇒ Feliz aniversario, ${esc(c.first_name)}! Regalámosche
+Carnet pendiente de pago: ⇒ Carné pendente de pagamento:
+<b>Tu carnet ha caducado.</b> Renuévalo para no perder tus puntos ni tus ventajas. ⇒ <b>O teu carné caducou.</b> Renóvao para non perder os teus puntos nin as túas vantaxes.
+Tu carnet caduca en ${days} día${days===1?'':'s'}. Renuévalo para seguir con tus ventajas. ⇒ O teu carné caduca en ${days} día${days===1?'':'s'}. Renóvao para seguir coas túas vantaxes.
+Válido hasta el ${fmtDay ⇒ Válido ata o ${fmtDay
+alt="QR del carnet" ⇒ alt="QR do carné"
+<b>Este carnet es un regalo para ${esc(c.first_name)}.</b> Todavía no lo ha abierto. ⇒ <b>Este carné é un regalo para ${esc(c.first_name)}.</b> Aínda non o abriu.
+' Se activará cuando recibamos el pago.' ⇒ ' Activarase cando recibamos o pagamento.'
+🎁 Tarjeta regalo para imprimir ⇒ 🎁 Tarxeta regalo para imprimir
+Recuérdale que lo abra: solo tiene que escanear el QR de la tarjeta. ⇒ Recórdalle que o abra: só ten que escanear o QR da tarxeta.
+Pasar este carnet al móvil de ${esc ⇒ Pasar este carné ao móbil de ${esc
+Enlace preparado: todavía no lo ha abierto. ⇒ Ligazón preparada: aínda non a abriu.
+Dar de alta familiares · 6 € cada uno ⇒ Dar de alta familiares · 6 € cada un
+</span>Canjear puntos</button> ⇒ </span>Trocar puntos</button>
+</span>Carnet familiar</button> ⇒ </span>Carné familiar</button>
+</span>Trae a un amigo</button> ⇒ </span>Trae un amigo</button>
+</span>Consigue más puntos</button> ⇒ </span>Consegue máis puntos</button>
+>Cerrar sesión</button> ⇒ >Pechar sesión</button>
+<h2>Carnet familiar</h2><p class="muted small">Cualquier persona de tu familia: ${(S.settings.precios||{}).familiar||6} € al año, colgando de tu carnet. ⇒ <h2>Carné familiar</h2><p class="muted small">Calquera persoa da túa familia: ${(S.settings.precios||{}).familiar||6} € ao ano, ligada ao teu carné.
+Añadir un familiar</button> ⇒ Engadir un familiar</button>
+Pasar un carnet a su móvil</h3><p class="muted small">Para que lo lleve en su propio teléfono, con sus puntos. Genera un enlace que tiene que abrir esa persona en su móvil, entrando con su email. ⇒ Pasar un carné ao seu móbil</h3><p class="muted small">Para que o leve no seu propio teléfono, cos seus puntos. Xera unha ligazón que ten que abrir esa persoa no seu móbil, entrando co seu correo electrónico.
+' · enlace pendiente de abrir' ⇒ ' · ligazón pendente de abrir'
+>Cerrar</button> ⇒ >Pechar</button>
+Cargando… ⇒ Cargando…
+<h3>Trae a un amigo</h3><p class="muted small">Activa tu carnet para invitar a tus amigos.</p> ⇒ <h3>Trae un amigo</h3><p class="muted small">Activa o teu carné para convidar os teus amigos.</p>
+<h2>Consigue más puntos</h2> ⇒ <h2>Consegue máis puntos</h2>
+'Entra en un comercio y escanea su QR' ⇒ 'Entra nun comercio e escanea o seu QR'
+'Compra en un comercio y escanea el QR del mostrador' ⇒ 'Merca nun comercio e escanea o QR do mostrador'
+'Ve a un partido en casa y escanea el cartel' ⇒ 'Vai a un partido na casa e escanea o cartel'
+'Puzle del día' ⇒ 'Crebacabezas do día'
+'hasta +' ⇒ 'ata +'
+'Portero', ⇒ 'Porteiro',
+'Ruleta diaria' ⇒ 'Ruleta diaria'
+'Acierta la porra' ⇒ 'Acerta a porra'
+row('amigo','Trae a un amigo' ⇒ row('amigo','Trae un amigo'
+'Tu cumpleaños' ⇒ 'O teu aniversario'
+<h2>Tus ventajas</h2> ⇒ <h2>As túas vantaxes</h2>
+Descuentos en los comercios adheridos</li><li>${pct}% de descuento en el campus Toñín Martín ⇒ Descontos nos comercios adheridos</li><li>${pct} % de desconto no campus Toñín Martín
+Descuento en chándal, mochilas y prendas oficiales</li><li>Preventa de merchandising del club ⇒ Desconto en chándal, mochilas e roupa oficial</li><li>Venda anticipada de produtos do club
+Precio de socio en la cantina</li><li>Juegos, porra y premios con tus puntos</li><li>Prioridad en torneos y eventos ⇒ Prezo de socio na cantina</li><li>Xogos, porra e premios cos teus puntos</li><li>Prioridade en torneos e eventos
+<h3>Trae a un amigo</h3><p class="small">Por cada persona que se haga socia con tu número, <b>${r.puntos} puntos para ti y ${r.puntos} para ella</b> cuando pague. Los carnets de tu propia familia no cuentan. ⇒ <h3>Trae un amigo</h3><p class="small">Por cada persoa que se faga socia co teu número, <b>${r.puntos} puntos para ti e ${r.puntos} para ela</b> cando pague. Os carnés da túa propia familia non contan.
+<p>Tu número de socio: ⇒ <p>O teu número de socio:
+>Compartir invitación</button> ⇒ >Compartir convite</button>
+Has traído <b>${r.count}</b> socio${r.count===1?'':'s'}${r.pending?` (y ${r.pending} pendiente${r.pending===1?'':'s'} de pago)`:''}.${next?` Te faltan ${next[0]-r.count} para: ${esc(next[1])}.`:''} ⇒ Trouxeches <b>${r.count}</b> socio${r.count===1?'':'s'}${r.pending?` (e ${r.pending} pendente${r.pending===1?'':'s'} de pagamento)`:''}.${next?` ${next[0]-r.count===1?'Fáltache 1':`Fáltanche ${next[0]-r.count}`} para: ${esc(gl(next[1]))}.`:''}
+${h[0]} socios: ${esc(h[1])} ⇒ ${h[0]} socios: ${esc(gl(h[1]))}
+'CONSEGUIDO':'RECÓGELO EN EL CLUB' ⇒ 'CONSEGUIDO':'RECÓLLEO NO CLUB'
+'Hazte socio de la Quinta de Tui Futsal con mi número y nos llevamos puntos los dos: ' ⇒ 'Faite socio da Quinta de Tui Futsal co meu número e levamos puntos os dous: '
+'Invitación copiada' ⇒ 'Convite copiado'
+{pendiente:'PENDIENTE',pagada:'PAGADA',entregada:'ENTREGADA'} ⇒ {pendiente:'PENDENTE',pagada:'PAGADA',entregada:'ENTREGADA'}
+Lotería de Navidad de la Quinta ⇒ Lotería de Nadal da Quinta
+Solo para socios. Participaciones de ${L.importe} €. Sorteo el 22 de diciembre. ⇒ Só para socios. Participacións de ${L.importe} €. Sorteo o 22 de decembro.
+'Participación de regalo por hacerte socio':l.qty+' participación'+(l.qty>1?'es':'') ⇒ 'Participación de regalo por facerte socio':l.qty+' participación'+(l.qty>1?'s':'')
+Las participaciones se recogen en el club. ⇒ As participacións recóllense no club.
+>Pedir participaciones</button> ⇒ >Pedir participacións</button>
+Activa tu carnet para pedir participaciones. ⇒ Activa o teu carné para pedir participacións.
+Pedir ${q} participación${q>1?'es':''}</h3><p>Total: <b>${q*L.importe} €</b>. Las pagas y recoges en el club. ⇒ Pedir ${q} participación${q>1?'s':''}</h3><p>Total: <b>${q*L.importe} €</b>. Págalas e recóllelas no club.
+'Pedido hecho' ⇒ 'Pedido feito'
+, aquí tienes tu carnet de socio de la Quinta. Ábrelo, entra con tu email y ya lo tienes en tu móvil: ⇒ , aquí tes o teu carné de socio da Quinta. Ábreo, entra co teu correo electrónico e xa o tes no teu móbil:
+Pasar el carnet de ${esc ⇒ Pasar o carné de ${esc
+Que lo escanee con su móvil, o mándale el enlace. Entra con su email y el carnet pasa a su cuenta, con sus puntos. ⇒ Que o escanee co seu móbil, ou mándalle a ligazón. Entra co seu correo electrónico e o carné pasa á súa conta, cos seus puntos.
+alt="QR para pasar el carnet" ⇒ alt="QR para pasar o carné"
+>Copiar enlace</button> ⇒ >Copiar ligazón</button>
+Cuando lo abra, este carnet dejará de verse en tu móvil. ⇒ Cando o abra, este carné deixará de verse no teu móbil.
+'Permite las ventanas emergentes para imprimir' ⇒ 'Permite as ventás emerxentes para imprimir'
+<title>Tarjeta regalo</title> ⇒ <title>Tarxeta regalo</title>
+Te han regalado el carnet de socio</h2> ⇒ Regaláronche o carné de socio</h2>
+Escanea el código con el móvil para abrir tu carnet.<br>Para que no te pierdas ningún gol. ⇒ Escanea o código co móbil para abrir o teu carné.<br>Para que non perdas ningún gol.
+'Ya eres administrador' ⇒ 'Xa es administrador'
+'Ya hay un administrador. Pídele acceso.' ⇒ 'Xa hai un administrador. Pídelle acceso.'
+'Tu carnet tiene que estar activo para sumar puntos' ⇒ 'O teu carné ten que estar activo para sumar puntos'
+Apunta al QR del mostrador o del cartel del partido. ⇒ Apunta ao QR do mostrador ou do cartel do partido.
+¿No funciona la cámara? Escribe el código ⇒ Non funciona a cámara? Escribe o código
+'No se pudo abrir la cámara. Escribe el código.' ⇒ 'Non se puido abrir a cámara. Escribe o código.'
+<p>${esc(r.text)}</p> ⇒ <p>${esc(gl(r.text))}</p>
+¡Genial! ⇒ Xenial!
+<h3>Equipos que sigues</h3> ⇒ <h3>Equipos que segues</h3>
+Todavía no hay equipos cargados. ⇒ Aínda non hai equipos cargados.
+Elige uno o varios equipos para ver su calendario y sus resultados. ⇒ Escolle un ou varios equipos para ver o seu calendario e os seus resultados.
+'hora por confirmar' ⇒ 'hora por confirmar'
+'CASA':'FUERA'}</span> ⇒ 'NA CASA':'FÓRA'}</span>
+El calendario se publica el miércoles. ⇒ O calendario publícase o mércores.
+Sin resultados recientes. ⇒ Sen resultados recentes.
+En los partidos en casa, escanea el cartel del pabellón para sumar puntos. El del senior preferente vale doble. ⇒ Nos partidos na casa, escanea o cartel do pavillón para sumar puntos. O do sénior preferente vale dobre.
+· jornada ${d.jornada} ⇒ · xornada ${d.jornada}
+<th>Pts</th><th>J</th><th>G</th> ⇒ <th>Pts</th><th>X</th><th>G</th>
+Misiones de la semana</h3> ⇒ Misións da semana</h3>
+`quedan ${left} días`:left===1?'queda 1 día':'último día' ⇒ `quedan ${left} días`:left===1?'queda 1 día':'último día'
++${r.per} por misión y +${r.bonus} si haces las ${r.missions.length}. ⇒ +${r.per} por misión e +${r.bonus} se fas as ${r.missions.length}.
+${esc(m.text)}</span> ⇒ ${esc(gl(m.text))}</span>
+<b>¡Semana completada!</b> El lunes llegan misiones nuevas. ⇒ <b>Semana completada!</b> O luns chegan misións novas.
+'¡Has completado las misiones de la semana!':'¡Misión cumplida!' ⇒ 'Completaches as misións da semana!':'Misión cumprida!'
+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'] ⇒ ['xaneiro','febreiro','marzo','abril','maio','xuño','xullo','agosto','setembro','outubro','novembro','decembro']
+Tus puntos del mes suman para tu equipo (hasta ${r.cap} por socio).${r.premio?` El equipo que gane se lleva: ⇒ Os teus puntos do mes suman para o teu equipo (ata ${r.cap} por socio).${r.premio?` O equipo que gañe leva:
+Todavía nadie ha sumado puntos este mes. ¡Empieza tú! ⇒ Aínda ninguén sumou puntos este mes. Empeza ti!
+'Juegas con':'Elige con qué equipo juegas el reto' ⇒ 'Xogas con':'Escolle con que equipo xogas o reto'
+'¡Ya juegas con tu equipo!' ⇒ 'Xa xogas co teu equipo!'
+'Patrocinadores y colaboradores, con cinco formatos' ⇒ 'Patrocinadores e colaboradores, con cinco formatos'
+'Cinco tiros contra el portero' ⇒ 'Cinco tiros contra o porteiro'
+'Que no caiga el balón' ⇒ 'Que non caia o balón'
+'Para todos los tiros que puedas' ⇒ 'Para todos os tiros que poidas'
+'Esquiva conos y defensas' ⇒ 'Esquiva conos e defensas'
+'Chuta a las dianas en 30 segundos' ⇒ 'Chuta ás dianas en 30 segundos'
+'Gana a todos los rivales que puedas, o jugad dos' ⇒ 'Gáñalles a todos os rivais que poidas, ou xogade dous'
+'Una tirada al día' ⇒ 'Unha tirada ao día'
+'Porra del primer equipo','Pronóstico de cada partido' ⇒ 'Porra do primeiro equipo','Prognóstico de cada partido'
+<h2>Juegos</h2><p class="muted">Ahora mismo no hay juegos activos. Vuelve pronto. ⇒ <h2>Xogos</h2><p class="muted">Agora mesmo non hai xogos activos. Volve pronto.
+<h2 style="margin:0 0 4px">Puzle del día</h2><p class="muted small" style="margin:0">Hoy: ⇒ <h2 style="margin:0 0 4px">Crebacabezas do día</h2><p class="muted small" style="margin:0">Hoxe:
+${pzP.f} puntos en fácil, ${pzP.d} en difícil y +${pzP.r} si lo haces rápido. ⇒ ${pzP.f} puntos en fácil, ${pzP.d} en difícil e +${pzP.r} se o fas rápido.
+<button id="pzgo">Jugar</button><button class="sec" id="pzfree">Otro puzle</button> ⇒ <button id="pzgo">Xogar</button><button class="sec" id="pzfree">Outro crebacabezas</button>
+Una tirada al día. Si tiras 7 días seguidos, la del séptimo vale doble. Y una vez por semana, un día que nadie sabe, alguien se lleva un regalo. ⇒ Unha tirada ao día. Se tiras 7 días seguidos, a do sétimo vale dobre. E unha vez por semana, un día que ninguén sabe, alguén leva un regalo.
+'Vuelve mañana':c.status!=='activo'?'Activa tu carnet para jugar':'¡Tirar!' ⇒ 'Volve mañá':c.status!=='activo'?'Activa o teu carné para xogar':'Tirar!'
+<h2>Porra del primer equipo</h2> ⇒ <h2>Porra do primeiro equipo</h2>
+'¡Racha de 7 días: puntos dobles!':'puntos para tu carnet' ⇒ '7 días seguidos: puntos dobres!':'puntos para o teu carné'
+🎁 ¡TE HA TOCADO EL REGALO DE LA SEMANA! ⇒ 🎁 TOCOUCHE O REGALO DA SEMANA!
+' · gracias a ' ⇒ ' · grazas a '
+El club se pondrá en contacto contigo para dártelo. ⇒ O club porase en contacto contigo para darcho.
+>¡Bien!</button> ⇒ >Ben!</button>
+No hay partido próximo del primer equipo cargado. ⇒ Non hai ningún partido próximo do primeiro equipo cargado.
+'Cambiar mi pronóstico':'Guardar pronóstico' ⇒ 'Cambiar o meu prognóstico':'Gardar prognóstico'
+Ganador: ${pts.porra_ganador||3} puntos. Resultado exacto: ${pts.porra_exacto||10} puntos. Se cierra al empezar el partido. Algunas semanas, sin avisar, hay premio sorpresa entre los que aciertan el resultado exacto. ⇒ Gañador: ${pts.porra_ganador||3} puntos. Resultado exacto: ${pts.porra_exacto||10} puntos. Péchase ao empezar o partido. Algunhas semanas, sen avisar, hai premio sorpresa entre os que acertan o resultado exacto.
+'Pon los dos marcadores' ⇒ 'Pon os dous marcadores'
+'Pronóstico guardado'); $('#pb').textContent='Cambiar mi pronóstico' ⇒ 'Prognóstico gardado'); $('#pb').textContent='Cambiar o meu prognóstico'
+<h3>Ranking de la porra</h3> ⇒ <h3>Clasificación da porra</h3>
+Todavía no hay puntos esta temporada. ⇒ Aínda non hai puntos esta tempada.
+'COLABORA CON A QUINTA':'PATROCINADOR DE A QUINTA' ⇒ 'COLABORA COA QUINTA':'PATROCINADOR DA QUINTA'
+{name:'Deslizante', help:'Toca una pieza junto al hueco para moverla. Coloca todas en su sitio.'} ⇒ {name:'O oco que se move', help:'Toca unha peza xunto ao oco para movela. Coloca todas no seu sitio.'}
+{name:'Piezas que encajan', help:'Arrastra cada pieza a su sitio en el marco. Encaja sola cuando está cerca.'} ⇒ {name:'Pezas que encaixan', help:'Arrastra cada peza ao seu sitio no marco. Encaixa soa cando está preto.'}
+{name:'Casillas que giran', help:'Toca una casilla para girarla. Deja todas bien orientadas.'} ⇒ {name:'Cadros que xiran', help:'Toca un cadro para xiralo. Deixa todos ben orientados.'}
+{name:'Parejas', help:'Da la vuelta a dos cartas. Encuentra todas las parejas iguales.'} ⇒ {name:'Parellas', help:'Dálles a volta a dúas cartas. Atopa todas as parellas iguais.'}
+{name:'Intercambio', help:'Toca una pieza y luego otra para cambiarlas de sitio. Las que están bien se quedan fijas.'} ⇒ {name:'Intercambio', help:'Toca unha peza e logo outra para cambialas de sitio. As que están ben quedan fixas.'}
+'Puzle del día':'Puzle' ⇒ 'Crebacabezas do día':'Crebacabezas'
+Hoy toca: ⇒ Hoxe toca:
+<span>Movimientos <b ⇒ <span>Movementos <b
+>Ver la imagen</button> ⇒ >Ver a imaxe</button>
+<h2>¡Conseguido!</h2> ⇒ <h2>Conseguido!</h2>
+${moves} movimientos ⇒ ${moves} movementos
+<p>puntos para tu carnet${r.bonus?` <span class="muted small">(incluye +${r.bonus} por rapidez)</span> ⇒ <p>puntos para o teu carné${r.bonus?` <span class="muted small">(inclúe +${r.bonus} por rapidez)</span>
+Los puntos del puzle de hoy ya los tienes. Mañana, otro. ⇒ Os puntos do crebacabezas de hoxe xa os tes. Mañá, outro.
+Este puzle te lo trae <b> ⇒ Este crebacabezas tráecho <b>
+>Otro puzle</button> ⇒ >Outro crebacabezas</button>
+>Volver al puzle</button> ⇒ >Volver ao crebacabezas</button>
+aria-label="Pieza ${v+1}" ⇒ aria-label="Peza ${v+1}"
+aria-label="Casilla ${v+1}" ⇒ aria-label="Cadro ${v+1}"
+help:'Desliza el dedo desde el balón hacia la portería. Cuanto más rápido, más alto. Cinco tiros.' ⇒ help:'Esvara o dedo desde o balón cara á portería. Canto máis rápido, máis alto. Cinco tiros.'
+help:'Toca el balón para que no caiga. Cada toque suma. Luego salen más balones: usa varios dedos.' ⇒ help:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.'
+{name:'Portero', help:'Eres el portero. Mueve el dedo de lado a lado para ponerte delante del balón. Con tres goles se acaba.'} ⇒ {name:'Porteiro', help:'Es o porteiro. Move o dedo dun lado a outro para poñerte diante do balón. Con tres goles acábase.'}
+help:'Mueve el dedo de lado a lado para esquivar conos y defensas. Cada uno que dejas atrás suma.' ⇒ help:'Move o dedo dun lado a outro para esquivar conos e defensas. Cada un que deixas atrás suma.'
+help:'Desliza desde el balón hacia las dianas. Las de las escuadras valen doble. Tienes 30 segundos.' ⇒ help:'Esvara o dedo desde o balón cara ás dianas. As das escuadras valen dobre. Tes 30 segundos.'
+help:'Pon el dedo en una de tus chapas, tira hacia atrás y suelta. Gana el primero que meta dos goles.' ⇒ help:'Pon o dedo nunha das túas chapas, tira cara atrás e solta. Gaña o primeiro que meta dous goles.'
+`1 punto cada ${p.portero_cada||2} paradas, hasta ${p.portero_max||5} al día` ⇒ `1 punto cada ${p.portero_cada||2} paradas, ata ${p.portero_max||5} ao día`
+`1 punto cada ${p.regate_cada||5} regates, hasta ${p.regate_max||5} al día` ⇒ `1 punto cada ${p.regate_cada||5} regates, ata ${p.regate_max||5} ao día`
+`1 punto cada ${p.diana_cada||2} dianas, hasta ${p.diana_max||5} al día` ⇒ `1 punto cada ${p.diana_cada||2} dianas, ata ${p.diana_max||5} ao día`
+`1 punto por rival ganado, hasta ${p.chapas_max||5} al día` ⇒ `1 punto por rival vencido, ata ${p.chapas_max||5} ao día`
+punto por gol y ${p.penaltis_pleno||3} más si metes los cinco` : `1 punto cada ${p.toques_cada||5} toques, hasta ${p.toques_max||8} al día` ⇒ punto por gol e ${p.penaltis_pleno||3} máis se metes os cinco` : `1 punto cada ${p.toques_cada||5} toques, ata ${p.toques_max||8} ao día`
+['rival ganado','rivales ganados'] ⇒ ['rival vencido','rivais vencidos']
+puntos</b> para tu carnet ⇒ puntos</b> para o teu carné
+Hoy ya tienes los puntos de esta marca. Supérala para sumar más. ⇒ Hoxe xa tes os puntos desta marca. Supéraa para sumar máis.
+Tu mejor marca esta semana: ⇒ A túa mellor marca esta semana:
+Ranking de la semana ⇒ Clasificación da semana
+>Otra vez</button> ⇒ >Outra vez</button>
+'¡AL PALO!' ⇒ 'AO PAU!'
+'FUERA' ⇒ 'FÓRA'
+'¡PARADA!' ⇒ 'PARADA!'
+'Desliza desde el balón hacia la portería' ⇒ 'Esvara o dedo desde o balón cara á portería'
+'¡GOOOL!' ⇒ 'GOOOL!'
+'¡GOL!' ⇒ 'GOL!'
+'¡Otro balón!' ⇒ 'Outro balón!'
+'Toca el balón para empezar' ⇒ 'Toca o balón para empezar'
+'¡Al suelo!' ⇒ 'Ao chan!'
+'¡Cono!':'¡Te la quitaron!' ⇒ 'Cono!':'Quitároncha!'
+'Desliza hacia una diana' ⇒ 'Esvara o dedo cara a unha diana'
+'¡Tiempo!' ⇒ 'Tempo!'
+<h2>Comercios con descuento</h2><p class="muted small">Escanea el QR de la entrada al visitar un comercio: ⇒ <h2>Comercios con desconto</h2><p class="muted small">Escanea o QR da entrada ao visitar un comercio:
+puntos. Al pagar, pide el QR del mostrador: ⇒ puntos. Ao pagar, pide o QR do mostrador:
+puntos más. Una vez al día de cada. ⇒ puntos máis. Unha vez ao día de cada un.
+📷 Escanear QR del comercio ⇒ 📷 Escanear QR do comercio
+<div>${esc(m.discount)}</div> ⇒ <div>${esc(gl(m.discount))}</div>
+Pronto habrá comercios aquí. ⇒ Pronto haberá comercios aquí.
+¿Conoces un comercio que quiera unirse? ⇒ Coñeces un comercio que se queira unir?
+<span>Precio socio</span> ⇒ <span>Prezo socio</span>
+AHORRAS ${eur ⇒ AFORRAS ${eur
+<span>Sin carnet</span> ⇒ <span>Sen carné</span>
+'PAGADO · RECOGER' ⇒ 'PAGADO · RECOLLER'
+' CON TARJETA' ⇒ ' CON TARXETA'
+'ELEGIR CÓMO PAGAR' ⇒ 'ESCOLLER COMO PAGAR'
+<div class="muted">Tienes</div> ⇒ <div class="muted">Tes</div>
+>Ver todas tus ventajas de socio</button> ⇒ >Ver todas as túas vantaxes de socio</button>
+<h3>Tienda</h3><p class="muted small">Precio especial por tener el carnet. Paga con tarjeta o en efectivo; con puntos te sale más barato (en efectivo) o gratis. Se recoge en el pabellón cualquier día de entrenamiento. ⇒ <h3>Tenda</h3><p class="muted small">Prezo especial por ter o carné. Paga con tarxeta ou en efectivo; con puntos sáeche máis barato (en efectivo) ou de balde. Recóllese no pavillón calquera día de adestramento.
+<span class="muted small">o ${fmtPts(p.cost_points)} pts ⇒ <span class="muted small">ou ${fmtPts(p.cost_points)} pts
+pts · solo con puntos ⇒ pts · só con puntos
+Activa tu carnet para comprarlo a precio socio. ⇒ Activa o teu carné para mercalo a prezo de socio.
+'Con tus puntos te sale gratis':`Con tus ${fmtPts(c.points)} pts pagas ⇒ 'Cos teus puntos sáeche de balde':`Cos teus ${fmtPts(c.points)} pts pagas
+'Te llega con tus puntos':`Te faltan ${fmtPts(p.cost_points-c.points)} pts` ⇒ 'Chégache cos teus puntos':`Fáltanche ${fmtPts(p.cost_points-c.points)} pts`
+>Lo quiero</button> ⇒ >Quéroo</button>
+Pronto habrá productos. ⇒ Pronto haberá produtos.
+<h3>Tus pedidos</h3> ⇒ <h3>Os teus pedidos</h3>
+· ahorras ${eur(r.prizes.price_public-r.euros)} por ser socio ⇒ · aforras ${eur(r.prizes.price_public-r.euros)} por ser socio
+'Ver o cambiar el pago':'Elegir cómo pagar' ⇒ 'Ver ou cambiar o pagamento':'Escoller como pagar'
+Se recogen en el pabellón cualquier día de entrenamiento, enseñando tu carnet. Si pagas en efectivo, se lo das al entrenador allí. ⇒ Recóllense no pavillón calquera día de adestramento, ensinando o teu carné. Se pagas en efectivo, dálle os cartos alí ao adestrador.
+<h3>Movimientos</h3> ⇒ <h3>Movementos</h3>
+<div class="grow">${esc(l.reason)}<div ⇒ <div class="grow">${esc(gl(l.reason))}<div
+Aún no tienes movimientos. ¡Tira de la ruleta! ⇒ Aínda non tes movementos. Dálle á ruleta!
+💳 Con tarjeta</button> ⇒ 💳 Con tarxeta</button>
+Puntos que usas (tienes ${fmtPts ⇒ Puntos que usas (tes ${fmtPts
+'Canjear':'Elige cómo pagar' ⇒ 'Trocar':'Escolle como pagar'
+Sin carnet pagarías ${eur(p.price_public)}: ahorras ⇒ Sen carné pagarías ${eur(p.price_public)}: aforras
+'Te llevamos a Cluber para pagar con tarjeta. Se entrega en el pabellón cualquier día de entrenamiento.' ⇒ 'Levámoste a Cluber para pagar con tarxeta. Entrégase no pavillón calquera día de adestramento.'
+'Pagar con tarjeta' ⇒ 'Pagar con tarxeta'
+' del precio socio' ⇒ ' do prezo de socio'
+'¡Gratis!' ⇒ 'De balde!'
+'Se paga al entrenador en el pabellón, cualquier día de entrenamiento, y te la da en el momento.':'Se recoge en el pabellón cualquier día de entrenamiento.' ⇒ 'Págaslle ao adestrador no pavillón, calquera día de adestramento, e dácho no momento.':'Recóllese no pavillón calquera día de adestramento.'
+'Pedir (pago en efectivo)':'Canjear' ⇒ 'Pedir (pagamento en efectivo)':'Trocar'
+<h2>¡${esc(p.name)} apartada!</h2><p>Paga <b>${eur(r.euros)}</b> con tarjeta en Cluber. ⇒ <h2>${esc(p.name)}: reserva feita!</h2><p>Paga <b>${eur(r.euros)}</b> con tarxeta en Cluber.
+Por ser socio te ahorras ${eur(p.price_public-r.euros)}</b> (sin carnet, ⇒ Por ser socio aforras ${eur(p.price_public-r.euros)}</b> (sen carné,
+>Ir a pagar con tarjeta</a> ⇒ >Ir pagar con tarxeta</a>
+Usa el mismo email o teléfono que en el carnet: así sabemos que es tuya. Se entrega en el pabellón cualquier día de entrenamiento. ⇒ Usa o mesmo correo electrónico ou teléfono que no carné: así sabemos que o pedido é teu. Entrégase no pavillón calquera día de adestramento.
+Si no se abrió Cluber, pulsa aquí ⇒ Se non se abriu Cluber, preme aquí
+>Vale</button> ⇒ >De acordo</button>
+<h2>¡Pedido hecho!</h2> ⇒ <h2>Pedido feito!</h2>
+Te queda por pagar <b> ⇒ Quédache por pagar <b>
+Acércate al pabellón cualquier día de entrenamiento: se lo pagas al entrenador y te lo da en el momento. Enseña tu carnet. ⇒ Achégate ao pavillón calquera día de adestramento: págasllo ao adestrador e dácho no momento. Ensina o teu carné.
+Es gratis con tus puntos. ⇒ É de balde cos teus puntos.
+Se recoge en el pabellón cualquier día de entrenamiento, enseñando tu carnet. ⇒ Recóllese no pavillón calquera día de adestramento, ensinando o teu carné.
+No se pudo cargar: ${esc(e.message)} ⇒ Non se puido cargar: ${esc(e.message)}
+>Reintentar</button> ⇒ >Tentar de novo</button>
+help:'Arrastra el dedo desde el balón hacia la portería: la sombra marca a dónde va. Cuanto más largo, más alto. Suelta para tirar.' ⇒ help:'Arrastra o dedo desde o balón cara á portería: a sombra marca a onde vai. Canto máis longo, máis alto. Solta para tirar.'
+new Date(d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Madrid'}) ⇒ glDia(d)
+new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}) ⇒ glDataLonga(d)
+<span>Tiempo <b ⇒ <span>Tempo <b
+···</span> o <span ⇒ ···</span> ou <span
+${r.exactos} exactos</td> ⇒ ${r.exactos} ${r.exactos===1?'exacto':'exactos'}</td>
+'Arrastra desde el balón, apunta y suelta' ⇒ 'Arrastra desde o balón, apunta e solta'

@@ -31,32 +31,32 @@ Deno.serve(async (req) => {
   const nuevo = !o.aviso_estado;
   const eq = o.equipo || null;
   const quien = eq?.jugador && eq.jugador !== o.socio ? `${o.socio} (familia de ${eq.jugador})` : o.socio;
-  const pago = o.paid ? (+o.euros ? `Pagada${o.pay_method === "tarjeta" ? " con tarjeta" : ""}` : "Sin nada que pagar (puntos)")
-    : o.pay_method === "tarjeta" ? `Pagará ${eur(o.euros)} con tarjeta (Cluber)`
-    : o.pay_method === "efectivo" ? `Pagará ${eur(o.euros)} en efectivo en el pabellón`
-    : `${eur(o.euros)}: aún no ha elegido tarjeta o efectivo`;
-  const titulo = nuevo ? `🛍️ <b>Nueva compra en la tienda del carnet</b>`
-    : o.paid ? `✅ <b>${esc(o.nombre)} ya ha pagado</b>`
-    : o.pay_method === "tarjeta" ? `💳 <b>${esc(o.nombre)} pagará con tarjeta</b>`
+  const pago = o.paid ? (+o.euros ? `Pagada${o.pay_method === "tarjeta" ? " con tarxeta" : ""}` : "Sen nada que pagar (puntos)")
+    : o.pay_method === "tarjeta" ? `Pagará ${eur(o.euros)} con tarxeta (Cluber)`
+    : o.pay_method === "efectivo" ? `Pagará ${eur(o.euros)} en efectivo no pavillón`
+    : `${eur(o.euros)}: aínda non escolleu tarxeta ou efectivo`;
+  const titulo = nuevo ? `🛍️ <b>Nova compra na tenda do carné</b>`
+    : o.paid ? `✅ <b>${esc(o.nombre)} xa pagou</b>`
+    : o.pay_method === "tarjeta" ? `💳 <b>${esc(o.nombre)} pagará con tarxeta</b>`
     : `💶 <b>${esc(o.nombre)} pagará en efectivo</b>`;
   const txt = [
     titulo,
     `<b>${esc(o.prize)}</b>\n${esc(quien)} · socio nº ${o.member_no}`,
-    eq ? `Equipo: <b>${esc(eq.categoria)}</b>${eq.fuente === "futgal" ? " (Futgal)" : " (equipo que sigue en la app; no aparece en Futgal)"}` : "Equipo: no lo encuentro en Futgal",
+    eq ? `Equipo: <b>${esc(eq.categoria)}</b>${eq.fuente === "futgal" ? " (Futgal)" : " (equipo que segue na app; non aparece en Futgal)"}` : "Equipo: non o atopo en Futgal",
     pago,
-    o.telefono ? "" : "⚠️ No tengo su teléfono: al pulsar WhatsApp elige tú el contacto.",
+    o.telefono ? "" : "⚠️ Non teño o seu teléfono: ao premer WhatsApp escolle ti o contacto.",
   ].filter(Boolean).join("\n\n");
 
   const pedido = `${APP}pedido/?t=${o.token}`;
   const msgComprador = o.paid
-    ? `¡Hola! Soy Javi, de A Quinta 👋\n\nLo de ${o.nombre} (${o.prize}) ya está pagado 🧣\n\nSe lo damos en el pabellón cualquier día de entrenamiento. Solo tiene que enseñar el carnet.\n\n#EuSonDeAQuinta`
-    : `¡Hola! Soy Javi, de A Quinta 👋\n\n${o.nombre} ya tiene apartado su pedido: ${o.prize} 🧣\nCon el carnet #EuSonDeAQuinta le sale a ${eur(o.price_eur ?? o.euros)}${o.price_public ? ` (sin carnet cuesta ${eur(o.price_public)})` : ""}.\n\nElige aquí cómo pagarlo, con tarjeta o en efectivo:\n${pedido}\n\nSe lo damos en el pabellón cualquier día de entrenamiento.`;
+    ? `Ola! Son Javi, da Quinta 👋\n\nO pedido de ${o.nombre} (${o.prize}) xa está pagado 🧣\n\nDámosllo no pavillón calquera día de adestramento. Só ten que ensinar o carné.\n\n#EuSonDeAQuinta`
+    : `Ola! Son Javi, da Quinta 👋\n\n${o.nombre} xa ten reservado o seu pedido: ${o.prize} 🧣\nCo carné #EuSonDeAQuinta sáelle a ${eur(o.price_eur ?? o.euros)}${o.price_public ? ` (sen carné custa ${eur(o.price_public)})` : ""}.\n\nEscolle aquí como pagalo, con tarxeta ou en efectivo:\n${pedido}\n\nDámosllo no pavillón calquera día de adestramento.`;
   const coach = (eq?.entrenadores || []).find((c: any) => c.telefono) || (eq?.entrenadores || [])[0] || null;
-  const cobro = o.paid ? "Ya está pagada, no tienes que cobrar nada" : o.pay_method === "tarjeta" ? "La paga con tarjeta: no le cobres. Si al escanear su carnet sale «pendiente de pago», no se la des todavía" : `Cóbrale ${eur(o.euros)} en efectivo`;
-  const msgCoach = `Hola${coach?.nombre ? ", " + coach.nombre : ""} 👋 ${o.socio}${eq?.jugador && eq.jugador !== o.socio ? ` (familia de ${eq.jugador})` : ""}${eq ? `, de ${eq.categoria},` : ""} ha comprado: ${o.prize} 🧣\n\n${cobro} y entrégasela en el próximo entrenamiento, por favor.\n\nEscanea su carnet en el panel (Tienda) y verás si está pagada.`;
+  const cobro = o.paid ? "Xa está pagado, non tes que cobrar nada" : o.pay_method === "tarjeta" ? "Págao con tarxeta: non lle cobres. Se ao escanear o seu carné sae «pendente de pagamento», non llo deas aínda" : `Cóbralle ${eur(o.euros)} en efectivo`;
+  const msgCoach = `Ola${coach?.nombre ? ", " + coach.nombre : ""} 👋 ${o.socio}${eq?.jugador && eq.jugador !== o.socio ? ` (familia de ${eq.jugador})` : ""}${eq ? `, de ${eq.categoria},` : ""} mercou: ${o.prize} 🧣\n\n${cobro} e entrégallo no próximo adestramento, por favor.\n\nEscanea o seu carné no panel (Tienda) e verás se está pagado.`;
   const kb: any[] = [[{ text: `WhatsApp a ${o.nombre}`, url: wa(o.telefono, msgComprador) }]];
-  kb.push([{ text: coach ? `WhatsApp al entrenador${coach.nombre ? " (" + coach.nombre + ")" : ""}` : "WhatsApp al entrenador (elige contacto)", url: wa(coach?.telefono || null, msgCoach) }]);
-  kb.push([{ text: "Abrir Gestión → Tienda", url: APP + "#tienda" }]);
+  kb.push([{ text: coach ? `WhatsApp ao adestrador${coach.nombre ? " (" + coach.nombre + ")" : ""}` : "WhatsApp ao adestrador (escolle contacto)", url: wa(coach?.telefono || null, msgCoach) }]);
+  kb.push([{ text: "Abrir Xestión → Tenda", url: APP + "#tienda" }]);
   const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: kb } }),
