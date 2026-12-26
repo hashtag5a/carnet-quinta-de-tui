@@ -1076,7 +1076,7 @@ function openGame(game){
   m.querySelector('.in').classList.add('wide','game');
   const st=$('#gms'), cv=$('#gmc'), W=st.clientWidth, H=Math.round(Math.min(W*(G.ratio||1.3), window.innerHeight*(G.vh||.66))), dpr=Math.min(2, window.devicePixelRatio||1);
   cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; st.style.height=H+'px';
-  soundButton(cv, $('#gmsnd'));
+  soundButton(cv, $('#gmsnd'), game);
   const g=cv.getContext('2d'); g.scale(dpr,dpr);
   g.fillStyle='#1d1c1a'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.fillText('Cargando…',W/2,H/2);
   Promise.all([adLogos(), gameSprites()]).then(([logos,spr]) => ({penaltis:gamePenaltis,toques:gameToques,portero:gamePortero,regate:gameRegate,diana:gameDiana,chapas:gameChapas}[game])(g, cv, W, H, logos, spr, (score,secs)=>{ if(['penaltis','portero','diana'].includes(game)) SND.whistle(3); gameEnd(game,score,secs); }));
