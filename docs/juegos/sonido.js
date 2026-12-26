@@ -104,7 +104,7 @@ function soundButton(cv, slot, game){
   const h=slot||cv.parentElement; h.querySelectorAll('.chsnd').forEach(b=>b.remove());
   const b=document.createElement('button'); b.type='button'; b.className='chsnd';
   b.style.cssText=(slot?'':'position:absolute;top:4px;right:4px;')+'width:44px;flex:none;height:44px;min-height:0;margin:0;padding:9px;border-radius:50%;border:2px solid #0B2F5C;background:#fff;color:#0B2F5C;box-shadow:none;display:block;cursor:pointer';
-  const paint=()=>{ b.innerHTML=`<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">${ICON[SND.on]}</svg>`; b.setAttribute('aria-label',SND.on?'Quitar el sonido':'Poner el sonido'); };
+  const paint=()=>{ b.innerHTML=`<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">${ICON[SND.on]}</svg>`; b.setAttribute('aria-label',SND.on?'Quitar o son':'Poñer o son'); };
   b.onclick=()=>{ SND.toggle(); SND.start(cv); paint(); }; paint(); slot?slot.append(b):cv.after(b);
   SND.start(cv,game); cv.addEventListener('pointerup',()=>SND.start(cv));
 }
