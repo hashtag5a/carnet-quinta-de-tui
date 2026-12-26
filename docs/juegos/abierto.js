@@ -8,24 +8,19 @@ const OPEN_MAX = 2;
 const OPEN = {on:false, game:null, reto:null, mem:{}};
 const CARNET_URL = 'https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e1f0033ec344425020';
 /* Textos públicos en gallego normativo.
-   n: nombre · h: gancho sin reto · u: unidad (una, varias) · max: tope de la marca · di: frase del reto por WhatsApp · a: ayuda · ico: icono */
+   n: nombre · h: gancho sin reto · u: unidad (una, varias) · max: tope de la marca · di: frase del reto por WhatsApp · ico: icono */
 const RETOS = {
   penaltis:{n:'Penaltis', ico:'porteria', max:5, u:['gol','goles'], h:'Cinco penaltis. Vas fallar.',
-    a:'Arrastra o dedo desde o balón cara á portería: a sombra marca onde vai. Canto máis longo, máis alto. Solta para tirar.',
     di:n=>n===0?'Fallei os cinco penaltis. Os cinco.':n>=5?'Metín os cinco penaltis.':`Metín ${n} de 5 penaltis.`},
   toques:{n:'Toques', ico:'toques', max:3000, u:['toque','toques'], h:'Que non che caia.',
-    a:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.',
     di:n=>`Dei ${n} ${n===1?'toque':'toques'} sen que me caese o balón.`},
   diana:{n:'Diana', ico:'diana', max:300, u:['punto','puntos'], h:'Trinta segundos. Un balón. E a túa puntería.',
-    a:'Esvara o dedo desde o balón cara ás dianas. As das escuadras valen dobre. Tes 30 segundos.',
     di:n=>`Fixen ${n} ${n===1?'punto':'puntos'} en 30 segundos.`},
   portero:{n:'Porteiro', ico:'porteria', max:500, u:['parada','paradas'], h:'Hoxe paras ti.',
-    a:'Es o porteiro. Move o dedo dun lado a outro para poñerte diante do balón. Con tres goles acábase.',
     di:n=>`Fixen ${n} ${n===1?'parada':'paradas'} antes de que me metesen tres.`},
   regate:{n:'Regate', ico:'regate', max:2000, u:['regate','regates'], h:'Vancha quitar.',
-    a:'Move o dedo dun lado a outro para esquivar conos e defensas. Cada un que deixas atrás suma.',
     di:n=>`Fixen ${n} ${n===1?'regate':'regates'} antes de que ma quitasen.`},
-  chapas:{n:'Chapas', ico:'juegos', max:200, u:['rival','rivais'], h:'Tira da chapa. Solta. E reza.',
+  chapas:{n:'Chapas', ico:'chapas', max:200, u:['rival','rivais'], h:'Tira da chapa. Solta. E reza.',
     di:n=>n===0?'Perdín ás chapas á primeira.':n===1?'Gañeille a 1 rival ás chapas.':`Gañeilles a ${n} rivais seguidos ás chapas.`}
 };
 const openSince = g => (S.settings.juegos_abiertos||{})[g] || 0;
