@@ -430,6 +430,41 @@ async function loadAll(){
   if(code && cur()){sessionStorage.removeItem('qt_code'); doScan(code)}
 }
 
+/* ---------- alta de comercios (#comercio): pública, sin entrar con el correo. Queda «por aprobar» en Xestión → Comercios ---------- */
+const COM_TIPOS = ['Alimentación','Bar ou cafetaría','Beleza e perruquería','Deporte','Fogar e decoración','Libraría e papelaría','Moda e calzado','Restaurante','Saúde e farmacia','Servizos','Taller e automoción','Tecnoloxía','Outro'];
+function renderMerchantSignup(){
+  closeModal();
+  const sair = () => {window.removeEventListener('hashchange',atras); history.replaceState(null,'',location.pathname); window.scrollTo(0,0); boot()};
+  const atras = () => {if(!location.hash.startsWith('#comercio')) sair()};   // botón «atrás» del móvil
+  window.addEventListener('hashchange',atras);
+  app.innerHTML = `<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo"><h1>Únete ao carné</h1><p class="muted">Para comercios amigos da Quinta</p></div>
+  <form class="box" id="cform" novalidate><p class="small">Ofrece un desconto aos socios e o teu comercio sairá na app do carné. Énchese nun minuto.</p>
+  <label for="cn">Nome do comercio *</label><input id="cn" maxlength="120" autocomplete="organization">
+  <label for="cd">Que desconto lles ofreces aos socios? *</label><textarea id="cd" rows="2" maxlength="300" placeholder="Por exemplo: 10 % en toda a tenda"></textarea>
+  <label for="cc">Tipo de comercio</label><select id="cc"><option value="">Escolle</option>${COM_TIPOS.map(t=>`<option>${t}</option>`).join('')}</select>
+  <label for="ca">Enderezo</label><input id="ca" maxlength="200" autocomplete="street-address" placeholder="Rúa, número e localidade">
+  <label for="cp">Teléfono do comercio</label><input id="cp" type="tel" maxlength="30" autocomplete="tel">
+  <label for="cw">Páxina web ou Instagram</label><input id="cw" maxlength="200" autocapitalize="none">
+  <label for="cx">Persoa de contacto</label><input id="cx" maxlength="120" autocomplete="name">
+  <label for="ce">Correo electrónico *</label><input id="ce" type="email" inputmode="email" maxlength="160" autocomplete="email" placeholder="ti@correo.com">
+  <p class="muted small">* Obrigatorio. Os socios verán o nome, o desconto, o tipo, o enderezo e o teléfono. O correo e a persoa de contacto son só para o club.</p>
+  <button class="full mt" id="cb">Enviar a solicitude</button></form>
+  <p class="center"><a class="muted small" href="#" id="cv">Volver ao carné</a></p></div>`;
+  window.scrollTo(0,0);
+  $('#cv').onclick = e => {e.preventDefault(); sair()};
+  $('#cform').onsubmit = e => {e.preventDefault(); guard(async()=>{
+    const v = id => $(id).value.trim(), mal = (id,t) => {$(id).focus(); throw new Error(t)};
+    if(!v('#cn')) mal('#cn','Pon o nome do comercio');
+    if(!v('#cd')) mal('#cd','Pon o desconto para os socios');
+    if(!/^\S+@\S+\.\S+$/.test(v('#ce'))) mal('#ce','Revisa o correo electrónico');
+    const b = $('#cb'); b.disabled = true;
+    try{await rpc('merchant_apply',{p:{name:v('#cn'),discount:v('#cd'),category:v('#cc')||null,address:v('#ca')||null,phone:v('#cp')||null,web:v('#cw')||null,contact_name:v('#cx')||null,contact_email:v('#ce').toLowerCase()}})}
+    finally{b.disabled = false}
+    $('#cform').outerHTML = `<div class="box center"><h2>Solicitude recibida</h2><p>Grazas! Cando o club o aprobe, o teu comercio sairá na app para todos os socios.</p></div>`;
+    window.scrollTo(0,0);
+  })};
+}
+
 /* ---------- login por código al email ---------- */
 function renderLogin(){
   const story = ssGet('qt_story'), gift = ssGet('qt_gift');
@@ -1549,7 +1584,7 @@ async function aComercios(b){
    <li><div class="grow"><b>QR de venda</b> (${(S.settings.puntos||{}).comercio_venta||25} puntos): detrás do mostrador; o comercio ensínao só ao cobrar. Se se filtra, preme «Novo QR de venda» e o vello deixa de valer.</div></li></ul>
    ${list.some(m=>m.approved&&m.active)?'<button class="mt" onclick="printAllMerchQR()">Imprimir os QR de todos os comercios</button>':''}</div>
    <div class="box"><ul class="list">${list.map(m=>`<li><div class="grow"><b>${esc(m.name)}</b> ${m.approved?(m.active?'<span class="tag activo">ACTIVO</span>':'<span class="tag baja">PAUSADO</span>'):'<span class="tag pendiente">POR APROBAR</span>'}
-     <div class="small">${esc(gl(m.discount))}</div><div class="muted small">${esc(m.contact_name||'')} ${esc(m.contact_email||'')} ${esc(m.phone||'')}</div>
+     <div class="small">${esc(gl(m.discount))}</div><div class="muted small">${[m.category,m.address,m.web,m.contact_name,m.contact_email,m.phone].filter(Boolean).map(esc).join(' · ')}</div>
      <div class="muted small">Últimos 30 días: ${m.visitas_30d} visitas e ${m.ventas_30d||0} compras de socios</div>
      <label class="small">Logo (ligazón á imaxe)</label><div class="row"><input id="lg${m.id}" value="${esc(m.logo_url||'')}" placeholder="https://…"><button class="sec" style="flex:0" onclick="saveLogo(${m.id})">OK</button></div></div>
      <div style="display:flex;flex-direction:column;gap:4px;flex:none">${m.approved?`<button onclick="printMerchQR(${m.id},'c')">QR entrada</button><button onclick="printMerchQR(${m.id},'v')">QR venda</button><button class="sec" onclick="newSaleCode(${m.id})">Novo QR de venda</button><button class="sec" onclick="merchSet(${m.id},{active:${!m.active}})">${m.active?'Pausar':'Reactivar'}</button>`:`<button onclick="merchSet(${m.id},{approved:true})">Aprobar</button><button class="sec" onclick="merchDel(${m.id})">Rexeitar</button>`}</div></li>`).join('')||'<li class="muted">Sen comercios</li>'}</ul></div>
