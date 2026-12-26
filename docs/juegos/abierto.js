@@ -66,19 +66,19 @@ async function bootOpen(j){
 }
 function carnetPitch(){
   const p=(S.settings.precios||{}).individual||15;
-  return `<p>Co carnet da Quinta xogas todas as que queiras, sumas puntos e gástalos na tenda do club.</p>
-    <button class="full" data-carnet>Quero o meu carnet · ${esc(p)} €</button>`;
+  return `<p>Co carné da Quinta xogas todas as que queiras, sumas puntos e gástalos na tenda do club.</p>
+    <button class="full" data-carnet>Quero o meu carné · ${esc(p)} €</button>`;
 }
-function openLogin(){ if(S.user) return location.reload(); OPEN.on=false; document.documentElement.lang='es'; renderLogin(); scrollTo(0,0); }
+function openLogin(){ if(S.user) return location.reload(); OPEN.on=false; renderLogin(); scrollTo(0,0); }
 function renderOpen(){
   const g=OPEN.game, R=RETOS[g], ok=openAllowed(g), left=openLeft(g), otros=Object.keys(RETOS).filter(k=>k!==g&&openAllowed(k));
   const head = OPEN.reto!=null ? `<p class="muted" style="margin:0">Retáronte en ${esc(R.n)}</p><h1>${openMark(g,OPEN.reto)}. A ver ti.</h1>` : `<h1>${esc(R.h)}</h1>`;
   app.innerHTML=`<div class="wrap"><div class="hero"><img src="escudo.jpg" alt="Escudo da Quinta de Tui Futsal">${head}</div>
     <div class="box center">${!ok?`<h2>Este xogo está descansando</h2>${otros.length?'<p class="muted">Proba con outro.</p>':carnetPitch()}`
-      : left?`<p id="oprec" class="muted" style="margin-top:0"></p><button class="full" id="opgo">Xogar</button><p class="muted small" style="margin-bottom:0">${left===1?'Quédache unha partida':`Tes ${left} partidas`}. Sen carnet e sen rexistrarte.</p>`
+      : left?`<p id="oprec" class="muted" style="margin-top:0"></p><button class="full" id="opgo">Xogar</button><p class="muted small" style="margin-bottom:0">${left===1?'Quédache unha partida':`Tes ${left} partidas`}. Sen carné e sen rexistrarte.</p>`
       : `<h2>Acabouse. Eran ${OPEN_MAX}.</h2>${carnetPitch()}`}</div>
-    ${otros.length?`<h3 class="center">${ok&&left?'Ou proba con outro':'Aínda che quedan estes'}</h3><div class="tiles">${otros.map(k=>`<button class="sec tile" data-open="${k}"><span class="ico">${svg(RETOS[k].ico)}</span>${esc(RETOS[k].n)}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${openLeft(k)===1?'1 partida':openLeft(k)?openLeft(k)+' partidas':'Só con carnet'}</span></button>`).join('')}</div>`:''}
-    <p class="center"><button class="link" onclick="openLogin()">Xa teño carnet</button></p></div>`;
+    ${otros.length?`<h3 class="center">${ok&&left?'Ou proba con outro':'Aínda che quedan estes'}</h3><div class="tiles">${otros.map(k=>`<button class="sec tile" data-open="${k}"><span class="ico">${svg(RETOS[k].ico)}</span>${esc(RETOS[k].n)}<span class="muted small" style="font-family:Barlow,sans-serif;margin-top:-6px">${openLeft(k)===1?'1 partida':openLeft(k)?openLeft(k)+' partidas':'Só con carné'}</span></button>`).join('')}</div>`:''}
+    <p class="center"><button class="link" onclick="openLogin()">Xa teño carné</button></p></div>`;
   if($('#opgo')) $('#opgo').onclick=()=>openGame(g);
   bindOpen(app,g);
   app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ OPEN.game=b.dataset.open; OPEN.reto=null; openHit(OPEN.game,'visita'); renderOpen(); scrollTo(0,0); });
@@ -90,7 +90,7 @@ function bindOpen(root, g){ root.querySelectorAll('[data-carnet]').forEach(b=>b.
 function openEnd(o, g, n){
   const left=openLeft(g); openHit(g,'final');
   o.innerHTML=`<div class="gmcard"><div class="big">${n}</div><p style="margin:0 0 6px">${n===1?RETOS[g].u[0]:RETOS[g].u[1]}${g==='penaltis'?' de 5':''}</p>${retoResult(g,n)}
-    ${left?`${retoBtn()}<button class="sec full mt" id="gmagain">${left===1?'Quédame unha. Outra vez':'Outra vez'}</button><button class="link mt" data-carnet>Quero o meu carnet</button>`
+    ${left?`${retoBtn()}<button class="sec full mt" id="gmagain">${left===1?'Quédame unha. Outra vez':'Outra vez'}</button><button class="link mt" data-carnet>Quero o meu carné</button>`
       :`<p><b>Acabouse. Eran ${OPEN_MAX}.</b></p>${carnetPitch()}${retoBtn('sec')}<button class="link mt" id="gmclose">Pechar</button>`}</div>`;
   o.hidden=false; bindOpen(o,g); $('#gmreto').onclick=()=>retar(g,n);
   if($('#gmagain')) $('#gmagain').onclick=()=>{ closeModal(); renderOpen(); openGame(g); };
@@ -100,7 +100,7 @@ function openEnd(o, g, n){
 
 /* ---------- Gestión → Juegos: publicar en abierto ----------
    settings.juegos_abiertos = {juego: momento en que se publicó, o false}. Publicar enciende también el juego en el carnet. */
-function flashText(g){ return `${RETOS[g].h}\n\nTes dúas partidas. Sen carnet e sen rexistrarte 👇\n${new URL(`jugar/${g}/`, APP_URL).href}\n\n#EuSonDeAQuinta`; }
+function flashText(g){ return `${RETOS[g].h}\n\nTes dúas partidas. Sen carné e sen rexistrarte 👇\n${new URL(`jugar/${g}/`, APP_URL).href}\n\n#EuSonDeAQuinta`; }
 function flash(g){ window.open('https://wa.me/?text='+encodeURIComponent(flashText(g)),'_blank','noopener'); }
 async function setOpen(games, on){
   const {data,error:e0}=await sb.from('settings').select('key,value').in('key',['juegos','juegos_abiertos']); if(e0) throw e0;
@@ -115,14 +115,14 @@ async function aAbiertos(b){
   const T=await rpc('admin_open_games').catch(()=>null)||{}, v=(k,e)=>(T[k]||{})[e]||0;
   const act=fn=>guard(async()=>{ await fn(); await aJuegos(b); });
   ks.forEach(k=>{ const on=openAllowed(k), el=b.querySelector(`[data-slot="${k}"]`);
-    el.innerHTML=`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="${on?'sec':''}" style="min-height:40px;padding:8px 12px;font-size:.88rem" data-pub="${k}">${on?'Cerrar al público':'Publicar en abierto'}</button>${on?`<button style="min-height:40px;padding:8px 12px;font-size:.88rem" data-flash="${k}">Mandar por WhatsApp</button>`:''}</div>
-      ${on?`<p class="small" style="margin:8px 0 0"><span class="tag activo">EN ABIERTO</span> <button class="link" data-link="${k}">Copiar enlace</button></p>`:''}
-      ${T[k]?`<p class="muted small" style="margin:6px 0 0">${v(k,'visita')+v(k,'visita_reto')} visitas (${v(k,'visita_reto')} por un reto) · ${v(k,'partida')} partidas · ${v(k,'reto')} retos · ${v(k,'carnet')} clics al carnet</p>`:''}`; });
-  b.querySelector('.box').insertAdjacentHTML('beforeend',`<div class="mt"><h3>En abierto</h3><p class="muted small">Quien abre el enlace juega ${OPEN_MAX} partidas sin carnet. Al acabar puede retar por WhatsApp y ve el enlace al carnet. Cada vez que publicas un juego, todos vuelven a tener ${OPEN_MAX} partidas.</p>
-    <div class="row"><button id="puball">Publicar todos</button><button class="sec" id="pubnone">Cerrar todos</button></div></div>`);
-  b.querySelectorAll('[data-pub]').forEach(x=>x.onclick=()=>{ const k=x.dataset.pub, on=!openAllowed(k); act(async()=>{ await setOpen([k],on); toast(GAMES[k].name+(on?' publicado en abierto':' cerrado al público')); }); });
+    el.innerHTML=`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="${on?'sec':''}" style="min-height:40px;padding:8px 12px;font-size:.88rem" data-pub="${k}">${on?'Pechar ao público':'Publicar en aberto'}</button>${on?`<button style="min-height:40px;padding:8px 12px;font-size:.88rem" data-flash="${k}">Mandar polo WhatsApp</button>`:''}</div>
+      ${on?`<p class="small" style="margin:8px 0 0"><span class="tag activo">EN ABERTO</span> <button class="link" data-link="${k}">Copiar ligazón</button></p>`:''}
+      ${T[k]?`<p class="muted small" style="margin:6px 0 0">${v(k,'visita')+v(k,'visita_reto')} visitas (${v(k,'visita_reto')} por un reto) · ${v(k,'partida')} partidas · ${v(k,'reto')} retos · ${v(k,'carnet')} clics ao carné</p>`:''}`; });
+  b.querySelector('.box').insertAdjacentHTML('beforeend',`<div class="mt"><h3>En aberto</h3><p class="muted small">Quen abre a ligazón xoga ${OPEN_MAX} partidas sen carné. Ao acabar pode retar por WhatsApp e ve a ligazón ao carné. Cada vez que publicas un xogo, todos volven ter ${OPEN_MAX} partidas.</p>
+    <div class="row"><button id="puball">Publicar todos</button><button class="sec" id="pubnone">Pechar todos</button></div></div>`);
+  b.querySelectorAll('[data-pub]').forEach(x=>x.onclick=()=>{ const k=x.dataset.pub, on=!openAllowed(k); act(async()=>{ await setOpen([k],on); toast(RETOS[k].n+(on?' publicado en aberto':' pechado ao público')); }); });
   b.querySelectorAll('[data-flash]').forEach(x=>x.onclick=()=>flash(x.dataset.flash));
   b.querySelectorAll('[data-link]').forEach(x=>x.onclick=()=>copy(new URL(`jugar/${x.dataset.link}/`,APP_URL).href));
-  $('#puball').onclick=()=>act(async()=>{ await setOpen(ks,true); toast('Todos publicados en abierto'); });
-  $('#pubnone').onclick=()=>act(async()=>{ await setOpen(ks,false); toast('Todos cerrados al público'); });
+  $('#puball').onclick=()=>act(async()=>{ await setOpen(ks,true); toast('Todos publicados en aberto'); });
+  $('#pubnone').onclick=()=>act(async()=>{ await setOpen(ks,false); toast('Todos pechados ao público'); });
 }
