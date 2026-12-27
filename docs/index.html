@@ -1232,7 +1232,13 @@ function gameToques(g, cv, W, H, logos, spr, end){
   const scene=()=>{
     if(spr.fondoToq) g.drawImage(spr.fondoToq,0,offY,W,spr.fondoToq.height*W/spr.fondoToq.width); else { g.fillStyle='#2b5d8a'; g.fillRect(0,0,W,H); }
     drawBoards(g,0,f(606),W,f(714)-f(606),logos,off);
+    goalFar();
   };
+  /* la portería del fondo, sobre la línea de meta del dibujo (y=764): va por delante de las vallas */
+  const goalFar=()=>{ const x=W/2-130*s, y=f(591), w=260*s, h=173*s, p=9*s; g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=Math.max(.6,1.3*s); g.beginPath();
+    for(let i=1;i<20;i++){ g.moveTo(x+w*i/20,y); g.lineTo(x+w*i/20,y+h); } for(let i=1;i<13;i++){ g.moveTo(x,y+h*i/13); g.lineTo(x+w,y+h*i/13); } g.stroke();
+    const bar=(bx,by,bw,bh,n)=>{ for(let i=0;i<n;i++){ g.fillStyle=i%2?'#f4f1ea':'#d32f2f'; if(bw>bh) g.fillRect(bx+bw*i/n,by,bw/n+.5,bh); else g.fillRect(bx,by+bh*i/n,bw,bh/n+.5); } };
+    bar(x-p,y,p,h,8); bar(x+w,y,p,h,8); bar(x-p,y-p,w+2*p,p,13); };
   const player=now=>{
     const k=Math.max(0,1-(now-kickT)/220), lift=Math.sin(k*Math.PI)*ph*.05, rot=-k*.12;
     g.fillStyle='rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(px,floor,pw2*.38,pw2*.07,0,0,7); g.fill();
@@ -1255,7 +1261,7 @@ function gameToques(g, cv, W, H, logos, spr, end){
     flash=flash.filter(q=>now-q.t<300); for(const q of flash){ g.strokeStyle=`rgba(224,184,79,${1-(now-q.t)/300})`; g.lineWidth=3; g.beginPath(); g.arc(q.x,q.y,R*(1+(now-q.t)/300),0,7); g.stroke(); }
     g.fillStyle='rgba(0,0,0,.45)'; if(g.roundRect){ g.beginPath(); g.roundRect(8,8,118,30,15); g.fill(); } else g.fillRect(8,8,118,30);
     g.fillStyle='#fff'; g.font='600 20px Oswald, sans-serif'; g.textAlign='left'; g.fillText(`Toques ${score}`,20,30);
-    if(!started){ g.textAlign='center'; g.font='600 17px Barlow, sans-serif'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Toca o balón para empezar', W/2, H*.48-R*1.7); g.shadowBlur=0; }
+    if(!started){ gamePill(g,'Toca o balón para empezar',W/2,H*.17,'center'); }
     if(note&&now-noteT<1400){ g.textAlign='center'; g.fillStyle='#FFD600'; g.font=`700 ${Math.round(W*.09)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=10; g.fillText(note,W/2,H*.16); g.shadowBlur=0; }
     if(over){ g.textAlign='center'; g.fillStyle='#fff'; g.font=`700 ${Math.round(W*.11)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=12; g.fillText('Ao chan!',W/2,H*.2); g.shadowBlur=0;
       end(score, Math.max(1,Math.round((now-start)/1000))); return; }
@@ -1289,7 +1295,7 @@ function goalScene(g, W, H, logos, spr){
   return o;
 }
 function gameText(g, txt, x, y, size, color){ g.save(); g.fillStyle=color||'#fff'; g.font=`700 ${Math.round(size)}px Oswald, sans-serif`; g.textAlign='center'; g.shadowColor='rgba(0,0,0,.75)'; g.shadowBlur=12; g.fillText(txt,x,y); g.restore(); }
-function gamePill(g, txt, x, y, align){ g.save(); g.font='600 18px Oswald, sans-serif'; const w=g.measureText(txt).width+24, bx=align==='right'?x-w:x;
+function gamePill(g, txt, x, y, align){ g.save(); g.font='600 18px Oswald, sans-serif'; const w=g.measureText(txt).width+24, bx=align==='right'?x-w:align==='center'?x-w/2:x;
   g.fillStyle='rgba(0,0,0,.45)'; if(g.roundRect){ g.beginPath(); g.roundRect(bx,y,w,28,14); g.fill(); } else g.fillRect(bx,y,w,28);
   g.fillStyle='#fff'; g.textAlign='left'; g.fillText(txt,bx+12,y+20); g.restore(); }
 
