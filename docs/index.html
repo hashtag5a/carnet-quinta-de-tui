@@ -1102,7 +1102,7 @@ async function gameEnd(game, score, secs){
   o.hidden=false; if($('#gmreto')) $('#gmreto').onclick=()=>retar(game,score); $('#gmagain').onclick=()=>{ closeModal(); openGame(game); };
 }
 
-/* Dibujos de los juegos (ChatGPT, recortados): fondos del pabellón, portero, jugador y balón.
+/* Dibujos de los juegos (ChatGPT, recortados): portero, jugador y balón. Los fondos son el pabellón Gustavo Rodríguez recreado.
    Las medidas "orig" son píxeles de las imágenes originales (941 px de ancho). */
 const GFX = { fondoPen:'juegos/fondo-penaltis.jpg', fondoToq:'juegos/fondo-toques.jpg', portero:'juegos/portero.png', porteroCruz:'juegos/portero-cruz.png', porteroPalo:'juegos/portero-palomita.png', jugador:'juegos/jugador.png', balon:'juegos/balon.png', escudo:'escudo.jpg' };
 async function gameSprites(){ const o={}; for(const k in GFX){ try{ o[k]=await loadImg(GFX[k]); }catch(e){} } return o; }
@@ -1207,7 +1207,7 @@ function gamePenaltis(g, cv, W, H, logos, spr, end){
     if(drag&&pull&&phase==='aim') guide();
     hud();
     if(phase==='aim'&&shot===0&&!drag){ g.fillStyle='#fff'; g.font='600 16px Barlow, sans-serif'; g.textAlign='center'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Arrastra desde o balón, apunta e solta', W/2, by0-br*1.8); g.shadowBlur=0; }
-    if(phase==='res'){ const k=Math.min(1,(now-msgT)/250); g.save(); g.globalAlpha=k; g.fillStyle=msg==='GOL'?'#E0B84F':'#fff'; g.font=`700 ${Math.round(W*.13)}px Oswald, sans-serif`; g.textAlign='center';
+    if(phase==='res'){ const k=Math.min(1,(now-msgT)/250); g.save(); g.globalAlpha=k; g.fillStyle=msg==='GOL'?'#FFD600':'#fff'; g.font=`700 ${Math.round(W*.13)}px Oswald, sans-serif`; g.textAlign='center';
       g.shadowColor='rgba(0,0,0,.75)'; g.shadowBlur=14; g.fillText(msg==='GOL'?'GOOOL!':msg, W/2, gb+(by0-gb)*.5); g.restore();
       if(now-msgT>1100){ shot++; if(shot>=5){ phase='end'; end(goals, Math.round((now-start)/1000)); return; } phase='aim'; SND.whistle(1); ball.x=bx0; ball.y=by0; ball.r=br; fl=null; } }
     requestAnimationFrame(loop);
@@ -1256,7 +1256,7 @@ function gameToques(g, cv, W, H, logos, spr, end){
     g.fillStyle='rgba(0,0,0,.45)'; if(g.roundRect){ g.beginPath(); g.roundRect(8,8,118,30,15); g.fill(); } else g.fillRect(8,8,118,30);
     g.fillStyle='#fff'; g.font='600 20px Oswald, sans-serif'; g.textAlign='left'; g.fillText(`Toques ${score}`,20,30);
     if(!started){ g.textAlign='center'; g.font='600 17px Barlow, sans-serif'; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText('Toca o balón para empezar', W/2, H*.48-R*1.7); g.shadowBlur=0; }
-    if(note&&now-noteT<1400){ g.textAlign='center'; g.fillStyle='#E0B84F'; g.font=`700 ${Math.round(W*.09)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=10; g.fillText(note,W/2,H*.16); g.shadowBlur=0; }
+    if(note&&now-noteT<1400){ g.textAlign='center'; g.fillStyle='#FFD600'; g.font=`700 ${Math.round(W*.09)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=10; g.fillText(note,W/2,H*.16); g.shadowBlur=0; }
     if(over){ g.textAlign='center'; g.fillStyle='#fff'; g.font=`700 ${Math.round(W*.11)}px Oswald, sans-serif`; g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=12; g.fillText('Ao chan!',W/2,H*.2); g.shadowBlur=0;
       end(score, Math.max(1,Math.round((now-start)/1000))); return; }
     requestAnimationFrame(loop);
