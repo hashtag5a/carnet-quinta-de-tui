@@ -1847,7 +1847,7 @@ async function aJuegos(b){
   b.querySelectorAll('[data-g]').forEach(x=>x.onchange=()=>guard(async()=>{
     const v=Object.assign({}, S.settings.juegos||{}, {[x.dataset.g]:x.checked});
     const {error}=await sb.from('settings').upsert({key:'juegos',value:v}); if(error){ x.checked=!x.checked; throw error; }
-    S.settings.juegos=v; if(!x.checked&&openSince(x.dataset.g)) await setOpen([x.dataset.g],false);
+    S.settings.juegos=v; if(!x.checked&&openAt(x.dataset.g)) await setOpen([x.dataset.g],false);
     toast((JUEGOS.find(j=>j[0]===x.dataset.g)||[])[1]+(x.checked?' activado':' desactivado')); await aJuegos(b);
   }));
   await aAbiertos(b);

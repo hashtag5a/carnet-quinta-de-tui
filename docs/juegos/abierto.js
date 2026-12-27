@@ -23,7 +23,9 @@ const RETOS = {
   chapas:{n:'Chapas', ico:'chapas', max:200, u:['rival','rivais'], h:'Tira da chapa. Solta. E reza.',
     di:n=>n===0?'Perdín ás chapas á primeira.':n===1?'Gañeille a 1 rival ás chapas.':`Gañeilles a ${n} rivais seguidos ás chapas.`}
 };
-const openSince = g => (S.settings.juegos_abiertos||{})[g] || 0;
+/* El valor es el momento de apertura: si es futuro, el juego está programado y se abre solo al llegar la hora */
+const openAt = g => (S.settings.juegos_abiertos||{})[g] || 0;
+const openSince = g => openAt(g) <= Date.now() ? openAt(g) : 0;
 const openAllowed = g => !!RETOS[g] && !!GAMES[g] && gameOn(g) && !!openSince(g);
 /* Cada publicación estrena contador: todos vuelven a tener sus partidas */
 const openKey = g => 'qt_open_'+g+'_'+openSince(g);
@@ -94,7 +96,7 @@ function openEnd(o, g, n){
 }
 
 /* ---------- Gestión → Juegos: publicar en abierto ----------
-   settings.juegos_abiertos = {juego: momento en que se publicó, o false}. Publicar enciende también el juego en el carnet. */
+   settings.juegos_abiertos = {juego: momento de apertura en ms (futuro = programado), o false}. Publicar enciende también el juego en el carnet. */
 function flashText(g){ return `${RETOS[g].h}\n\nTes dúas partidas. Sen carné e sen rexistrarte 👇\n${new URL(`jugar/${g}/`, APP_URL).href}\n\n#EuSonDeAQuinta`; }
 function flash(g){ window.open('https://wa.me/?text='+encodeURIComponent(flashText(g)),'_blank','noopener'); }
 async function setOpen(games, on){
@@ -109,13 +111,15 @@ async function aAbiertos(b){
   const ks=Object.keys(RETOS).filter(k=>GAMES[k]&&b.querySelector(`[data-slot="${k}"]`)); if(!ks.length) return;
   const T=await rpc('admin_open_games').catch(()=>null)||{}, v=(k,e)=>(T[k]||{})[e]||0;
   const act=fn=>guard(async()=>{ await fn(); await aJuegos(b); });
-  ks.forEach(k=>{ const on=openAllowed(k), el=b.querySelector(`[data-slot="${k}"]`);
+  ks.forEach(k=>{ const on=openAllowed(k), prox=openAt(k)>Date.now(), el=b.querySelector(`[data-slot="${k}"]`);
     el.innerHTML=`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="${on?'sec':''}" style="min-height:40px;padding:8px 12px;font-size:.88rem" data-pub="${k}">${on?'Pechar ao público':'Publicar en aberto'}</button>${on?`<button style="min-height:40px;padding:8px 12px;font-size:.88rem" data-flash="${k}">Mandar polo WhatsApp</button>`:''}</div>
       ${on?`<p class="small" style="margin:8px 0 0"><span class="tag activo">EN ABERTO</span> <button class="link" data-link="${k}">Copiar ligazón</button></p>`:''}
+      ${prox?`<p class="small" style="margin:8px 0 0"><span class="tag pendiente">PROGRAMADO</span> Ábrese só: ${fmtDate(openAt(k))}, ${fmtTime(openAt(k))} <button class="link" data-cancel="${k}">Cancelar</button></p>`:''}
       ${T[k]?`<p class="muted small" style="margin:6px 0 0">${v(k,'visita')+v(k,'visita_reto')} visitas (${v(k,'visita_reto')} por un reto) · ${v(k,'partida')} partidas · ${v(k,'reto')} retos · ${v(k,'carnet')} clics ao carné</p>`:''}`; });
   b.querySelector('.box').insertAdjacentHTML('beforeend',`<div class="mt"><h3>En aberto</h3><p class="muted small">Quen abre a ligazón xoga ${OPEN_MAX} partidas sen carné. Ao acabar pode retar por WhatsApp e ve a ligazón ao carné. Cada vez que publicas un xogo, todos volven ter ${OPEN_MAX} partidas.</p>
     <div class="row"><button id="puball">Publicar todos</button><button class="sec" id="pubnone">Pechar todos</button></div></div>`);
   b.querySelectorAll('[data-pub]').forEach(x=>x.onclick=()=>{ const k=x.dataset.pub, on=!openAllowed(k); act(async()=>{ await setOpen([k],on); toast(RETOS[k].n+(on?' publicado en aberto':' pechado ao público')); }); });
+  b.querySelectorAll('[data-cancel]').forEach(x=>x.onclick=()=>act(async()=>{ await setOpen([x.dataset.cancel],false); toast('Apertura cancelada'); }));
   b.querySelectorAll('[data-flash]').forEach(x=>x.onclick=()=>flash(x.dataset.flash));
   b.querySelectorAll('[data-link]').forEach(x=>x.onclick=()=>copy(new URL(`jugar/${x.dataset.link}/`,APP_URL).href));
   $('#puball').onclick=()=>act(async()=>{ await setOpen(ks,true); toast('Todos publicados en aberto'); });
