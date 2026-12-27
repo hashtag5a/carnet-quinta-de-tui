@@ -1059,7 +1059,7 @@ function pzJigsaw(box, img, level, api){
 const GAMES = {
   penaltis:{name:'Penaltis', help:'Arrastra o dedo desde o balón cara á portería: a sombra marca a onde vai. Canto máis longo, máis alto. Solta para tirar.'},
   toques:{name:'Toques', help:'Toca o balón para que non caia. Cada toque suma. Logo saen máis balóns: usa varios dedos.'},
-  portero:{name:'Porteiro', ratio:1.6, vh:.76, help:'Cada toque ás frechas é un paso: deixar premido non vale. A media altura, para de pé. Se vai rasa, frecha abaixo e fas a cruz. Se vai por arriba, frecha arriba e voas. Con tres goles acábase.'},
+  portero:{name:'Porteiro', ratio:1.64, vh:.755, help:'Esquerda: cada toque é un paso. Dereita: de pé, a cruz se vai rasa e a voar se vai alta. Con tres goles acábase.'},
   regate:{name:'Regate', help:'Move o dedo dun lado a outro para esquivar conos e defensas. Cada un que deixas atrás suma.'},
   diana:{name:'Diana', help:'Esvara o dedo desde o balón cara ás dianas. As das escuadras valen dobre. Tes 30 segundos.'},
   chapas:{name:'Chapas', ratio:1.62, vh:.74, help:'Pon o dedo nunha das túas chapas, tira cara atrás e solta. Gaña o primeiro que meta dous goles.'}
@@ -1299,12 +1299,13 @@ function gamePill(g, txt, x, y, align){ g.save(); g.font='600 18px Oswald, sans-
   g.fillStyle='rgba(0,0,0,.45)'; if(g.roundRect){ g.beginPath(); g.roundRect(bx,y,w,28,14); g.fill(); } else g.fillRect(bx,y,w,28);
   g.fillStyle='#fff'; g.textAlign='left'; g.fillText(txt,bx+12,y+20); g.restore(); }
 
-/* Portero: cuatro botones. Cada toque a los lados da un paso (mantener pulsado no vale). A media altura se para de pie;
-   abajo, con la cruz (rodilla al suelo); arriba, con la palomita. Las dos van hacia el lado del último paso y llegan una columna más allá.
+/* Portero, a dos manos. Izquierda: dos flechas, cada toque un paso (mantener pulsado no vale). Derecha: tres posturas en triángulo.
+   De pie para a media altura; la cruz (rodilla al suelo), abajo, y se queda hasta dar otro paso o ponerse de pie; la palomita, arriba, y dura un salto.
+   Cruz y palomita van hacia el lado del último paso y llegan una columna más allá.
    Dificultad en POR: segundos que tarda el tiro (t0, baja con cada tiro hasta tmin), reacción y toque para calcular los pasos, y reparto de alturas. */
 const POR={t0:1.6, fall:.95, tmin:.72, react:.36, tap:.12, low:.36, high:.32, pose:.62};
 function gamePortero(g, cv, W, H, logos, spr, end){
-  const PH=Math.max(76,Math.round(W*.25)), HG=H-PH;               // abajo, los botones; arriba, la portería de siempre
+  const PH=Math.max(112,Math.round(W*.37)), HG=H-PH;               // abajo, los botones; arriba, la portería de siempre
   // en pantallas bajas se acerca el balón a la portería para que el larguero no quede tapado
   let o=goalScene(g,W,HG,logos,spr); if(o.gt<42){ const by=o.by0; o=goalScene(g,W,HG+Math.min(W*.24,42-o.gt),logos,spr); o.by0=by; }
   const {gx,gw,gt,gb,gh,bx0,by0,br}=o;
@@ -1312,19 +1313,25 @@ function gamePortero(g, cv, W, H, logos, spr, end){
   let kc=3, kx=W/2, dir=1, pose='', poseT=-1e9, frz=null, saves=0, goals=0, n=0, phase='wait', t0=0, fl=null, msg='', msgT=0, start=0, off=0, last=performance.now(), started=false, press={};
   const ball={x:bx0,y:by0,r:br,rot:0}, ac=new AbortController();
   // altura de la palomita o de la cruz, de 0 a 1; al parar se congela un momento para que se vea
-  const poseK=now=>{ if(!pose) return 0; const t=((frz&&now-frz<520?frz:frz?now-520:now)-poseT)/1000/POR.pose; if(t>=1){ pose=''; frz=null; return 0; } return Math.sin(Math.PI*Math.max(0,t)); };
+  const poseK=now=>{ if(!pose) return 0; if(pose==='down') return Math.min(1,(now-poseT)/80); const t=((frz&&now-frz<520?frz:frz?now-520:now)-poseT)/1000/POR.pose; if(t>=1){ pose=''; frz=null; return 0; } return Math.sin(Math.PI*Math.max(0,t)); };
   const newShot=now=>{ const T=Math.max(POR.tmin,POR.t0*Math.pow(POR.fall,n)), z=Math.random();
     const hgt=n<3?['mid','low','high'][n]:z<POR.low?'low':z<POR.low+POR.high?'high':'mid', max=Math.max(1,Math.min(6,2+Math.floor(n/2),Math.floor((T-POR.react)/POR.tap)));
     let c; do{ c=Math.floor(Math.random()*N); }while(Math.abs(c-kc)>max||(c===kc&&(n<3||hgt==='mid')));
     fl={c, hgt, tx:col(c), ty:hgt==='high'?gt+gh*(.1+Math.random()*.06):hgt==='low'?gb-br*.4:gb-kh*(.4+Math.random()*.12), T, t0:now, hint:seen[hgt]++<2}; SND.kick(.5+n*.03); phase='fly'; };
   const act=(k,now)=>{ if(!started){ started=true; start=now; t0=now+700; } press[k]=now;
-    if(k==='up'||k==='down'){ if(!pose&&!frz){ pose=k; poseT=now; SND.dodge(k==='up'?4:2); } } else if(pose!=='up'){ if(!frz) pose=''; dir=k==='left'?-1:1; const c=Math.max(0,Math.min(N-1,kc+(k==='left'?-1:1))); if(c!==kc){ kc=c; SND.dodge(0); } } };
-  const BT=[['left',.02,.27],['down',.31,.18],['up',.51,.18],['right',.71,.27]];
-  const pad=now=>{ g.fillStyle='#FFCB3D'; g.fillRect(0,HG,W,PH);
-    for(const [k,x,w] of BT){ const d=now-(press[k]||-1e9)<110, X=W*x, Y=HG+8+(d?3:0), B=PH-19, cx=X+W*w/2, cy=Y+B/2, z=B*.25;
-      const box=(y,c)=>{ g.fillStyle=c; g.beginPath(); if(g.roundRect) g.roundRect(X,y,W*w,B,16); else g.rect(X,y,W*w,B); g.fill(); };
-      box(HG+13,'#0B2F5C'); box(Y,k==='up'?'#E23D4B':k==='down'?'#7A35C9':'#1E8EF0');
-      g.save(); g.translate(cx,cy); g.rotate(k==='left'?Math.PI:k==='up'?-Math.PI/2:k==='down'?Math.PI/2:0); g.fillStyle='#fff'; g.beginPath(); g.moveTo(z*1.15,0); g.lineTo(0,-z*1.05); g.lineTo(0,-z*.42); g.lineTo(-z*1.05,-z*.42); g.lineTo(-z*1.05,z*.42); g.lineTo(0,z*.42); g.lineTo(0,z*1.05); g.closePath(); g.fill(); g.restore(); } };
+    if(k==='stand'){ if(pose==='down') pose=''; }
+    else if(k==='up'||k==='down'){ if(pose!=='up'&&pose!==k){ pose=k; poseT=now; SND.dodge(k==='up'?4:2); } }
+    else if(pose!=='up'){ pose=''; dir=k==='left'?-1:1; const c=Math.max(0,Math.min(N-1,kc+dir)); if(c!==kc){ kc=c; SND.dodge(0); } } };
+  // flechas a la izquierda; a la derecha, cada postura con su dibujo
+  const AR=[['left',.02],['right',.245]], AW=W*.21, R=PH*.25, PO=[['up',.745,R+6,'#E23D4B',spr.porteroPalo],['down',.6,PH-R-9,'#7A35C9',spr.porteroCruz],['stand',.89,PH-R-9,'#12A06A',kImg]];
+  const pad=now=>{ g.fillStyle='#FFCB3D'; g.fillRect(0,HG,W,PH); const dn=k=>now-(press[k]||-1e9)<110?3:0;
+    for(const [k,x] of AR){ const X=W*x, Y=HG+12, B=PH-29, z=AW*.3, box=(y,c)=>{ g.fillStyle=c; g.beginPath(); if(g.roundRect) g.roundRect(X,y,AW,B,16); else g.rect(X,y,AW,B); g.fill(); };
+      box(Y+5,'#0B2F5C'); box(Y+dn(k),'#1E8EF0');
+      g.save(); g.translate(X+AW/2,Y+dn(k)+B/2); if(k==='left') g.scale(-1,1); g.fillStyle='#fff'; g.beginPath(); g.moveTo(z*1.1,0); g.lineTo(0,-z*1.05); g.lineTo(0,-z*.42); g.lineTo(-z,-z*.42); g.lineTo(-z,z*.42); g.lineTo(0,z*.42); g.lineTo(0,z*1.05); g.closePath(); g.fill(); g.restore(); }
+    for(const [k,x,y,c,im] of PO){ const X=W*x, Y=HG+y+dn(k), on=(pose||'stand')===k;
+      g.fillStyle='#0B2F5C'; g.beginPath(); g.arc(X,HG+y+4,R,0,7); g.fill(); g.fillStyle=c; g.beginPath(); g.arc(X,Y,R,0,7); g.fill();
+      if(on){ g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(X,Y,R-1.5,0,7); g.stroke(); }
+      if(im){ const q=R*(k==='up'?1.6:1.45)/Math.max(im.width,im.height), w=im.width*q, h=im.height*q; g.save(); g.translate(X,Y); if(k!=='stand') g.scale(dir,1); g.drawImage(im,-w/2,-h/2,w,h); g.restore(); } } };
   const loop=now=>{
     if(!document.body.contains(cv)) return ac.abort(); const dt=Math.min(.05,(now-last)/1000); last=now; off+=dt*28;
     const mv=col(kc)-kx; kx+=mv*Math.min(1,dt*22);
@@ -1335,7 +1342,7 @@ function gamePortero(g, cv, W, H, logos, spr, end){
     if(phase==='fly'){ const t=Math.min(1,(now-fl.t0)/(fl.T*1000)), e=1-Math.pow(1-t,2);
       ball.x=bx0+(fl.tx-bx0)*e; ball.y=by0+(fl.ty-by0)*e-Math.sin(t*Math.PI)*gh*.06; ball.r=br*(1-.55*e); ball.rot+=.3;
       if(t>=1){ n++; const d=(fl.tx-kx)/stepW, on=pk>.35?pose:'', side=Math.abs(d)<.6||(on&&d*dir>0&&Math.abs(d)<1.6), ok=side&&on==={low:'down',mid:'',high:'up'}[fl.hgt];
-        if(ok){ saves++; msg='PARADA!'; SND.save(); } else { goals++; msg='GOL'; SND.goal(false); } phase='res'; msgT=now; fl.ok=ok; fl.why=ok?'':!side?(on&&Math.abs(d)<1.6?'Ía para o outro lado!':''):{low:'Ía rasa: había que facer a cruz!',mid:'Ía a media altura: de pé!',high:'Ía por arriba: había que voar!'}[fl.hgt]; if(ok&&pose) frz=now; } }
+        if(ok){ saves++; msg='PARADA!'; SND.save(); } else { goals++; msg='GOL'; SND.goal(false); } phase='res'; msgT=now; fl.ok=ok; fl.why=ok?'':!side?(on&&Math.abs(d)<1.6?'Ía para o outro lado!':''):{low:'Ía rasa: había que facer a cruz!',mid:'Ía a media altura: de pé!',high:'Ía por arriba: había que voar!'}[fl.hgt]; if(ok&&pose==='up') frz=now; } }
     else if(phase==='res'&&fl.ok){ ball.y+=160*dt; ball.x+=(ball.x<W/2?-1:1)*120*dt; }
     // los primeros tiros enseñan a dónde van
     if(phase==='fly'&&(n<3||fl.hint)){ g.strokeStyle='rgba(255,226,122,.9)'; g.lineWidth=3; g.setLineDash([6,5]); g.beginPath(); g.arc(fl.tx,fl.ty,br*.75,0,7); g.stroke(); g.setLineDash([]); }
@@ -1352,15 +1359,15 @@ function gamePortero(g, cv, W, H, logos, spr, end){
     gamePill(g,`Paradas ${saves}`,8,8); g.save(); for(let i=0;i<3;i++){ g.beginPath(); g.arc(W-22-i*24,22,8,0,7); if(i<goals){ g.fillStyle='#d9534f'; g.fill(); } else { g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=2; g.stroke(); } } g.restore();
     const my=gb+(by0-gb)*.5;
     if(!started) gameText(g,'Dálle a un botón para empezar',W/2,my,W*.062);
-    else if(phase==='fly'&&fl.hint) gameText(g,{low:'Abaixo: a cruz!',mid:'De pé!',high:'Arriba: voa!'}[fl.hgt],W/2,my,W*.09,'#FFE27A');
+    else if(phase==='fly'&&fl.hint) gameText(g,{low:'Rasa: a cruz!',mid:'De pé!',high:'Arriba: voa!'}[fl.hgt],W/2,my,W*.09,'#FFE27A');
     if(phase==='res'){ gameText(g, msg==='GOL'?'GOL!':msg, W/2, my, W*.12, msg==='GOL'?'#fff':'#E0B84F'); if(fl.why) gameText(g,fl.why,W/2,my+W*.085,W*.055,'#FFE27A'); }
     g.restore(); pad(now);
     if(phase==='res'&&now-msgT>850){ if(goals>=3){ ac.abort(); end(saves, Math.max(1,Math.round((now-start)/1000))); return; }
-      phase='wait'; t0=now+350; ball.x=bx0; ball.y=by0; ball.r=br; }
+      if(pose==='down') pose=''; phase='wait'; t0=now+350; ball.x=bx0; ball.y=by0; ball.r=br; }
     requestAnimationFrame(loop);
   };
-  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)/W, y=e.clientY-r.top; if(y<HG-14) return; act(x<.3?'left':x<.5?'down':x<.7?'up':'right',performance.now()); },{signal:ac.signal});
-  addEventListener('keydown',e=>{ const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key]; if(!k) return; e.preventDefault(); if(!e.repeat) act(k,performance.now()); },{signal:ac.signal});
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)/W, y=e.clientY-r.top; if(y<HG-14) return; const X=e.clientX-r.left, k=x<.47?(x<.24?'left':'right'):PO.reduce((a,b)=>Math.hypot(X-W*b[1],y-HG-b[2])<Math.hypot(X-W*a[1],y-HG-a[2])?b:a)[0]; act(k,performance.now()); },{signal:ac.signal});
+  addEventListener('keydown',e=>{ const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'stand'}[e.key]; if(!k) return; e.preventDefault(); if(!e.repeat) act(k,performance.now()); },{signal:ac.signal});
   requestAnimationFrame(loop);
 }
 
