@@ -2,7 +2,8 @@
 // y le dice si le toca mandar WhatsApp, subir stories, las dos cosas o nada. Lo lanza pg_cron cada 5 minutos.
 // Cada aviso es una fila de panel_docs (col 'avisos_ig', id = uuid del post en Metricool) con data:
 //   { titulo, hora: 'AAAA-MM-DDTHH:MM' (hora de Madrid), antelacion?: 15,
-//     whatsapp?: { texto, imaxe? }, stories?: { imaxes: [url], ligazon? }, nota? }
+//     whatsapp?: { texto, imaxe? }, stories?: { imaxes: [url], ligazon? }, nota?, aviso? }
+// aviso sustituye la cabecera entera (para las pruebas).
 // La función apunta avisado_para = hora. Si la hora cambia después, vuelve a avisar.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -42,7 +43,7 @@ Deno.serve(async () => {
     const toca = w && s ? "Tócache mandar o WhatsApp e subir as stories" : w ? "Tócache mandar o WhatsApp. Stories, non" : s ? "Tócache subir as stories. WhatsApp, non" : "Ti non tes que facer nada: nin WhatsApp nin stories";
     const cabeza = await tg("sendMessage", {
       chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true,
-      text: [`📣 <b>Ás ${h} sae en Instagram: ${esc(a.titulo)}</b>`, `${w || s ? "👉" : "✅"} ${toca}.`, a.nota ? esc(a.nota) : ""].filter(Boolean).join("\n\n"),
+      text: a.aviso ? esc(a.aviso) : [`📣 <b>Ás ${h} sae en Instagram: ${esc(a.titulo)}</b>`, `${w || s ? "👉" : "✅"} ${toca}.`, a.nota ? esc(a.nota) : ""].filter(Boolean).join("\n\n"),
     });
     if (!cabeza.ok) { fallos.push(`${r.id}: ${cabeza.description}`); continue; }
     // se apunta ya: si falla una imagen, no se repite todo el aviso cada 5 minutos
@@ -56,11 +57,20 @@ Deno.serve(async () => {
       await tg("sendMessage", { chat_id: chat, text: `${pie}: ${url}` });
     };
     if (w) {
-      if (w.imaxe) await foto(w.imaxe, "Imaxe para o WhatsApp");
+      // mensaje limpio, tal cual va a WhatsApp: la imagen con el texto de pie (o el texto solo) y un botón para copiarlo
       const txt = String(w.texto || "");
       const kb = txt && txt.length <= 256 ? { inline_keyboard: [[{ text: "📋 Copiar o texto", copy_text: { text: txt } }]] } : undefined;
-      const m = await tg("sendMessage", { chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true, text: `Texto para o WhatsApp (toca para copiar):\n\n<pre>${esc(txt)}</pre>`, reply_markup: kb });
-      if (!m.ok) fallos.push(`${r.id}: ${m.description}`);
+      const pieCabe = txt.length <= 1024;
+      let conPie = false;
+      if (w.imaxe) {
+        const f = await tg("sendPhoto", { chat_id: chat, photo: w.imaxe, caption: pieCabe ? txt : undefined, reply_markup: pieCabe ? kb : undefined });
+        conPie = f.ok && pieCabe;
+        if (!f.ok) { fallos.push(`${r.id}: ${f.description}`); await tg("sendMessage", { chat_id: chat, text: `Imaxe para o WhatsApp: ${w.imaxe}` }); }
+      }
+      if (txt && !conPie) {
+        const m = await tg("sendMessage", { chat_id: chat, disable_web_page_preview: true, text: txt, reply_markup: kb });
+        if (!m.ok) fallos.push(`${r.id}: ${m.description}`);
+      }
     }
     if (s) {
       const im = s.imaxes || [];
@@ -71,6 +81,5 @@ Deno.serve(async () => {
       }
     }
   }
-  const n = await tg("getChatMemberCount", { chat_id: chat });
-  return Response.json({ ok: !fallos.length, enviados, fallos, membros: n.result });
+  return Response.json({ ok: !fallos.length, enviados, fallos });
 });
