@@ -122,7 +122,7 @@ body{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
 .carnet .name{font-family:var(--display);font-size:1.75rem;font-weight:600;margin:8px 0 2px;line-height:1.1}
 .carnet .no,.carnet .muted{color:#B8B0A0}
 .carnet .tag.activo{background:#1D3320;color:#8FD3A3}.carnet .tag.pendiente{background:#3A3016;color:#E0B84F}.carnet .tag.caducado,.carnet .tag.baja{background:#3A1D1A;color:#F2968C}
-.carnet .qr{background:#F4EEDF;border-radius:12px;padding:8px;width:132px;margin-top:14px}
+.carnet .qr{background:#F4EEDF;border-radius:12px;padding:8px;width:148px;margin-top:14px}
 .carnet .qr img{width:100%;display:block}
 .carnet .pts{position:absolute;right:20px;bottom:18px;text-align:right}
 .carnet .pts b{font-family:var(--display);font-size:2.1rem;font-weight:600;display:block;line-height:1}
@@ -575,6 +575,18 @@ async function logout(){await sb.auth.signOut(); location.reload()}
 async function refreshCards(){S.cards = await rpc('my_cards')}
 
 /* ---------- Carnet ---------- */
+/* QR do carné: leva un código que cambia cada pouco, para que o comercio vexa en socio/ se está activo
+   e non valla unha captura. Sen código (sen conexión) queda o QR de sempre, que segue valendo na tenda do panel. */
+const QRC = {};
+const qrCarnet = c => { const q=QRC[c.id]; return q && Date.now()-q.t<18e4 ? `${APP_URL.replace(/[^/]*$/,'')}socio/#${q.code}` : 'QUINTA-SOCIO-'+c.member_no };
+async function refreshQr(){
+  const c=cur(); if(!c || document.hidden || !$('#qrc')) return;
+  try{ QRC[c.id]={code:await rpc('my_carnet_qr',{p_member:c.id}), t:Date.now()} }catch(e){}
+  const img=$('#qrc'); if(img && (cur()||{}).id===c.id) img.src=qrImg(qrCarnet(c),5);
+}
+setInterval(refreshQr, 6e4);
+document.addEventListener('visibilitychange', refreshQr);
+addEventListener('online', refreshQr);
 async function viewCarnet(el, c){
   const pago = (S.settings.pago||{}).texto || 'O club indicarache como facer o pagamento. En canto o recibamos, o teu carné actívase.';
   const days = c.paid_until ? Math.ceil((new Date(c.paid_until+'T23:59:59') - new Date())/864e5) : null;
@@ -588,7 +600,8 @@ async function viewCarnet(el, c){
     <div class="name">${esc(c.first_name)} ${esc(c.last_name)}</div>
     <div class="no">Nº ${c.member_no} · <span class="tag ${c.status}">${statusTxt(c.status)}</span></div>
     ${c.paid_until?`<div class="muted small" style="margin-top:4px">Válido ata o ${fmtDay(c.paid_until)}</div>`:''}
-    <div class="qr"><img src="${qrImg('QUINTA-SOCIO-'+c.member_no,5)}" alt="QR do carné"></div>
+    <div class="qr"><img id="qrc" src="${qrImg(qrCarnet(c),5)}" alt="QR do carné"></div>
+    ${c.status==='activo'?'<div class="muted small" style="margin-top:8px;max-width:60%">Nos comercios: que o escaneen coa cámara do móbil.</div>':''}
     <div class="pts"><b>${c.points}</b><span class="muted small">puntos</span></div>
   </div>
   ${c.gift_code?`<div class="banner ${[0,1].includes(new Date().getMonth())?'warn':'ok'}"><b>Este carné é un regalo para ${esc(c.first_name)}.</b> Aínda non o abriu.${c.status==='activo'?'':' Activarase cando recibamos o pagamento.'}<br><button class="mt" onclick="printGift('${c.id}')">🎁 Tarxeta regalo para imprimir</button>${[0,1].includes(new Date().getMonth())?'<br><span class="small">Recórdalle que o abra: só ten que escanear o QR da tarxeta.</span>':''}</div>`:''}
@@ -602,6 +615,7 @@ async function viewCarnet(el, c){
   </div>
   <button class="full hblong" onclick="openMasPuntos()"><span class="ico">${svg('mas')}</span>Consegue máis puntos</button>
   <p class="center"><button class="link" onclick="logout()">Pechar sesión</button> ${S.admin?'':'<button class="link" onclick="claimAdmin()">Soy administrador</button>'}</p>`;
+  refreshQr();
 }
 const goTab = t => { closeModal(); S.tab=t; render(); scrollTo(0,0); };
 function openFamilia(){
