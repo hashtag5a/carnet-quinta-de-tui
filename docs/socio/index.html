@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="gl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Comprobar carné · A Quinta de Tui Futsal</title>
+<meta name="theme-color" content="#F7F1E3">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<script src="../config.js"></script><script src="../galego.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100vh;background:linear-gradient(180deg,#FFF8E6 0%,#F7F1E3 55%,#FDE7B8 100%);color:#1E1A14;font:500 18px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:22px 18px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+header img{width:46px;height:46px;border-radius:50%}
+header b{font:600 18px Oswald,sans-serif;letter-spacing:.02em}
+.card{border-radius:26px;padding:34px 22px 28px;text-align:center;background:#fff;box-shadow:0 12px 30px -18px rgba(120,80,0,.45)}
+.card.ok{background:#17803D;color:#fff}.card.non{background:#C22A1E;color:#fff}.card.aviso{background:#FFD97A}
+.ico{width:104px;height:104px;margin:0 auto 14px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center}
+.aviso .ico{background:rgba(255,255,255,.55)}
+.ico svg{width:62px;height:62px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+h1{font:600 clamp(36px,11vw,50px)/1.08 Oswald,sans-serif;margin:0 0 8px}
+.aviso h1{font-size:clamp(28px,8vw,36px)}
+.nome{font:600 28px/1.2 Oswald,sans-serif;margin:18px 0 2px}
+p{margin:6px 0}
+.pe{margin:18px 4px 0;text-align:center}
+button{font:600 19px Oswald,sans-serif;border:0;border-radius:16px;min-height:56px;width:100%;margin-top:18px;background:#1E1A14;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.sumar{background:#F2B544;color:#1E1A14;font-size:24px;min-height:70px;box-shadow:0 4px 0 #B97F12}
+.nota{margin-top:18px;border-radius:16px;padding:16px;text-align:center;background:#FFD97A;font-size:20px}.nota.ben{background:#E0F2E9;border:2px solid #34A36B;color:#166534;font-size:24px}
+.pe.peq{font-size:16px;margin-top:12px;color:#5C5344}
+button:focus-visible{outline:3px solid #2563EB;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../escudo.jpg" alt=""><b>A QUINTA DE TUI FUTSAL</b></header>
+  <div id="app" aria-live="polite"></div>
+</main>
+<script>
+const el = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICO = {ok:'M5 12.5l4.5 4.5L19 7.5', non:'M6.5 6.5l11 11M17.5 6.5l-11 11', aviso:'M12 6v7M12 17.5v.01'};
+const tarxeta = (tipo, titulo, corpo) => `<div class="card ${tipo}"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[tipo]}"/></svg></div><h1>${titulo}</h1>${corpo}</div>`;
+const CLAVE = 'qt_comercio';   // activa este móbil para sumar puntos: gárdase ao abrir a ligazón do comercio
+const ler = () => { try { return localStorage.getItem(CLAVE) } catch (e) { return null } };
+const gardar = v => { try { v ? localStorage.setItem(CLAVE, v) : localStorage.removeItem(CLAVE) } catch (e) {} return ler() === v };
+const hora = () => new Date().toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Madrid'});
+const APUNTA = '<p>Abre a cámara do móbil e apunta ao QR do carné do socio.</p>';
+let quenda = 0;
+
+async function rpc(fn, args){
+  const res = await fetch(window.QT_CONFIG.url + '/rest/v1/rpc/' + fn, {method:'POST', cache:'no-store',
+    headers:{apikey:window.QT_CONFIG.key, 'Content-Type':'application/json'}, body:JSON.stringify(args)});
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+function senConexion(outraVez){
+  el.innerHTML = tarxeta('aviso', 'Non se puido comprobar', '<p>Revisa a conexión a internet e téntao de novo.</p>') + '<button type="button">Tentar de novo</button>';
+  el.querySelector('button').onclick = outraVez;
+}
+
+async function activar(clave){
+  const n = ++quenda;
+  el.innerHTML = '<div class="card"><p>Activando este móbil…</p></div>';
+  let c;
+  try { c = await rpc('comercio_mobil', {p_token:clave}) } catch (e) { if (n === quenda) senConexion(() => activar(clave)); return; }
+  if (n !== quenda) return;
+  if (!c){ el.innerHTML = tarxeta('aviso', 'Esta ligazón xa non vale', '<p>Pídelle ao club unha nova.</p>'); return; }
+  if (!gardar(clave)){ el.innerHTML = tarxeta('aviso', 'Non se puido activar', '<p>Este navegador non garda datos. Abre a ligazón fóra do modo privado.</p>'); return; }
+  history.replaceState(null, '', location.pathname);
+  el.innerHTML = tarxeta('ok', 'Móbil activado', `<p class="nome">${esc(c.nombre)}</p><p>Ao cobrar, escanea o QR do carné coa cámara e preme «Sumar ${esc(c.puntos)} puntos».</p>`);
+}
+
+async function comprobar(){
+  const h = location.hash.slice(1);
+  if (h.startsWith('activar=')) return activar(h.slice(8));
+  const n = ++quenda, clave = ler();
+  el.innerHTML = '<div class="card"><p>Comprobando…</p></div>';
+  let r;
+  try { r = h ? await rpc('comprobar_carnet', {p_code:h, p_token:clave}) : clave ? await rpc('comercio_mobil', {p_token:clave}) : null }
+  catch (e) { if (n === quenda) senConexion(comprobar); return; }
+  if (n !== quenda) return;
+  if (!h){ el.innerHTML = tarxeta('aviso', 'Escanea un carné', APUNTA + (r ? `<p><b>Móbil activado: ${esc(r.nombre)}</b></p>` : '')); return; }
+  if (!r){ el.innerHTML = tarxeta('aviso', 'Este código xa non vale', '<p>Pode ser unha captura de pantalla ou un código antigo.</p><p><b>Pídelle que abra o carné no seu móbil e escanéao outra vez.</b></p>'); return; }
+  const quen = `<p class="nome">${esc(r.nombre)}</p><p>Socio nº ${esc(r.numero)}</p>`;
+  if (!r.activo){ el.innerHTML = tarxeta('non', 'Carné non activo', quen) + `<p class="pe">Comprobado ás ${hora()}. Este carné non dá dereito ao desconto.</p>`; return; }
+  const c = r.comercio;
+  el.innerHTML = tarxeta('ok', 'Carné activo', quen + (r.hasta ? `<p>Válido ata o ${esc(glDataLonga(r.hasta))}</p>` : ''))
+    + `<p class="pe">Comprobado ás ${hora()}. Aplícalle o teu desconto.</p><div id="puntos"></div>`;
+  const pt = document.getElementById('puntos');
+  if (!c) pt.innerHTML = `<p class="pe peq">${clave ? 'Este móbil xa non está activado para sumar puntos. Pídelle ao club a ligazón nova.' : 'Tes un comercio amigo da Quinta? Abre neste móbil a ligazón que che deu o club e poderás sumarlle puntos.'}</p>`;
+  else if (c.sumado) pt.innerHTML = nota('Hoxe xa sumou os puntos de compra aquí.', c);
+  else {
+    pt.innerHTML = `<button type="button" class="sumar">Sumar ${esc(c.puntos)} puntos</button><p class="pe peq">Só se comprou algo. Unha vez ao día · ${esc(c.nombre)}</p>`;
+    pt.querySelector('button').onclick = () => sumar(h, clave, c, r, pt);
+  }
+}
+const nota = (t, c, ben) => `<div class="nota${ben ? ' ben' : ''}"><b>${t}</b></div><p class="pe peq">${esc(c.nombre)}</p>`;
+
+async function sumar(code, clave, c, r, pt){
+  const b = pt.querySelector('button'); b.disabled = true; b.textContent = 'Sumando…';
+  let x;
+  try { x = await rpc('comercio_sumar', {p_code:code, p_token:clave}) }
+  catch (e) { b.disabled = false; b.textContent = 'Non se puido. Tentar de novo'; return; }
+  pt.innerHTML = x.ok ? nota(`+${esc(x.puntos)} puntos para ${esc(r.nombre)}`, c, true)
+    : nota({hoxe:'Hoxe xa sumou os puntos de compra aquí.', codigo:'O código caducou. Escanea outra vez o carné.',
+        inactivo:'Este carné non está activo.', comercio:'Este móbil xa non está activado. Pídelle ao club a ligazón nova.'}[x.motivo] || 'Non se puido sumar.', c);
+}
+addEventListener('hashchange', comprobar);
+comprobar();
+</script>
+</body>
+</html>

@@ -122,7 +122,7 @@ body{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
 .carnet .name{font-family:var(--display);font-size:1.75rem;font-weight:600;margin:8px 0 2px;line-height:1.1}
 .carnet .no,.carnet .muted{color:#B8B0A0}
 .carnet .tag.activo{background:#1D3320;color:#8FD3A3}.carnet .tag.pendiente{background:#3A3016;color:#E0B84F}.carnet .tag.caducado,.carnet .tag.baja{background:#3A1D1A;color:#F2968C}
-.carnet .qr{background:#F4EEDF;border-radius:12px;padding:8px;width:132px;margin-top:14px}
+.carnet .qr{background:#F4EEDF;border-radius:12px;padding:8px;width:148px;margin-top:14px}
 .carnet .qr img{width:100%;display:block}
 .carnet .pts{position:absolute;right:20px;bottom:18px;text-align:right}
 .carnet .pts b{font-family:var(--display);font-size:2.1rem;font-weight:600;display:block;line-height:1}
@@ -575,6 +575,19 @@ async function logout(){await sb.auth.signOut(); location.reload()}
 async function refreshCards(){S.cards = await rpc('my_cards')}
 
 /* ---------- Carnet ---------- */
+/* QR do carné: leva un código que cambia cada pouco, para que o comercio vexa en socio/ se está activo
+   e non valla unha captura. Sen código (sen conexión) queda o QR de sempre, que segue valendo na tenda do panel. */
+const QRC = {};
+const qrCarnet = c => { const q=QRC[c.id]; return q && Date.now()-q.t<18e4 ? `${APP_URL.replace(/[^/]*$/,'')}socio/#${q.code}` : 'QUINTA-SOCIO-'+c.member_no };
+async function refreshQr(){
+  const c=cur(); if(!c || document.hidden || !$('#qrc')) return;
+  try{ QRC[c.id]={code:await rpc('my_carnet_qr',{p_member:c.id}), t:Date.now()} }catch(e){}
+  try{ await refreshCards(); const p=$('#ptsc'); if(p && (cur()||{}).id===c.id) p.textContent=cur().points }catch(e){}   // puntos que acaba de sumar o comercio
+  const img=$('#qrc'); if(img && (cur()||{}).id===c.id) img.src=qrImg(qrCarnet(c),5);
+}
+setInterval(refreshQr, 6e4);
+document.addEventListener('visibilitychange', refreshQr);
+addEventListener('online', refreshQr);
 async function viewCarnet(el, c){
   const pago = (S.settings.pago||{}).texto || 'O club indicarache como facer o pagamento. En canto o recibamos, o teu carné actívase.';
   const days = c.paid_until ? Math.ceil((new Date(c.paid_until+'T23:59:59') - new Date())/864e5) : null;
@@ -588,8 +601,9 @@ async function viewCarnet(el, c){
     <div class="name">${esc(c.first_name)} ${esc(c.last_name)}</div>
     <div class="no">Nº ${c.member_no} · <span class="tag ${c.status}">${statusTxt(c.status)}</span></div>
     ${c.paid_until?`<div class="muted small" style="margin-top:4px">Válido ata o ${fmtDay(c.paid_until)}</div>`:''}
-    <div class="qr"><img src="${qrImg('QUINTA-SOCIO-'+c.member_no,5)}" alt="QR do carné"></div>
-    <div class="pts"><b>${c.points}</b><span class="muted small">puntos</span></div>
+    <div class="qr"><img id="qrc" src="${qrImg(qrCarnet(c),5)}" alt="QR do carné"></div>
+    ${c.status==='activo'?'<div class="muted small" style="margin-top:8px;max-width:60%">Nos comercios: que o escaneen coa cámara do móbil.</div>':''}
+    <div class="pts"><b id="ptsc">${c.points}</b><span class="muted small">puntos</span></div>
   </div>
   ${c.gift_code?`<div class="banner ${[0,1].includes(new Date().getMonth())?'warn':'ok'}"><b>Este carné é un regalo para ${esc(c.first_name)}.</b> Aínda non o abriu.${c.status==='activo'?'':' Activarase cando recibamos o pagamento.'}<br><button class="mt" onclick="printGift('${c.id}')">🎁 Tarxeta regalo para imprimir</button>${[0,1].includes(new Date().getMonth())?'<br><span class="small">Recórdalle que o abra: só ten que escanear o QR da tarxeta.</span>':''}</div>`:''}
   ${c.shareable?`<button class="sec full" style="margin-bottom:12px" onclick="shareCard('${c.id}')">${svg('familia')}Pasar este carné ao móbil de ${esc(c.first_name)}</button>${c.transfer_code?'<p class="muted small center" style="margin-top:-6px">Ligazón preparada: aínda non a abriu.</p>':''}`:''}
@@ -602,6 +616,7 @@ async function viewCarnet(el, c){
   </div>
   <button class="full hblong" onclick="openMasPuntos()"><span class="ico">${svg('mas')}</span>Consegue máis puntos</button>
   <p class="center"><button class="link" onclick="logout()">Pechar sesión</button> ${S.admin?'':'<button class="link" onclick="claimAdmin()">Soy administrador</button>'}</p>`;
+  refreshQr();
 }
 const goTab = t => { closeModal(); S.tab=t; render(); scrollTo(0,0); };
 function openFamilia(){
@@ -1638,13 +1653,14 @@ async function aComercios(b){
   const list=await rpc('admin_merchants');
   b.innerHTML=`<div class="box"><p class="small">Os comercios apúntanse sós desde <b>${esc(APP_URL)}#comercio</b>. Aquí apróbalos e imprímeslles os seus dous QR:</p>
    <ul class="list small"><li><div class="grow"><b>QR de entrada</b> (${(S.settings.puntos||{}).comercio_entrada||10} puntos): á vista, no escaparate ou na porta. Serve tamén para xogos e buscas do tesouro.</div></li>
-   <li><div class="grow"><b>QR de venda</b> (${(S.settings.puntos||{}).comercio_venta||25} puntos): detrás do mostrador; o comercio ensínao só ao cobrar. Se se filtra, preme «Novo QR de venda» e o vello deixa de valer.</div></li></ul>
+   <li><div class="grow"><b>QR de venda</b> (${(S.settings.puntos||{}).comercio_venta||25} puntos): detrás do mostrador; o comercio ensínao só ao cobrar. Se se filtra, preme «Novo QR de venda» e o vello deixa de valer.</div></li>
+   <li><div class="grow"><b>Móbil do comercio</b>: en vez do QR de venda, o comercio pode escanear o carné do socio e sumarlle el os ${(S.settings.puntos||{}).comercio_venta||25} puntos. Actívase unha vez en cada móbil.</div></li></ul>
    ${list.some(m=>m.approved&&m.active)?'<button class="mt" onclick="printAllMerchQR()">Imprimir os QR de todos os comercios</button>':''}</div>
    <div class="box"><ul class="list">${list.map(m=>`<li><div class="grow"><b>${esc(m.name)}</b> ${m.approved?(m.active?'<span class="tag activo">ACTIVO</span>':'<span class="tag baja">PAUSADO</span>'):'<span class="tag pendiente">POR APROBAR</span>'}
      <div class="small">${esc(gl(m.discount))}</div><div class="muted small">${[m.category,m.address,m.web,m.contact_name,m.contact_email,m.phone].filter(Boolean).map(esc).join(' · ')}</div>
      <div class="muted small">Últimos 30 días: ${m.visitas_30d} visitas e ${m.ventas_30d||0} compras de socios</div>
      <label class="small">Logo (ligazón á imaxe)</label><div class="row"><input id="lg${m.id}" value="${esc(m.logo_url||'')}" placeholder="https://…"><button class="sec" style="flex:0" onclick="saveLogo(${m.id})">OK</button></div></div>
-     <div style="display:flex;flex-direction:column;gap:4px;flex:none">${m.approved?`<button onclick="printMerchQR(${m.id},'c')">QR entrada</button><button onclick="printMerchQR(${m.id},'v')">QR venda</button><button class="sec" onclick="newSaleCode(${m.id})">Novo QR de venda</button><button class="sec" onclick="merchSet(${m.id},{active:${!m.active}})">${m.active?'Pausar':'Reactivar'}</button>`:`<button onclick="merchSet(${m.id},{approved:true})">Aprobar</button><button class="sec" onclick="merchDel(${m.id})">Rexeitar</button>`}</div></li>`).join('')||'<li class="muted">Sen comercios</li>'}</ul></div>
+     <div style="display:flex;flex-direction:column;gap:4px;flex:none">${m.approved?`<button onclick="printMerchQR(${m.id},'c')">QR entrada</button><button onclick="printMerchQR(${m.id},'v')">QR venda</button><button onclick="merchMobil(${m.id})">Móbil do comercio</button><button class="sec" onclick="newSaleCode(${m.id})">Novo QR de venda</button><button class="sec" onclick="merchSet(${m.id},{active:${!m.active}})">${m.active?'Pausar':'Reactivar'}</button>`:`<button onclick="merchSet(${m.id},{approved:true})">Aprobar</button><button class="sec" onclick="merchDel(${m.id})">Rexeitar</button>`}</div></li>`).join('')||'<li class="muted">Sen comercios</li>'}</ul></div>
    <div class="box"><h3>Engadir comercio a man</h3><p class="muted small">Para os 9 que xa tedes: cubre o formulario de alta e apróbao aquí.</p><a href="#comercio" onclick="setTimeout(boot)"><button class="sec">Abrir formulario</button></a></div>`;
 }
 function merchQRPage(m,k){const P=S.settings.puntos||{};
@@ -1654,6 +1670,23 @@ async function printMerchQR(id,k){const list=await rpc('admin_merchants');const 
 async function printAllMerchQR(){const list=(await rpc('admin_merchants')).filter(m=>m.approved&&m.active); printPages(list.flatMap(m=>[merchQRPage(m,'c'),merchQRPage(m,'v')]))}
 function newSaleCode(id){modal(`<h3>Novo QR de venda?</h3><p>O QR de venda impreso deste comercio deixará de valer. Terás que imprimir o novo e darllo.</p><div class="row"><button class="sec" onclick="closeModal()">Cancelar</button><button id="nsc">Cambiar</button></div>`);
   $('#nsc').onclick=()=>guard(async()=>{await rpc('admin_new_sale_code',{p_id:id});closeModal();toast('QR de venda cambiado');printMerchQR(id,'v');aComercios($('#adm'))})}
+/* Ligazón que activa os móbiles do comercio para sumar puntos ao escanear un carné (socio/#activar=…) */
+async function merchMobil(id){guard(async()=>{
+  const m=(await rpc('admin_merchants')).find(x=>x.id===id); if(!m) return;
+  const url=`${APP_URL.replace(/[^/]*$/,'')}socio/#activar=${m.mobil_code}`, pts=(S.settings.puntos||{}).comercio_venta||25;
+  const txt=`Abre esta ligazón no móbil co que cobras en ${m.name}:\n${url}\n\nSó hai que facelo unha vez. Despois, cando che ensinen o carné da Quinta, escanea o seu QR coa cámara: verás se está activo e poderás sumarlle ${pts} puntos pola compra.\n\nNon a compartas con ninguén de fóra do comercio.`;
+  closeModal();
+  modal(`<h2>Móbil do comercio</h2><p><b>${esc(m.name)}</b></p><p class="small">Que escaneen este QR coa cámara do móbil co que cobran, ou mándalles a ligazón. Vale para varios móbiles.</p>
+   <div class="center"><img src="${qrImg(url,6)}" alt="QR para activar o móbil do comercio" style="width:210px;background:#fff;border-radius:12px;padding:6px"></div>
+   <button class="full mt" id="mmw">Mandar por WhatsApp</button><button class="sec full mt" id="mmc">Copiar a ligazón</button>
+   <button class="sec full mt" id="mmn">Anular e crear unha nova</button><p class="muted small">Se se perde un móbil ou se filtra a ligazón: anúlaa e todos os móbiles deste comercio terán que activarse outra vez.</p>
+   <button class="link full mt" onclick="closeModal()">Pechar</button>`);
+  $('#mmw').onclick=()=>openWa(m.phone,txt);
+  $('#mmc').onclick=()=>guard(async()=>{await navigator.clipboard.writeText(url);toast('Ligazón copiada')});
+  $('#mmn').onclick=()=>{closeModal();
+    modal(`<h3>Anular a ligazón?</h3><p>Todos os móbiles de ${esc(m.name)} deixarán de sumar puntos ata que abran a ligazón nova.</p><div class="row"><button class="sec" onclick="merchMobil(${id})">Cancelar</button><button id="mmk">Anular</button></div>`);
+    $('#mmk').onclick=()=>guard(async()=>{await rpc('admin_new_mobil_code',{p_id:id});toast('Ligazón nova creada');merchMobil(id)})};
+})}
 function merchSet(id,patch){guard(async()=>{const {error}=await sb.from('merchants').update(patch).eq('id',id);if(error)throw error;aComercios($('#adm'))})}
 function merchDel(id){guard(async()=>{const {error}=await sb.from('merchants').delete().eq('id',id);if(error)throw error;aComercios($('#adm'))})}
 function saveLogo(id){merchSet(id,{logo_url:$('#lg'+id).value.trim()||null})}
