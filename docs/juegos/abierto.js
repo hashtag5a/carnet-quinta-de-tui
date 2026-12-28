@@ -6,7 +6,7 @@
 'use strict';
 const OPEN_MAX = 2;
 const OPEN = {on:false, game:null, reto:null, mem:{}};
-const CARNET_URL = 'https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b17e1f0033ec344425020';
+const CARNET_URL = 'https://app.cluber.es/clubs/64a6e5bad24f26c9d03649eaa142aeed9c0910b6/campaigns/6b32bef658b4d771634714';
 /* Textos públicos en gallego normativo.
    n: nombre · h: gancho sin reto · u: unidad (una, varias) · max: tope de la marca · di: frase del reto por WhatsApp · ico: icono */
 const RETOS = {
