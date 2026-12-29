@@ -2501,7 +2501,7 @@ function sinFondo(im){
 const fondoCache = new Map();
 function fondoImg(url){
   if (!url) return Promise.resolve(null);
-  if (!fondoCache.has(url)) fondoCache.set(url, new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = url; }));
+  if (!fondoCache.has(url)) fondoCache.set(url, new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => { fondoCache.delete(url); ok(null); }; im.src = url; }));
   return fondoCache.get(url);
 }
 async function cargarFondo(){
@@ -2515,8 +2515,12 @@ const MARCA_V = "1";
 async function fondoDe(f, url){
   if (!f) return null;
   const [img, ms, mp, mc] = await Promise.all([fondoImg(url)].concat(f.marca ? ["story","post","cuadrado"].map(n => fondoImg("fondos/marca-" + n + ".png?v=" + MARCA_V)) : []));
-  return {img, dim: f.dim, vineta: f.vineta !== false, video: f.video || null, marca: f.marca ? {story:ms, post:mp, cuadrado:mc} : null};
+  // Si el fondo no carga se avisa: sin esto el cartel salía en negro sin decir nada.
+  const falla = !img || (f.marca && !(ms && mp && mc));
+  return {img, falla, nombre: f.nombre, dim: f.dim, vineta: f.vineta !== false, video: f.video || null, marca: f.marca ? {story:ms, post:mp, cuadrado:mc} : null};
 }
+function avisoFondo(){ return "El fondo «" + fondoActual.nombre + "» no se ha podido cargar. Elige otro o vuelve a intentarlo."; }
+function fondoFalla(){ if (!fondoActual || !fondoActual.falla) return false; toast(avisoFondo()); return true; }
 // Vídeo con el fondo en movimiento: el cartel se pinta una vez como capa transparente y encima de cada
 // fotograma del vídeo de fondo. Se graba en tiempo real con MediaRecorder (MP4 si el navegador puede).
 function tipoVideo(){
@@ -2615,6 +2619,7 @@ function viewAuto(){
           h("select", {"aria-label":"Fondo del cartel", onchange:(ev) => { ui.fondo = ev.target.value; try { localStorage.setItem("aq-fondo", ui.fondo); } catch {} put("config", "fondo_finde", {...(S.config.fondo_finde || {}), [ui.weekend]: ui.fondo}); }},
             h("option", {value:"", selected: !ui.fondo}, "Estándar (negro)"),
             Object.entries(S.fondos || {}).sort((a,b) => (a[1].orden || 0) - (b[1].orden || 0)).map(([id, f]) => h("option", {value:id, selected: ui.fondo === id}, f.nombre))),
+          h("div", {id:"fondo-aviso", class:"banner", role:"alert", hidden:true, style:"margin:10px 0 0"}),
           h("h3", null, "Formato"),
           h("div", {class:"checks"},
             h("label", {class:"check"}, h("input", {type:"radio", name:"fmt", checked: ui.formato === "story", onchange:() => { ui.formato = "story"; render(); }}), "Story 9:16 · todos los partidos"),
@@ -2646,6 +2651,7 @@ function viewAuto(){
     Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]).then(() => {
       const pintar = c2 => { if (esPost){ const pg = pages[ui.pagina]; if (pg) drawPost(c2, pageHeader(pg), {matches: pg.matches}, altoPost); } else drawStory(c2, hd, data); };
       pintar(cv);
+      const av = document.getElementById("fondo-aviso"); if (av){ const mal = !!(fondoActual && fondoActual.falla); av.hidden = !mal; av.textContent = mal ? avisoFondo() : ""; }
       if (fondoActual && fondoActual.video) animarVista(cv, pintar);
     });
   }
@@ -2660,6 +2666,7 @@ function viewAuto(){
     const cv = document.getElementById("poster"); if (!cv) return;
     if (!dl){ toast("Las descargas no están disponibles en esta vista."); return; }
     await Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]);
+    if (fondoFalla()) return;
     if (await guardar(await blobDe(cv), nombre(ui.pagina))) toast("Imagen descargada.");
   }
   // Los móviles solo dejan bajar un archivo por pulsación: las imágenes van todas juntas.
@@ -2671,6 +2678,7 @@ function viewAuto(){
     if (!dl){ toast("Las descargas no están disponibles en esta vista."); return; }
     let i = ui.dlNext || 0; if (i >= pages.length) i = 0;
     await Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]);
+    if (fondoFalla()) return;
     const cv = document.createElement("canvas"); drawPost(cv, pageHeader(pages[i]), {matches: pages[i].matches}, altoPost);
     if (await guardar(await blobDe(cv), nombre(i))){ ui.dlNext = i + 1; ui.pagina = i; toast("Imagen " + (i + 1) + " de " + pages.length + " guardada."); render(); }
   }
@@ -2678,6 +2686,7 @@ function viewAuto(){
     if (!dl){ toast("Las descargas no están disponibles en esta vista."); return; }
     const b = document.getElementById("vid-btn"); if (b && b.disabled) return;
     await Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]);
+    if (fondoFalla()) return;
     if (!fondoActual || !fondoActual.video) return;
     const hd = ui.header[hk] ?? data.defHeader, pg = pages[ui.pagina];
     const pintar = cv => esPost ? drawPost(cv, pageHeader(pg), {matches: pg.matches}, altoPost) : drawStory(cv, hd, data);
@@ -2691,6 +2700,7 @@ function viewAuto(){
   // Ordenador: un ZIP con todas.
   async function downloadAll(){
     await Promise.all([fontsReady, cargarEscudos(data), cargarFondo()]);
+    if (fondoFalla()) return;
     const cv = document.createElement("canvas"), files = [];
     for (let i = 0; i < pages.length; i++){
       drawPost(cv, pageHeader(pages[i]), {matches: pages[i].matches}, altoPost);
@@ -3234,6 +3244,7 @@ function convAnadir(e){
 async function convImagen(e){
   const f = e.fondo; const url = f && (f.urlPost || f.url);
   fondoActual = await fondoDe(f, url);
+  if (fondoFalla()) return;
   await fontsReady;
   const cv = document.createElement("canvas"); drawConvocatoria(cv, e);
   const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.9));
