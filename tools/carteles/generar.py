@@ -69,31 +69,43 @@ def archivo(p):
 
 
 def limpiar_escudo(ruta):
-    """Escudos de Futgal: quita el fondo blanco que toca los bordes y los agranda a 400 px."""
+    """Escudos de Futgal: los agranda a 400 px y quita el fondo blanco que toca los bordes.
+
+    Se agranda antes de recortar para que el borde salga suave, y se tiran las motas
+    sueltas que deja la compresión del JPG.
+    """
     try:
-        from PIL import Image
+        from PIL import Image, ImageChops, ImageDraw, ImageFilter
         im = Image.open(ruta).convert('RGBA')
+        f = max(1, 400 / max(im.size))
+        im = im.resize((round(im.size[0] * f), round(im.size[1] * f)), Image.LANCZOS)
         w, h = im.size
-        px = im.load()
-        blanco = lambda c: c[3] > 0 and c[0] > 232 and c[1] > 232 and c[2] > 232
-        pila = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
-        visto = set()
-        while pila:
-            x, y = pila.pop()
-            if (x, y) in visto or not (0 <= x < w and 0 <= y < h):
-                continue
-            visto.add((x, y))
-            if not blanco(px[x, y]):
-                continue
-            px[x, y] = (255, 255, 255, 0)
-            pila += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-        caja = im.getbbox()
-        if caja:
-            im = im.crop(caja)
-        lado = max(im.size)
-        if lado < 400:
-            f = 400 / lado
-            im = im.resize((round(im.size[0] * f), round(im.size[1] * f)), Image.LANCZOS)
+        r, g, b, alfa = im.split()
+        # 255 = casi blanco (o ya transparente); con un marco para que el relleno rodee el escudo
+        claro = ImageChops.darker(ImageChops.darker(r, g), b).point(lambda v: 255 if v > 232 else 0)
+        claro = ImageChops.lighter(claro, alfa.point(lambda v: 0 if v else 255))
+        zona = Image.new('L', (w + 2, h + 2), 255)
+        zona.paste(claro, (1, 1))
+        ImageDraw.floodfill(zona, (0, 0), 128)
+        dentro = zona.point(lambda v: 0 if v == 128 else 255)
+        # motas: trozos sueltos de menos del 1 % del trozo mayor
+        resto, trozos = dentro.copy(), []
+        while resto.getbbox():
+            x0, y0, x1, _ = resto.getbbox()
+            x = next(x for x in range(x0, x1) if resto.getpixel((x, y0)))
+            ImageDraw.floodfill(resto, (x, y0), 77)
+            trozo = resto.point(lambda v: 255 if v == 77 else 0)
+            trozos.append((trozo.histogram()[255], trozo))
+            resto = resto.point(lambda v: 0 if v == 77 else v)
+        if trozos:
+            mayor = max(n for n, _ in trozos)
+            mascara = Image.new('L', dentro.size, 0)
+            for n, trozo in trozos:
+                if n >= mayor * 0.01:
+                    mascara = ImageChops.lighter(mascara, trozo)
+            mascara = mascara.filter(ImageFilter.GaussianBlur(1.2)).crop((1, 1, w + 1, h + 1))
+            im.putalpha(ImageChops.darker(alfa, mascara))
+            im = im.crop(im.getbbox())
         im.save(ruta, 'PNG')
     except Exception:
         pass
