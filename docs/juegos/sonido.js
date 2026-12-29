@@ -63,7 +63,12 @@ function sound(){
     chapas:{bpm:104, vol:1, bar(i,t){ if(i%2) return; i/=2; const CH=[[48,64,67,72],[43,62,67,71],[45,64,69,72],[41,65,69,72]], PAT=[0,2,1,3,2,1,3,2], c=CH[Math.floor(i/8)%4], k=i%8, v=Math.floor(i/32)%2;
       if(k===0||k===3||k===6) tone(hz(c[0]-(k===6?0:12)),t,.5,.46,'triangle',music);
       if(!(v===0&&(k===5||k===7))){ const n=hz(c[1+PAT[k]%3]+(PAT[k]===3?12:0)); tone(n,t,.26,.32,'sine',music); tone(n*4,t,.05,.08,'sine',music); }
-      hiss(t,k%2?.10:.05,.05,7000,1,'highpass',music); }}
+      hiss(t,k%2?.10:.05,.05,7000,1,'highpass',music); }},
+    // Corre: carreira alegre, bombo a galope e melodía que sobe
+    corre:{bpm:144, vol:.8, bar(i,t){ const s=i%16, b=Math.floor(i/16), B=b%8>=4, c=[[48,64,67,72],[43,62,67,71],[45,60,64,69],[41,60,65,69]][b%4];
+      if(s%4===0) M.kick(t,.6); if(s===4||s===12){ M.clap(t,.2); M.snare(t,.14); } if(s%2===0) M.hat(t,s%4===2?.12:.05); else if(b%4===3&&s>8) M.snare(t,.07);
+      if(s%2===0) tone(hz(c[0]-(s%4?0:12)),t,.36,.15,'triangle',music); if([2,6,10,14].includes(s)) c.slice(1).forEach(n=>tone(hz(n),t,.055,.1,'square',music));
+      const L=(B?[[0,79],[3,79],[6,81],[8,83],[12,84],[16,83],[19,81],[22,79],[24,74],[32,76],[35,76],[38,79],[40,81],[44,84],[48,81],[51,79],[54,77],[56,81],[60,83]]:[[0,72],[4,76],[6,79],[8,76],[16,74],[20,79],[24,71],[32,72],[36,76],[38,81],[40,76],[48,77],[52,81],[56,79],[60,74]]).find(x=>x[0]===i%64); if(L) tone(hz(L[1]),t,B?.13:.1,.16,'square',music); }}
   };
   let track=TRACKS.chapas;
   const tick=()=>{ if(ac.state!=='running') return; if(nextT<ac.currentTime) nextT=ac.currentTime+.05; while(nextT<ac.currentTime+.35){ track.bar(beat++,nextT); nextT+=15/track.bpm; } };
