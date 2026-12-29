@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
 """Genera los carteles del fin de semana de A Quinta para redes.
 
-Lee los partidos que el bot de Futgal dejó en el panel (Supabase carnet-quinta-de-tui) y los
-escudos y fondos del generador A Quinta Calendarios, y dibuja con el mismo motor que la app:
+Lee los partidos y escudos que los bots de Futgal dejaron en el panel (Supabase carnet-quinta-de-tui)
+y los fondos de docs/panel/fondos, y dibuja con el mismo motor que la app. No usa ningún otro proyecto:
   - Feed 4:5 (1080x1350), 3 partidos por imagen
   - Story 9:16 (1080x1920), 3 partidos por imagen
   - Story 9:16 con todos los partidos
 
 Uso:
-  python3 tools/carteles/generar.py --panel panel.json --escudos escudos.json \
-      [--fondo fondo.json] [--finde 2026-11-14] [--salida carteles]
+  python3 tools/carteles/generar.py --panel panel.json --escudos-panel escudos_panel.json \
+      [--fondo navidad-juvenil] [--finde 2026-11-14] [--salida carteles]
 
 panel.json   lista [{col, id, data}] de panel_docs (cols partidos, equipos, pabellones)
-escudos.json lista de filas de la tabla crests (name, aliases, logo_path, is_own, short_name)
---escudos-panel (opcional) filas [{id, data}] de panel_docs col «escudos» (los baja el bot futgal-escudos)
-fondo.json   (opcional) una fila de la tabla backgrounds (name, image_path, image_feed_path, dim)
+escudos_panel.json filas [{id, data}] de panel_docs col «escudos» (los baja el bot futgal-escudos)
+--fondo      (opcional) nombre de una imagen de docs/panel/fondos, sin .jpg; --dim cuánto se oscurece (0 a 1)
 --finde      el sábado del fin de semana (por defecto, el próximo; si hoy es sáb/dom, este)
 Necesita: playwright de Python con Chromium.
 """
 import argparse, base64, re, datetime as dt, functools, http.server, json, os, shutil, sys, threading, urllib.parse, urllib.request, zipfile
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-STORAGE = 'https://uqgbbclcryvyzhqxdkqb.supabase.co/storage/v1/object/public/team-logos/'   # app A Quinta Calendarios
+FONDOS = os.path.join(AQUI, '..', '..', 'docs', 'panel', 'fondos')
 STORAGE_PANEL = 'https://lctgskyabnkowrlgolhv.supabase.co/storage/v1/object/public/escudos/'  # bot futgal-escudos
 
 
@@ -107,12 +106,11 @@ def descargar(paths, carpeta):
         dest = os.path.join(carpeta, archivo(p))
         if os.path.exists(dest):
             continue
-        url = STORAGE_PANEL + urllib.parse.quote(p[6:]) if p.startswith('panel:') else STORAGE + urllib.parse.quote(p)
+        url = STORAGE_PANEL + urllib.parse.quote(p)
         try:
             with urllib.request.urlopen(url, timeout=30) as r:
                 open(dest, 'wb').write(r.read())
-            if p.startswith('panel:'):
-                limpiar_escudo(dest)
+            limpiar_escudo(dest)
         except Exception as ex:  # el cartel sale igual, con iniciales
             fallos.append(f'{p}: {ex}')
     return fallos
@@ -121,9 +119,10 @@ def descargar(paths, carpeta):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--panel', required=True)
-    ap.add_argument('--escudos', required=True)
-    ap.add_argument('--escudos-panel')
+    ap.add_argument('--escudos', help=argparse.SUPPRESS)  # app antigua: se acepta y se ignora
+    ap.add_argument('--escudos-panel', required=True)
     ap.add_argument('--fondo')
+    ap.add_argument('--dim', type=float, default=0.3)
     ap.add_argument('--finde')
     ap.add_argument('--salida', default='carteles')
     a = ap.parse_args()
@@ -131,19 +130,18 @@ def main():
     hoy = dt.date.today()
     sabado = dt.date.fromisoformat(a.finde) if a.finde else proximo_sabado(hoy)
     panel = json.load(open(a.panel, encoding='utf-8'))
-    crests = json.load(open(a.escudos, encoding='utf-8')) or []
-    if a.escudos_panel:  # los del bot van detrás: si un club está en los dos, manda el de la app
-        for r in json.load(open(a.escudos_panel, encoding='utf-8')) or []:
-            d = r.get('data', r)
-            if d.get('path'):
-                crests.append({'name': d.get('nombre') or d.get('nombreFutgal') or '', 'aliases': [x for x in [d.get('nombreFutgal')] if x],
-                               'logo_path': 'panel:' + d['path'], 'is_own': bool(d.get('propio')), 'short_name': None})
-        propios = [c for c in crests if c.get('is_own')]
-        for c in propios[1:]:
-            c['is_own'] = False  # el primero (el de la app) es el escudo de A Quinta
-    fondo = json.load(open(a.fondo, encoding='utf-8')) if a.fondo else None
-    if isinstance(fondo, list):
-        fondo = fondo[0] if fondo else None
+    crests = []
+    for r in json.load(open(a.escudos_panel, encoding='utf-8')) or []:
+        d = r.get('data', r)
+        if d.get('path'):
+            crests.append({'name': d.get('nombre') or d.get('nombreFutgal') or '', 'aliases': [x for x in [d.get('nombreFutgal')] if x],
+                           'logo_path': d['path'], 'is_own': bool(d.get('propio')), 'short_name': None})
+    fondo = None
+    if a.fondo:
+        img = os.path.join(FONDOS, a.fondo + '.jpg')
+        if not os.path.exists(img):
+            ap.error(f'no existe el fondo {a.fondo} en docs/panel/fondos')
+        fondo = {'name': a.fondo, 'image_path': 'fondo-' + a.fondo + '.jpg', 'image_feed_path': None, 'dim': a.dim}
 
     matches, teams, fuera = a_partidos(panel, sabado)
     informe = {'finde': sabado.isoformat(), 'partidos': len(matches), 'sin_confirmar_en_panel': sum(m['estado'] != 'confirmado' for m in matches),
@@ -154,11 +152,13 @@ def main():
         return 2
 
     esc_dir = os.path.join(AQUI, 'escudos')
-    paths = [c.get('logo_path') for c in crests] + ([fondo.get('image_path'), fondo.get('image_feed_path')] if fondo else [])
+    paths = [c.get('logo_path') for c in crests]
     informe['avisos'] += [f'No se pudo descargar {x}' for x in descargar(paths, esc_dir)]
+    if fondo:
+        shutil.copy(img, os.path.join(esc_dir, archivo(fondo['image_path'])))
     crests = [c for c in crests if c.get('logo_path') and os.path.exists(os.path.join(esc_dir, archivo(c['logo_path'])))]
     datos = {'matches': matches, 'teams': teams, 'crests': crests,
-             'background': ({'name': fondo.get('name'), 'image_path': fondo.get('image_path'), 'image_feed_path': fondo.get('image_feed_path'), 'dim': fondo.get('dim', 0.5)} if fondo else None)}
+             'background': fondo}
 
     salida = os.path.abspath(a.salida)
     os.makedirs(salida, exist_ok=True)
@@ -171,7 +171,8 @@ def main():
 
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        chrome = os.environ.get('CHROME_BIN') or '/opt/pw-browsers/chromium'  # el preinstalado en la nube
+        b = p.chromium.launch(executable_path=chrome if os.path.exists(chrome) else None)
         pg = b.new_page()
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
