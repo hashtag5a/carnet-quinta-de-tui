@@ -10,7 +10,7 @@
 // Non pide JWT porque Telegram non o manda; sen a cabeceira secreta só se pode disparar a revisión, que non repite nada.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const MOSTRAS = "https://raw.githubusercontent.com/hashtag5a/carnet-quinta-de-tui/__SHA__/tools/carteles/mostras/";
+const MOSTRAS = "https://raw.githubusercontent.com/hashtag5a/carnet-quinta-de-tui/4c68dfed440f28b0846cec474d49e49dee95b468/tools/carteles/mostras/";
 const SEMPRE: [string, string][] = [["tui-aloia", "Monte Aloia"], ["tui-catedral", "Catedral"], ["tui-puente", "Ponte"], ["tui-casco", "Casco vello"],
   ["futsal-pista", "Pista"], ["futsal-porteria", "Portería"], ["futsal-pizarra", "Encerado"], ["futsal-balon", "Balón"], ["patrocinadores", "Patrocinadores"]];
 const TEMPADA: Record<string, [string, string][]> = {
