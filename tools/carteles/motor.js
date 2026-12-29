@@ -1,4 +1,4 @@
-// Motor de carteles de A Quinta (copiado del generador A Quinta Calendarios, src/posters). No editar a mano.
+// Motor de carteles de A Quinta (copiado del generador A Quinta Calendarios, src/posters). Único cambio propio: «safe».
 
 // src/posters/draw.js
 var COL = { bg: "#0c0c0c", white: "#ffffff", slate: "#4E5A6B", rule: "#6E7C90", rule2: "rgba(110,124,144,0.45)", muted: "#8C98A8", soft: "#C3CBD6", gold: "#C9B37E" };
@@ -490,10 +490,12 @@ function drawQuinta3(pms, imgs, { story = false, header: headerText, bg = null }
   footer(ctx, W, footerY, s);
   return c;
 }
-function drawQuintaTodos(pms, imgs, { minHeight = 1920, header: headerText, bg = null } = {}) {
+function drawQuintaTodos(pms, imgs, { minHeight = 1920, header: headerText, bg = null, safe = 0 } = {}) {
   const W = 1080, s = 1;
   const days = groupByDay(pms);
-  const dayH = 78, headH = 268, footH = 130;
+  // safe: aire arriba y abajo para que Instagram no tape la cabecera de la story (se encoge si no cabe)
+  safe = Math.max(0, Math.min(safe, (minHeight - 468 - days.length * 78 - pms.length * 92) / 2));
+  const dayH = 78, headH = 268 + safe, footH = 130 + safe;
   const fit = (minHeight - headH - 70 - days.length * dayH - footH) / Math.max(1, pms.length);
   const rowH = Math.max(92, Math.min(130, fit));
   const H = Math.max(minHeight, Math.ceil(headH + 70 + days.length * dayH + pms.length * rowH + footH));
@@ -501,7 +503,7 @@ function drawQuintaTodos(pms, imgs, { minHeight = 1920, header: headerText, bg =
   const ctx = c.getContext("2d");
   grunge(ctx, W, H);
   backdrop(ctx, W, H, bg);
-  let y = header(ctx, W, 64, s, headerText || headerFor(pms), { stacked: false });
+  let y = header(ctx, W, 64 + safe, s, headerText || headerFor(pms), { stacked: false });
   const used = days.length * dayH + pms.length * rowH;
   const free = H - footH - (y + 24) - used;
   y += 24 + Math.max(0, free / 2);
@@ -548,7 +550,7 @@ function drawQuintaTodos(pms, imgs, { minHeight = 1920, header: headerText, bg =
     }
     y += 10;
   }
-  footer(ctx, W, H - 56, s);
+  footer(ctx, W, H - 56 - safe, s);
   return c;
 }
 
@@ -625,8 +627,8 @@ var DESIGNS = [
     label: "A Quinta \xB7 negro (A, B y C)",
     // 3 por imagen → A (4:5) o B (Story); todos → C (Story, se alarga si hace falta)
     background: true,
-    render(chunk, imgs, { story, all, bg }) {
-      return all ? drawQuintaTodos(chunk, imgs, { minHeight: story ? 1920 : 1350, bg }) : drawQuinta3(chunk, imgs, { story, bg });
+    render(chunk, imgs, { story, all, bg, safe }) {
+      return all ? drawQuintaTodos(chunk, imgs, { minHeight: story ? 1920 : 1350, bg, safe: story ? safe : 0 }) : drawQuinta3(chunk, imgs, { story, bg });
     }
   },
   {
@@ -638,7 +640,7 @@ var DESIGNS = [
   }
 ];
 var DEFAULT_DESIGN = "quinta";
-async function generatePosters(matches, ctx, { design = DEFAULT_DESIGN, format = "4:5", batch = "3", background = null } = {}) {
+async function generatePosters(matches, ctx, { design = DEFAULT_DESIGN, format = "4:5", batch = "3", background = null, safe = 0 } = {}) {
   const d2 = DESIGNS.find((x) => x.id === design) || DESIGNS[0];
   const pms = matches.map((m) => posterMatch(m, ctx)).sort(posterOrder);
   await loadFonts();
@@ -654,7 +656,7 @@ async function generatePosters(matches, ctx, { design = DEFAULT_DESIGN, format =
   }
   const out = [];
   for (let i = 0; i < chunks.length; i++) {
-    const canvas = await d2.render(chunks[i], imgs, { story: format === "9:16", all, index: i + 1, total: chunks.length, bg });
+    const canvas = await d2.render(chunks[i], imgs, { story: format === "9:16", all, index: i + 1, total: chunks.length, bg, safe });
     const tag = all ? "todos" : `${i + 1}-de-${chunks.length}`;
     out.push({ canvas, filename: `a-quinta-${chunks[i][0].date}-${format.replace(":", "x")}-${tag}.jpg` });
   }
