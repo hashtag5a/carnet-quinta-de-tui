@@ -377,7 +377,7 @@ var ageRank = (p) => {
   return i < 0 ? AGE_ORDER.length : i;
 };
 function posterOrder(a, b) {
-  return a.date.localeCompare(b.date) || ageRank(a) - ageRank(b) || a.time.localeCompare(b.time);
+  return a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || ageRank(a) - ageRank(b);
 }
 function groupByDay(pms) {
   const map = /* @__PURE__ */ new Map();
