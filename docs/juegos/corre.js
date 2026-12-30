@@ -52,7 +52,9 @@ const SITIOS=[[0,'A Catedral'],[S(1,2),'Rúa Seijas'],[AMIGO-13,'Ideas Peregrina
 const AT={platano:[2,2,350,440],conifera:[358,2,294,440],farol:[658,2,93,440],peregrino0:[757,2,233,420],magnolio:[996,2,351,400],chopo:[2,448,128,400],peregrino1:[136,448,224,390],peregrino2:[366,448,204,390],busto:[576,448,123,330],pilar:[705,448,94,260],tobogan:[805,448,245,230],berlingo:[1056,448,219,210],coche1:[2,854,221,200],columpio:[229,854,270,200],coche2:[505,854,243,190],furgo:[754,854,389,190],coche3:[1149,854,232,180],coche4:[2,1060,366,170],balaustre:[374,1060,433,170],arcoiris:[813,1060,236,130],seto:[2,1236,390,130]};
 const CO={maceta:[648,0,286,300],cajas:[938,0,178,300],conos:[0,464,300,276],mesa:[304,464,300,271],saco:[608,464,300,241],valla:[912,464,300,238],palmera:[0,744,300,204],banco:[304,744,300,168]};
 const RU={poda2:[2,2,448,460],trisfarol:[456,2,204,440],cedro:[666,2,414,440],poda1:[1086,2,348,430],farolpe:[2,468,84,420],piarfarol:[92,468,130,380],arbore:[228,468,255,380],parasol:[489,468,352,380],oliveira:[847,468,202,330],torre:[1055,468,306,300],lapida:[1367,468,98,260],gasoli:[2,894,287,240],bamban:[295,894,316,230],cabalete:[617,894,159,230],cica:[782,894,276,220],monolito:[1064,894,109,190],terraza:[1179,894,279,190],xardineira:[2,1140,277,150],bancogris:[285,1140,262,140],bancocor:[553,1140,279,130],bancolar:[838,1140,252,120],valado:[1096,1140,251,120],fonte:[2,1296,152,120],bancover:[160,1296,175,110]};      // o que se ve de verdade en cada sitio, debuxado coas fotos diante
-const REC={}; for(const k in RU) REC[k]=['rua',...RU[k]]; for(const k in AT) REC[k]=['atlas',...AT[k]]; for(const k in CO) REC[k]=['cosas',...CO[k]];
+// o coordinador do club, na porta azul: 0 benvida, 1 convida a pasar, 2 reloxo, 3 berro cariñoso
+const XA={xaco0:[2,5,343,617],xaco1:[351,2,284,620],xaco2:[641,3,214,619],xaco3:[861,5,247,617]};
+const REC={}; for(const k in XA) REC[k]=['xaco',...XA[k]]; for(const k in RU) REC[k]=['rua',...RU[k]]; for(const k in AT) REC[k]=['atlas',...AT[k]]; for(const k in CO) REC[k]=['cosas',...CO[k]];
 const ANCHO={conos:.27,valla:.31,saco:.27,maceta:.36,mesa:.40,cajas:.27,fonte:.46};
 const ALTURA={platano:2.6,conifera:4.4,farol:1.75,magnolio:2.2,chopo:3.2,busto:1.15,pilar:1.7,tobogan:1.25,columpio:.95,berlingo:.76,coche1:.68,coche2:.62,coche3:.6,coche4:.6,furgo:.76,arcoiris:.36,banco:.36,palmera:.62,poda1:2.7,poda2:2.8,trisfarol:2.2,cedro:4.6,farolpe:1.75,piarfarol:1.5,arbore:1.75,parasol:1.05,oliveira:.95,torre:1.45,lapida:.95,gasoli:1.15,bamban:1,cabalete:.56,cica:.85,monolito:.62,terraza:.48,xardineira:.5,bancogris:.38,bancocor:.42,bancolar:.36,valado:.42,bancover:.34};
 const BAIXO={conos:1,valla:1,saco:1};        // se saltan; las demás hay que rodearlas
@@ -84,10 +86,10 @@ function route(rnd){
 }
 
 /* ---------- maqueta ---------- */
-const TEX={laxe:1,coios:1,nave:1.778,rua:1,emma:1.852,convento:1.806,reixas:1.862,furado:1.733,ideas:1.825,ideasf:1.354,verde:1.832,pia:1.822,artes:1.825,ordonez:1.816,galeria:1.822,caracas:1.9,corredoira:1.809,arcos:2.37,terrazas:1.806,seminario:2.359,casas:2.37,praza:1.806,lateral:2.404,igrexa:1.019,pavillon:1.941,palco:.794,cabalos:1.457,arco:.562,lousas:1,piscina:1.778,ceo:2.33,pedra:2,atlas:1,cosas:1,corredor:1};
-const ALFA={igrexa:1,pavillon:1,palco:1,cabalos:1,arco:1,atlas:1,cosas:1,rua:1,corredor:1};
+const TEX={xaco:1,laxe:1,coios:1,nave:1.778,rua:1,emma:1.852,convento:1.806,reixas:1.862,furado:1.733,ideas:1.825,ideasf:1.354,verde:1.832,pia:1.822,artes:1.825,ordonez:1.816,galeria:1.822,caracas:1.9,corredoira:1.809,arcos:2.37,terrazas:1.806,seminario:2.359,casas:2.37,praza:1.806,lateral:2.404,igrexa:1.019,pavillon:1.941,palco:.794,cabalos:1.457,arco:.562,lousas:1,piscina:1.778,ceo:2.33,pedra:2,atlas:1,cosas:1,corredor:1};
+const ALFA={xaco:1,igrexa:1,pavillon:1,palco:1,cabalos:1,arco:1,atlas:1,cosas:1,rua:1,corredor:1};
 const SOL=[.9,1.04,.96,1];                   // luz de una pared según hacia dónde mira (N, L, S, O)
-const HOJAS={atlas:[1400,1368],cosas:[1400,948],rua:[1500,1418]};
+const HOJAS={atlas:[1400,1368],cosas:[1400,948],rua:[1500,1418],xaco:[1114,624]};
 function maqueta(){
   const op={}, tr=[], pe=[];                 // op: triángulos opacos por textura · tr: planos con transparencia · pe: recortes de pie
   const G=k=>op[k]||(op[k]=[]);
@@ -267,7 +269,7 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
   const dpr=cv.width/W0, W=Math.min(W0,H/1.42), ox=(W0-W)/2, ac=new AbortController(), A=H/W, HOR=Math.max(.4,Math.min(.66,A-.36-F*CAM/ZR)), q=Math.min(dpr,2)*(W*dpr>900?.8:1);
   const M=motor(Math.round(W*q),Math.round(H*q)), mq=M&&maqueta(); let gold=null, intro=[];
   let st='carga', D=0, t=0, clock=TIME, lane=1, x=0, jy=0, jt=-1, sl=-1, hurt=-1, slow=0, balls=0, items=[], first=0, pop=[], last=performance.now(), endT=0, wall=0, step=0, tic=99, wait=null, ride=null, ct=0, feito=0, tot=1, v=0, press={};
-  let marcas=[], carta=null, segredo=0, st2=0, salto=0;   // segredo: 0 sen atopar, 1 aberto, 2 feito
+  let onde=null, marcas=[], carta=null, segredo=0, st2=0, salto=0;   // segredo: 0 sen atopar, 1 aberto, 2 feito
   let fala=0, ft=0, fk=0, falado=0, parar=0;  // charla: 0 no, 1..3 viñeta; fk: cuánto mira la cámara al amigo; parar: pidió pararse
 
   const FACH=Object.keys(TEX); tot=FACH.length+2;
@@ -296,16 +298,17 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
     Promise.all([L1('inicio1'),L1('inicio2')]).then(r=>{ intro=r; if(st==='carga') st='inicio'; }).catch(ko);
     FACH.forEach(k=>L1(k).then(i=>{ if(!M.lost()) M.set(k,i); }).catch(()=>setTimeout(()=>L1(k).then(i=>{ if(!M.lost()) M.set(k,i); }).catch(ko),1500)));
   }
+  const TARDE0=1.7, porta=()=>st==='chega'||st==='tarde'&&endT>TARDE0, fin=()=>st==='chega'?4.4:TARDE0+5.6;   // o final na porta azul; ao chegar tarde, primeiro di onde quedaches
   const listo=()=>feito>=tot;
   const reset=()=>{ D=-3; t=0; clock=TIME; lane=1; x=0; jt=sl=hurt=-1; ride=null; slow=0; balls=0; items=route(); first=0; pop=[]; tic=99; fala=falado=parar=fk=segredo=salto=0; v=V0*.4; st='corre'; SND.whistle(1); };
   const secs=()=>Math.max(1,Math.round(t));
-  const finish=ok=>{ if(st!=='corre') return; st=ok?'chega':'tarde'; endT=0; wall=clock; if(ok){ SND.goal(true); } else { SND.whistle(1); setTimeout(()=>SND.fail(),350); } };
+  const finish=ok=>{ if(st!=='corre') return; st=ok?'chega':'tarde'; endT=0; wall=clock; onde=SITIOS.filter(q=>D>=q[0]).pop()||SITIOS[0]; if(ok){ SND.goal(true); } else { SND.whistle(1); setTimeout(()=>SND.fail(),350); } };
 
   /* ---------- mandos: catro botóns sempre á vista; tamén vale deslizar o dedo ou as frechas ---------- */
   const br=W*.088, BT=[{a:'left',x:W*.115,y:H-W*.125},{a:'right',x:W*.325,y:H-W*.125},{a:'up',x:W*.88,y:H-W*.325},{a:'down',x:W*.88,y:H-W*.125}], PB={x:W*.605,y:H-W*.115,w:W*.33,h:W*.15};
   const perto=()=>st==='corre'&&!falado&&!fala&&!parar&&D>AMIGO-10&&D<AMIGO-.3;
   const segue=()=>{ if(!fala||ft<.35) return; if(fala<3){ fala++; ft=0; SND.touch(fala*3); if(fala===3){ clock+=5; SND.goal(false); } } else { fala=0; falado=1; v=V0*.5; SND.whistle(1); } };
-  const act=a=>{ if(st==='inicio'){ if(listo()){ st='conto'; ct=0; SND.kick(.3); } return; } if(st==='conto'){ if(ct>.4) reset(); return; } if(st!=='corre') return; if(fala){ segue(); return; } if(segredo===1){ if(st2>.6){ segredo=2; v=V0*.6; SND.whistle(1); } return; } if(a==='parar'){ if(perto()) parar=1; return; }
+  const act=a=>{ if(st==='inicio'){ if(listo()){ st='conto'; ct=0; SND.kick(.3); } return; } if(st==='conto'){ if(ct>.4) reset(); return; } if((st==='chega'||st==='tarde')&&endT>1.6){ if(st==='tarde'&&endT<TARDE0+2.2) endT=TARDE0+2.2; else endT=Math.max(endT,fin()); return; } if(st!=='corre') return; if(fala){ segue(); return; } if(segredo===1){ if(st2>.6){ segredo=2; v=V0*.6; SND.whistle(1); } return; } if(a==='parar'){ if(perto()) parar=1; return; }
     const V=(a==='left'||a==='right')&&lane!==1&&VARAS.find(v=>D>v[0]-.25&&D<v[1]); if(V&&jy<.24&&a===(lane?'left':'right')) return;
     if(ride){ if(a==='down'||a==='up') return; ride=null; jt=JUMP*.5; }
     if(a==='left'&&lane>0){ lane--; SND.dodge(step++); } else if(a==='right'&&lane<2){ lane++; SND.dodge(step++); }
@@ -353,10 +356,10 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
   const pto=(s,X)=>{ const r=ruta(s); return [r.x+Math.cos(r.h)*X, r.y, r.z-Math.sin(r.h)*X]; };
   let C=null;
   function cam(){
-    let sD=st==='chega'?TOTAL-1.1*ease(Math.min(1,endT/1.3)):D; const X=x*.55, a=pto(sD-ZR,X), b=pto(sD+.9,X); let y=0; for(let j=0;j<6;j++) y+=ruta(sD-1.7+j*.62).y/6;
+    let sD=porta()?TOTAL-1.1*ease(st==='tarde'?1:Math.min(1,endT/1.3)):D; const X=x*.55, a=pto(sD-ZR,X), b=pto(sD+.9,X); let y=0; for(let j=0;j<6;j++) y+=ruta(sD-1.7+j*.62).y/6;
     const sl=ruta(sD+3).y-ruta(sD-.4).y; let c={x:a[0],y:y+CAM,z:a[2],h:Math.atan2(b[0]-a[0],b[2]-a[2]),hor:HOR+Math.max(-1.2,sl)*.07,a:A};
     if(fk>0){ const k=ease(fk), p=P(1,32.6,3.15), m=P(1,28.2,3.35); c={x:mix(c.x,p[0],k),z:mix(c.z,p[1],k),y:mix(c.y,alt(1,28)+1.4,k), preto:mix(.12,1.36,k*k),h:giro(c.h,Math.atan2(m[0]-p[0],m[1]-p[1]),k),hor:mix(c.hor,A*.47,k),a:A}; }
-    if(st==='chega'){ const k=ease(Math.min(1,endT/1.3)); c.h-=.5*k; }
+    if(porta()){ const k=ease(st==='tarde'?1:Math.min(1,endT/1.3)); c.h-=.5*k; }
     return c; }
   const proj=(X,Y,Z)=>{ const dx=X-C.x, dz=Z-C.z, s=Math.sin(C.h), o=Math.cos(C.h), a=dx*o-dz*s, w=dx*s+dz*o; return {x:(.5+F*a/w)*W,y:(C.hor-F*(Y-C.y)/w)*W,w,e:F/w*W}; };
   const HOJA=HOJAS;
@@ -366,6 +369,7 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
     L.push({k:tx,p:[q(-w/2,h),q(w/2,h),q(w/2,0),q(-w/2,0)],uv,l:[1,1,1,l],z}); }
   const sombra=(L,X,Y,Z,r,al)=>{ if(Math.hypot(X-C.x,Z-C.z)>34) return; L.push({k:'sombra',p:[[X-r,Y+.012,Z+r],[X+r,Y+.012,Z+r],[X+r,Y+.012,Z-r],[X-r,Y+.012,Z-r]],uv:[[0,0],[1,0],[1,1],[0,1]],l:[1,1,1,al]}); };
   const enEsc=s=>{ const r=ruta(s); return !r.arco&&RUAS[r.i].b.some(b=>b[3]&&r.u>b[0]-.1&&r.u<b[1]+.1); };
+  const xaco=()=>{ const p=P(9,32.15,-3.75); return [p[0],alt(9,33),.84,p[1]]; };
   function esceario(now){
     C=cam(); const ceo=[], chan=[], L=[], s=Math.sin(C.h), c=Math.cos(C.h);
     for(let n=0;n<24;n++){ const a0=n/24*Math.PI*2, a1=(n+1)/24*Math.PI*2, q=(a,y)=>[C.x+Math.sin(a)*60,C.y+y,C.z+Math.cos(a)*60], u=a=>a/Math.PI; ceo.push({k:'ceo',p:[q(a0,66),q(a1,66),q(a1,-9),q(a0,-9)],uv:[[u(a0),0],[u(a1),0],[u(a1),1],[u(a0),1]],l:[1,1,1,1]}); }
@@ -384,8 +388,9 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
       if(m.k==='balon'){ if(m.y<.3) sombra(chan,...p,.08,.25*al); recorte(L,'gold',p[0],p[1]+m.y-.05+Math.sin(now/220+m.d)*.012,p[2],.26,.26,{al}); }
       else if(m.k==='pancarta'){ sombra(chan,...p,.2,.2*al); recorte(L,'pancarta',p[0],p[1],p[2],.4,.68,{al}); }
       else { const r=REC[m.k], w=ANCHO[m.k]; sombra(chan,...p,w*.62,.34*al); recorte(L,m.k,p[0],p[1]-.012,p[2],w,w*r[4]/r[3],{al}); } }
-    if(st==='corre'||st==='chega'||st==='tarde'){ let p=pto(D,x), al=1; if(fk>0){ const e=ease(fk), a=P(1,29.7,3.3); p=[mix(p[0],a[0],e),p[1],mix(p[2],a[1],e)]; } if(st==='chega'){ const k=ease(Math.min(1,endT/1.2)), a=P(9,32.75,-4.75); p=[mix(p[0],a[0],k),p[1],mix(p[2],a[1],k)]; al=endT>1.05?Math.max(0,1-(endT-1.05)/.25):1; }
-      const quieto=fala>0, D2=st==='chega'?D+endT*3:D, f=quieto?6:hurt>=0&&hurt<.6?5:ride?4:jt>=0?3:sl>=0?4:[0,1,2,1][(Math.floor(D2*2.4)%4+4)%4], h=.6, w=h*SW/SH, bob=f<3?Math.abs(Math.sin(D2*2.4*Math.PI/2))*.02:0, lift=jy+(enEsc(D)&&jt<0&&!ride?Math.abs(Math.sin(D/PASO*Math.PI))*.05:bob);
+    if(D>TOTAL-26||porta()){ const a=xaco(), q=st==='chega'?endT-1.1:endT-TARDE0-.35, k=st==='tarde'?(q>1.85?'xaco3':'xaco2'):q>1.6&&st==='chega'?'xaco1':'xaco0', r=REC[k], h=a[2]*r[4]/612; sombra(chan,a[0],a[1],a[3],.2,.34); recorte(L,k,a[0],a[1]-.01,a[3],h*r[3]/r[4],h); }
+    if(st==='corre'||st==='chega'||st==='tarde'){ const tl=st==='tarde'&&porta(); let p=tl?(b=>[b[0],alt(9,33),b[1]])(P(9,31.35,-4.05)):pto(D,x), al=1; if(fk>0){ const e=ease(fk), a=P(1,29.7,3.3); p=[mix(p[0],a[0],e),p[1],mix(p[2],a[1],e)]; } if(st==='chega'){ const k=ease(Math.min(1,endT/1.2)), a=P(9,32.75,-4.75); p=[mix(p[0],a[0],k),p[1],mix(p[2],a[1],k)]; al=endT>1.05?Math.max(0,1-(endT-1.05)/.25):1; }
+      const quieto=fala>0||tl, D2=st==='chega'?D+endT*3:D, f=quieto?6:hurt>=0&&hurt<.6?5:ride?4:jt>=0?3:sl>=0?4:[0,1,2,1][(Math.floor(D2*2.4)%4+4)%4], h=.6, w=h*SW/SH, bob=f<3?Math.abs(Math.sin(D2*2.4*Math.PI/2))*.02:0, lift=jy+(enEsc(D)&&jt<0&&!ride?Math.abs(Math.sin(D/PASO*Math.PI))*.05:bob);
       sombra(chan,p[0],p[1],p[2],.2*(1-lift*.6),.5*(1-lift)*al); if(hurt>=.6&&Math.floor(hurt*12)%2) al*=.45; const rot=Math.max(-.16,Math.min(.16,((lane-1)*LANE-x)*.7));
       recorte(L,'corredor',p[0],p[1]+lift-.02,p[2],w,h,{r:['corredor',f*SW,0,SW,SH],hoja:[SW*7,SH],rot,al,z:-.02}); }
     L.sort((a,b)=>b.z-a.z); M.pinta(C,ceo,chan,L); g.drawImage(M.cv,0,0,W,H);
@@ -426,12 +431,14 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
       const am=P(1,28.5+.7*ease(fk),1.02+.98*ease(fk)), ay=alt(1,28);
       if(perto()||(parar&&!fala)){ const p=proj(am[0],ay+.84,am[1]); if(p.w>.6) globo(FALA[0],p.x-W*.06,Math.max(W*.27,p.y-W*.24),p.x,Math.max(W*.4,p.y),W*.05); if(!parar) boton('Parar',PB.x,PB.y,PB.w*(1+Math.sin(now/160)*.04),PB.h); }
       if(fala&&fk>.7){ const p=proj(am[0],ay+.76,am[1]); const n=fala>1?2:1; globo(FALA[n],W/2,Math.min(p.y-W*.24,W*(.53-.05*FALA[n].length)),p.x,p.y,W*.052); if(fala===3) txt('+5 segundos',W/2,H*.66,W*.12*(1+Math.max(0,.3-ft)),'#FFE27A'); boton(fala===1?'Falar':fala===2?'Beber auga':'Seguir correndo',W/2,H-W*.13,W*.62,W*.16); }
-      if(fala||st!=='chega') hud(); if(st==='corre'&&!fala&&segredo!==1) mandos(dt);
+      if(fala||!porta()) hud(); if(st==='corre'&&!fala&&segredo!==1) mandos(dt);
       if(segredo===1){ const k=Math.min(1,st2/.25), z=k*(1+.12*Math.sin(Math.min(1,st2/.45)*Math.PI)); g.fillStyle=`rgba(11,47,92,${.55*k})`; g.fillRect(0,0,W,H); g.save(); g.translate(W/2,H*.44); g.scale(z,z); caixa(-W*.43,-W*.4,W*.86,W*.8,W*.06,'#fff'); g.strokeStyle='#F2B544'; g.lineWidth=5; g.stroke(); if(carta) g.drawImage(carta,-W*.33,-W*.33,W*.66,W*.33); g.restore();
         if(st2>.25){ txt('Atopaches un segredo!',W/2,H*.44+W*.07,W*.078,'#FFE27A',W*.78); txt('+10 balóns',W/2,H*.44+W*.2,W*.11,'#fff',W*.78); g.font=`600 ${W*.043}px ${Fo}`; g.fillStyle='#0B2F5C'; g.textAlign='center'; g.fillText('Aquí haberá un xogo de Mensatui',W/2,H*.44+W*.33,W*.78); } if(st2>.6) boton('Seguir correndo',W/2,H-W*.13,W*.62,W*.16); }
       if(st==='chega'){ hud(); for(let i=0;i<46;i++){ const a=i*2.4, u=endT*.5; g.fillStyle=['#F2B544','#E23D4B','#2F7FD6','#1BA672','#fff'][i%5]; g.save(); g.translate(W*((i*.618)%1)+Math.sin(a+endT*4)*W*.03,H*(((i*i*.377+i*.13)%1)*1.1+u-.5)); g.rotate(a+endT*6); g.fillRect(-W*.012,-W*.006,W*.024,W*.012); g.restore(); }
-        txt('Chegaches!',W/2,H*.3,W*.16,'#FFE27A',W*.92); txt(`Sóbranche ${Math.floor(wall)} segundos`,W/2,H*.3+W*.14,W*.07,'#fff',W*.9); }
-      if(st==='tarde'){ let n=SITIOS.length-1; while(n>0&&D<SITIOS[n][0]) n--; g.fillStyle=`rgba(11,47,92,${Math.min(.5,endT)})`; g.fillRect(0,0,W,H); txt('Empezou sen ti',W/2,H*.36,W*.13,'#fff',W*.92); txt(`Quedaches en: ${SITIOS[n][1]}`,W/2,H*.36+W*.13,W*.062,'#FFE27A',W*.92); }
+        txt('Chegaches!',W/2,W*.3,W*.15,'#FFE27A',W*.92); txt(`Sóbranche ${Math.floor(wall)} segundos`,W/2,H-W*.18,W*.075,'#fff',W*.9); }
+      if(st==='tarde'){ if(!porta()){ g.fillStyle=`rgba(11,47,92,${Math.min(.5,endT)})`; g.fillRect(0,0,W,H); txt('Empezou sen ti',W/2,H*.36,W*.13,'#fff',W*.92); txt(`Quedaches en: ${onde[1]}`,W/2,H*.36+W*.13,W*.062,'#FFE27A',W*.92); }
+        const f=1-Math.abs(endT-TARDE0)/.3; if(f>0){ g.fillStyle=`rgba(11,47,92,${f})`; g.fillRect(0,0,W,H); } }
+      if(porta()){ const q=st==='chega'?endT-1.1:endT-TARDE0-.35; if(q>0){ const a=xaco(), p=proj(a[0],a[1]+a[2]*.97,a[3]), z=W*.058*Math.min(1,.6+q*2); globo(st==='chega'?['Benvido ao adestramento!']:q<1.85?['Chega vostede tarde.']:['Non sabe a que hora','é o adestramento?'],W*.5,p.y-W*.27,p.x,p.y-W*.01,z); } }
     }
     g.restore();
   }
@@ -440,7 +447,7 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
     if(!document.body.contains(cv)) return close();
     const dt=Math.min(.05,(now-last)/1000); last=now; if(st==='corre') update(dt); else if(st==='chega'||st==='tarde') endT+=dt; else if(st==='conto'){ const a=ct; ct+=dt; if(a<1.5&&ct>=1.5){ SND.whistle(1); if(navigator.vibrate) try{ navigator.vibrate(120); }catch(e){} } if(ct>4) reset(); }
     pop=pop.filter(p=>(p.t+=dt)<.35); paint(now,dt);
-    if(endT>2.5){ const s=balls+(st==='chega'?20+2*Math.floor(wall):0); close(); return end(s,secs()); }
+    if(endT>fin()){ const s=balls+(st==='chega'?20+2*Math.floor(wall):0); close(); return end(s,secs()); }
     requestAnimationFrame(frame);
   }
   gameCorre.test={get s(){ return {st,D,t,clock,lane,x,jy,segredo,balls,hurt,items,first,fala,falado,listo:listo()}; },act,jump:d=>{ D=d; first=0; },reset,set:o=>{ if(o.clock!=null) clock=o.clock; if(o.falado!=null) falado=o.falado; }};
