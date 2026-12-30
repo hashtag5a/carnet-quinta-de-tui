@@ -22,7 +22,7 @@ const RETOS = {
     di:n=>`Fixen ${n} ${n===1?'regate':'regates'} antes de que ma quitasen.`},
   chapas:{n:'Chapas', ico:'chapas', max:200, u:['rival','rivais'], h:'Tira da chapa. Solta. E reza.',
     di:n=>n===0?'Perdín ás chapas á primeira.':n===1?'Gañeille a 1 rival ás chapas.':`Gañeilles a ${n} rivais seguidos ás chapas.`},
-  corre:{n:'Corre, que empeza!', ico:'corre', max:900, u:['punto','puntos'], h:'O partido empeza. E ti aínda na Catedral.',
+  corre:{n:'Corre, que empeza!', ico:'corre', max:900, u:['punto','puntos'], h:'O adestramento empeza. E ti aínda na Catedral.',
     di:n=>`Fixen ${n} ${n===1?'punto':'puntos'} correndo da Catedral ao pavillón.`}
 };
 /* El valor es el momento de apertura: si es futuro, el juego está programado y se abre solo al llegar la hora */
