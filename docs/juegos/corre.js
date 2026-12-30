@@ -298,7 +298,7 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
     Promise.all([L1('inicio1'),L1('inicio2')]).then(r=>{ intro=r; if(st==='carga') st='inicio'; }).catch(ko);
     FACH.forEach(k=>L1(k).then(i=>{ if(!M.lost()) M.set(k,i); }).catch(()=>setTimeout(()=>L1(k).then(i=>{ if(!M.lost()) M.set(k,i); }).catch(ko),1500)));
   }
-  const TARDE0=1.7, porta=()=>st==='chega'||st==='tarde'&&endT>TARDE0, fin=()=>st==='chega'?4.4:TARDE0+5.6;   // o final na porta azul; ao chegar tarde, primeiro di onde quedaches
+  const TARDE0=1.7, porta=()=>st==='chega'||st==='tarde'&&endT>TARDE0, ENTRA=3.1, fin=()=>st==='chega'?5:TARDE0+5.6;   // o final na porta azul; ao chegar tarde, primeiro di onde quedaches
   const listo=()=>feito>=tot;
   const reset=()=>{ D=-3; t=0; clock=TIME; lane=1; x=0; jt=sl=hurt=-1; ride=null; slow=0; balls=0; items=route(); first=0; pop=[]; tic=99; fala=falado=parar=fk=segredo=salto=0; v=V0*.4; st='corre'; SND.whistle(1); };
   const secs=()=>Math.max(1,Math.round(t));
@@ -359,7 +359,7 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
     let sD=porta()?TOTAL-1.1*ease(st==='tarde'?1:Math.min(1,endT/1.3)):D; const X=x*.55, a=pto(sD-ZR,X), b=pto(sD+.9,X); let y=0; for(let j=0;j<6;j++) y+=ruta(sD-1.7+j*.62).y/6;
     const sl=ruta(sD+3).y-ruta(sD-.4).y; let c={x:a[0],y:y+CAM,z:a[2],h:Math.atan2(b[0]-a[0],b[2]-a[2]),hor:HOR+Math.max(-1.2,sl)*.07,a:A};
     if(fk>0){ const k=ease(fk), p=P(1,32.6,3.15), m=P(1,28.2,3.35); c={x:mix(c.x,p[0],k),z:mix(c.z,p[1],k),y:mix(c.y,alt(1,28)+1.4,k), preto:mix(.12,1.36,k*k),h:giro(c.h,Math.atan2(m[0]-p[0],m[1]-p[1]),k),hor:mix(c.hor,A*.47,k),a:A}; }
-    if(porta()){ const k=ease(st==='tarde'?1:Math.min(1,endT/1.3)); c.h-=.5*k; }
+    if(porta()){ const k=ease(st==='tarde'?1:Math.min(1,endT/1.3)), p=P(9,32,-1.2), m=P(9,32.95,-4.4); c={...c,x:mix(c.x,p[0],k),z:mix(c.z,p[1],k),y:mix(c.y,alt(9,33)+.95,k),h:giro(c.h,Math.atan2(m[0]-p[0],m[1]-p[1]),k),hor:mix(c.hor,A*.42,k)}; }
     return c; }
   const proj=(X,Y,Z)=>{ const dx=X-C.x, dz=Z-C.z, s=Math.sin(C.h), o=Math.cos(C.h), a=dx*o-dz*s, w=dx*s+dz*o; return {x:(.5+F*a/w)*W,y:(C.hor-F*(Y-C.y)/w)*W,w,e:F/w*W}; };
   const HOJA=HOJAS;
@@ -369,7 +369,7 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
     L.push({k:tx,p:[q(-w/2,h),q(w/2,h),q(w/2,0),q(-w/2,0)],uv,l:[1,1,1,l],z}); }
   const sombra=(L,X,Y,Z,r,al)=>{ if(Math.hypot(X-C.x,Z-C.z)>34) return; L.push({k:'sombra',p:[[X-r,Y+.012,Z+r],[X+r,Y+.012,Z+r],[X+r,Y+.012,Z-r],[X-r,Y+.012,Z-r]],uv:[[0,0],[1,0],[1,1],[0,1]],l:[1,1,1,al]}); };
   const enEsc=s=>{ const r=ruta(s); return !r.arco&&RUAS[r.i].b.some(b=>b[3]&&r.u>b[0]-.1&&r.u<b[1]+.1); };
-  const xaco=()=>{ const p=P(9,32.15,-3.75); return [p[0],alt(9,33),.84,p[1]]; };
+  const xaco=()=>{ const p=P(9,33.4,-3.75); return [p[0],alt(9,33),.84,p[1]]; };
   function esceario(now){
     C=cam(); const ceo=[], chan=[], L=[], s=Math.sin(C.h), c=Math.cos(C.h);
     for(let n=0;n<24;n++){ const a0=n/24*Math.PI*2, a1=(n+1)/24*Math.PI*2, q=(a,y)=>[C.x+Math.sin(a)*60,C.y+y,C.z+Math.cos(a)*60], u=a=>a/Math.PI; ceo.push({k:'ceo',p:[q(a0,66),q(a1,66),q(a1,-9),q(a0,-9)],uv:[[u(a0),0],[u(a1),0],[u(a1),1],[u(a0),1]],l:[1,1,1,1]}); }
@@ -388,9 +388,9 @@ function gameCorre(g, cv, W0, H, logos, spr, end){
       if(m.k==='balon'){ if(m.y<.3) sombra(chan,...p,.08,.25*al); recorte(L,'gold',p[0],p[1]+m.y-.05+Math.sin(now/220+m.d)*.012,p[2],.26,.26,{al}); }
       else if(m.k==='pancarta'){ sombra(chan,...p,.2,.2*al); recorte(L,'pancarta',p[0],p[1],p[2],.4,.68,{al}); }
       else { const r=REC[m.k], w=ANCHO[m.k]; sombra(chan,...p,w*.62,.34*al); recorte(L,m.k,p[0],p[1]-.012,p[2],w,w*r[4]/r[3],{al}); } }
-    if(D>TOTAL-26||porta()){ const a=xaco(), q=st==='chega'?endT-1.1:endT-TARDE0-.35, k=st==='tarde'?(q>1.85?'xaco3':'xaco2'):q>1.6&&st==='chega'?'xaco1':'xaco0', r=REC[k], h=a[2]*r[4]/612; sombra(chan,a[0],a[1],a[3],.2,.34); recorte(L,k,a[0],a[1]-.01,a[3],h*r[3]/r[4],h); }
-    if(st==='corre'||st==='chega'||st==='tarde'){ const tl=st==='tarde'&&porta(); let p=tl?(b=>[b[0],alt(9,33),b[1]])(P(9,31.35,-4.05)):pto(D,x), al=1; if(fk>0){ const e=ease(fk), a=P(1,29.7,3.3); p=[mix(p[0],a[0],e),p[1],mix(p[2],a[1],e)]; } if(st==='chega'){ const k=ease(Math.min(1,endT/1.2)), a=P(9,32.75,-4.75); p=[mix(p[0],a[0],k),p[1],mix(p[2],a[1],k)]; al=endT>1.05?Math.max(0,1-(endT-1.05)/.25):1; }
-      const quieto=fala>0||tl, D2=st==='chega'?D+endT*3:D, f=quieto?6:hurt>=0&&hurt<.6?5:ride?4:jt>=0?3:sl>=0?4:[0,1,2,1][(Math.floor(D2*2.4)%4+4)%4], h=.6, w=h*SW/SH, bob=f<3?Math.abs(Math.sin(D2*2.4*Math.PI/2))*.02:0, lift=jy+(enEsc(D)&&jt<0&&!ride?Math.abs(Math.sin(D/PASO*Math.PI))*.05:bob);
+    if(D>TOTAL-26||porta()){ const a=xaco(), q=st==='chega'?endT-1.1:endT-TARDE0-.35, k=st==='tarde'?(q>1.85?'xaco3':'xaco2'):q>1.5&&st==='chega'?'xaco1':'xaco0', r=REC[k], h=a[2]*r[4]/612; sombra(chan,a[0],a[1],a[3],.2,.34); recorte(L,k,a[0],a[1]-.01,a[3],h*r[3]/r[4],h); }
+    if(st==='corre'||st==='chega'||st==='tarde'){ const tl=st==='tarde'&&porta(); let p=tl?(b=>[b[0],alt(9,33),b[1]])(P(9,32.5,-2.95)):pto(D,x), al=1; if(fk>0){ const e=ease(fk), a=P(1,29.7,3.3); p=[mix(p[0],a[0],e),p[1],mix(p[2],a[1],e)]; } if(st==='chega'){ const k=ease(Math.min(1,endT/1.25)), e=Math.max(0,Math.min(1,(endT-ENTRA)/1.1)), a=P(9,32.5,-2.95), b=P(9,32.8,-4.36); p=[mix(mix(p[0],a[0],k),b[0],e),p[1],mix(mix(p[2],a[1],k),b[1],e)]; al=1-Math.max(0,(e-.8)/.2); }
+      const quieto=fala>0||tl||st==='chega'&&(endT>1.2&&endT<ENTRA||endT>ENTRA+1.1), D2=st==='chega'?D+endT*3:D, f=quieto?6:hurt>=0&&hurt<.6?5:ride?4:jt>=0?3:sl>=0?4:[0,1,2,1][(Math.floor(D2*2.4)%4+4)%4], h=.6, w=h*SW/SH, bob=f<3?Math.abs(Math.sin(D2*2.4*Math.PI/2))*.02:0, lift=jy+(enEsc(D)&&jt<0&&!ride?Math.abs(Math.sin(D/PASO*Math.PI))*.05:bob);
       sombra(chan,p[0],p[1],p[2],.2*(1-lift*.6),.5*(1-lift)*al); if(hurt>=.6&&Math.floor(hurt*12)%2) al*=.45; const rot=Math.max(-.16,Math.min(.16,((lane-1)*LANE-x)*.7));
       recorte(L,'corredor',p[0],p[1]+lift-.02,p[2],w,h,{r:['corredor',f*SW,0,SW,SH],hoja:[SW*7,SH],rot,al,z:-.02}); }
     L.sort((a,b)=>b.z-a.z); M.pinta(C,ceo,chan,L); g.drawImage(M.cv,0,0,W,H);
