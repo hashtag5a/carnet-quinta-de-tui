@@ -38,15 +38,26 @@ Sobe as imaxes ao repo, na túa rama, en `redes/calendario/<sábado>/`, e usa
 `https://raw.githubusercontent.com/hashtag5a/carnet-quinta-de-tui/<commit>/redes/calendario/<sábado>/01.jpg`.
 Nunca subas ao repo fotos de nenos.
 
-Programa en Metricool tres cousas (primeiro mira `getScheduledPosts` desa semana):
+Programa en Metricool dúas cousas (primeiro mira `getScheduledPosts` desa semana):
 
-1. Escudo, 10 minutos antes: POST cunha imaxe, sen texto, `https://raw.githubusercontent.com/hashtag5a/carnet-quinta-de-tui/02ebd9e/redes/escudo/escudo-bordado.jpg`. O feed vai sempre escudo, publicación, escudo, publicación: nunca un escudo como último nin dous seguidos.
-2. Carrusel: POST coas imaxes de `carrusel` en orde (se só hai unha, post normal), co texto e `isAiGenerated: true`.
-3. Story: STORY con `story.jpg`, `autoPublish: true`, SEN texto, 5 minutos despois, `isAiGenerated: true`.
+1. Carrusel: POST coas imaxes de `carrusel` en orde (se só hai unha, post normal), co texto e `isAiGenerated: true`.
+2. Story: STORY con `story.jpg`, `autoPublish: true`, SEN texto, 5 minutos despois, `isAiGenerated: true`.
+
+**O escudo non se programa** (desde o 1/1/2027): súbeo Javi á man, porque o Metricool gratis só deixa 20 publicacións ao mes. Non toques os escudos que haxa en borrador.
+
+**Conta do mes**: antes de programar, conta en `getScheduledPosts` as do mes natural (publicadas e pendentes, stories incluídas, borradores non). Se coas túas pasan de 20, prioriza o carrusel e dillo a Javi en `avisar`.
 
 Hora: xoves 20:45 (carrusel). Se ese día hai outra publicación a menos de 3 horas, venres 9:00. Nunca a menos de 15 minutos de agora: se se fixo tarde, a seguinte media hora razoable (entre as 9:00 e as 22:00), sempre antes do primeiro partido.
 
-Apunta o aviso previo en `avisos_ig`, id = uuid do carrusel: `{"titulo":"o calendario da fin de semana","hora":"AAAA-MM-DDTHH:MM"}` (sen `whatsapp` nin `stories`: a Javi non lle toca facer nada). Garda `publicado`.
+Apunta o aviso previo en `avisos_ig`, id = uuid do carrusel. Leva a foto do escudo para que Javi a suba:
+
+```json
+{"titulo":"o calendario da fin de semana","hora":"AAAA-MM-DDTHH:MM",
+ "aviso":"📣 Ás HH:MM sae en Instagram: o calendario da fin de semana\n\n👉 Tócache subir o escudo. Mándocho agora: súbeo antes de que saia o post ou, se non podes, despois, e reordenas a cuadrícula.\n\nNin WhatsApp nin stories.",
+ "whatsapp":{"texto":"","imaxe":"https://raw.githubusercontent.com/hashtag5a/carnet-quinta-de-tui/02ebd9e14a7eccca3edb682e61d06b6ece6b205f/redes/escudo/escudo-bordado.jpg"}}
+```
+
+`aviso` substitúe toda a cabeceira, así que pon nel a mesma hora ca en `hora`. Garda `publicado`.
 
 ### Texto
 
@@ -59,7 +70,7 @@ Os partidos son de balde: nunca insinúes que fai falta carné. Nada de criticar
 - Mira en `getScheduledPosts` se o carrusel e a story quedaron en `PUBLISHED`. Se algún fallou, reprográmao se aínda hai tempo e dillo en `avisar`.
 - Volve xerar e compara a `lista` nova coa de `publicado` (data, hora, rival, pavillón; partidos que desaparecen ou aparecen).
 - **Sen cambios**: remata en silencio.
-- **Con cambios**: se aínda non saíu, cambia as imaxes do programado. Se xa saíu, publica outra story co cartel xeral corrixido (Instagram non deixa cambiar as fotos dun post) e pon en `avisar` que cambiou e que o post vello ten o dato antigo, por se o quere borrar. Actualiza `publicado.lista`.
+- **Con cambios**: se aínda non saíu, cambia as imaxes do programado (non gasta). Se xa saíu, mira a conta do mes: en xaneiro de 2027 só cabe unha story de corrección. Se non cabe, non publiques: só `avisar` co cambio. Se cabe, publica outra story co cartel xeral corrixido (Instagram non deixa cambiar as fotos dun post) e pon en `avisar` que cambiou e que o post vello ten o dato antigo, por se o quere borrar. Actualiza `publicado.lista`.
 
 ## Mapa
 
