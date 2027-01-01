@@ -13,9 +13,9 @@ Datos:
 
 No depende de la app antigua A Quinta Calendarios: su proyecto de Supabase está pausado.
 
-Lo lanza la tarea programada «Carteles A Quinta» de Claude los martes. A mano:
+Se publican solos en Instagram cada semana: ver `PUBLICAR.md`. A mano:
 
     python3 tools/carteles/generar.py --panel panel.json --escudos-panel escudos_panel.json \
-        [--fondo navidad-juvenil] [--dim 0.3] [--finde AAAA-MM-DD] --salida carteles
+        [--fondo navidad-juvenil] [--dim 0.3] [--patrocinadores] [--finde AAAA-MM-DD] [--instagram] --salida carteles
 
 Los partidos sin hora o sin pabellón no entran y salen en el informe («fuera_del_cartel»).
