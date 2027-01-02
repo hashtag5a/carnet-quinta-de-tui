@@ -62,6 +62,10 @@ Deno.serve(async (req) => {
   if (cab) {
     if (cab !== segredo) return new Response("non", { status: 401 });
     const u = await req.json().catch(() => ({}));
+    if (u.message?.chat?.type === "private") { // vídeos de partidos que manda Javi: van á función xogadas-telegram
+      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/xogadas-telegram`, { method: "POST", headers: { "Content-Type": "application/json", "x-telegram-bot-api-secret-token": segredo }, body: JSON.stringify(u) }).catch((e) => console.error(String(e)));
+      return Response.json({ ok: true });
+    }
     if (u.message?.migrate_to_chat_id && u.message.chat?.id === chat) {
       await sb.from("panel_docs").update({ data: { ...(cfg!.data as any), chat_id: u.message.migrate_to_chat_id } }).eq("col", "mails").eq("id", "_telegram");
       return Response.json({ ok: true });
