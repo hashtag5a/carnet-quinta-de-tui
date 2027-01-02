@@ -1,10 +1,10 @@
 // Pregunta por Telegram qué fondo poñer nos carteis da fin de semana e garda a resposta.
 // Mesmo bot e grupo ca telegram-aviso. Dúas entradas:
-//  - pg_cron cada 10 minutos: luns desde as 10:00 pregunta (se hai partidos); martes ás 18:00 recorda. Publícase o martes ás 21:00.
+//  - pg_cron cada 10 minutos: luns desde as 10:00 pregunta (se hai partidos); martes ás 16:30 recorda. Publícase o martes ás 19:00.
 //  - Telegram (webhook, só cos botóns): garda o fondo premido. Vén asinado coa cabeceira secreta.
 // Estado: panel_docs, col 'carteles_ig', id = sábado (AAAA-MM-DD), data:
 //   { fondo?, patrocinadores?, elixido_por?, mensaxe_id?, preguntado_en?, recordado_en?, sen_partidos?,
-//     preguntar?: true (pregunta xa, sen agardar ao luns), cando?: 'o martes 5 ás 21:00',
+//     preguntar?: true (pregunta xa, sen agardar ao luns), cando?: 'o martes 5 ás 19:00',
 //     avisar?: 'texto' (mándase ao grupo e bórrase), publicado?: {...} }
 // Publica unha tarefa programada de Claude con Metricool (ver tools/carteles/README.md).
 // Non pide JWT porque Telegram non o manda; sen a cabeceira secreta só se pode disparar a revisión, que non repite nada.
@@ -37,7 +37,7 @@ function teclado(sab: string, d: any) {
 }
 function pe(sab: string, d: any) {
   const nome = (id: string) => fondos(sab).find(([x]) => x === id)?.[1] || id;
-  const cando = d.cando || "o martes ás 21:00";
+  const cando = d.cando || "o martes ás 19:00";
   const dm = `${+sab.slice(8)}/${+sab.slice(5, 7)}`;
   return d.fondo
     ? `✅ Carteis do ${dm}: ${nome(d.fondo)}${d.patrocinadores && d.fondo !== "patrocinadores" ? ", cos patrocinadores" : ""}.\n\nSaen en Instagram ${cando}. Ata entón podes cambialo premendo outro.`
@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
     const r = await tg("sendMessage", { chat_id: chat, text: texto, disable_web_page_preview: true });
     if (r.ok) feito.push("aviso"); else { fallos.push(r.description); await gardar(sab, { avisar: texto }); }
   }
-  const toca = d.preguntar || (sem === 1 && hora >= "10:00") || (sem === 2 && hora < "20:10");
+  const toca = d.preguntar || (sem === 1 && hora >= "10:00") || (sem === 2 && hora < "18:10");
   if (toca && !d.preguntado_en && !d.publicado) {
     const { data: ps } = await sb.from("panel_docs").select("data").eq("col", "partidos").gte("data->>fecha", mais(sab, -1)).lte("data->>fecha", mais(sab, 1));
     const hai = (ps || []).some((p: any) => !["cancelado", "aplazado"].includes(p.data.estado));
@@ -111,13 +111,13 @@ Deno.serve(async (req) => {
       const t = tempada(sab);
       const r = await tg("sendPhoto", { chat_id: chat, photo: `${MOSTRAS}fondos${t ? "-" + t : ""}.jpg`, caption: pe(sab, d), reply_markup: teclado(sab, d) });
       if (r.ok) { d = await gardar(sab, { preguntado_en: new Date().toISOString(), preguntar: false, mensaxe_id: r.result.message_id }); feito.push("pregunta"); } else fallos.push(r.description);
-    } else if (!d.sen_partidos && sem === 2 && hora >= "18:00") { // o luns aínda poden entrar: Futgal revísase o martes ás 17:30
+    } else if (!d.sen_partidos && sem === 2 && hora >= "17:40") { // o luns aínda poden entrar: Futgal revísase o martes ás 17:30
       d = await gardar(sab, { sen_partidos: true, preguntar: false });
       await tg("sendMessage", { chat_id: chat, text: "Esta fin de semana non hai partidos en Futgal. Se non aparece ningún, non publico carteis." });
       feito.push("sen partidos");
     }
   }
-  if (sem === 2 && hora >= "18:00" && hora < "20:10" && d.preguntado_en && !d.fondo && !d.recordado_en && !d.publicado) {
+  if (sem === 2 && hora >= "16:30" && hora < "18:10" && d.preguntado_en && !d.fondo && !d.recordado_en && !d.publicado) {
     const r = await tg("sendMessage", { chat_id: chat, reply_parameters: { message_id: d.mensaxe_id, allow_sending_without_reply: true }, text: "Falta o fondo dos carteis. Un toque nun botón e listo. Se non, vai o de sempre." });
     if (r.ok) { await gardar(sab, { recordado_en: new Date().toISOString() }); feito.push("recordatorio"); } else fallos.push(r.description);
   }
